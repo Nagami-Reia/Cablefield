@@ -15,6 +15,7 @@ func _init() -> void:
 	_test_7_phone_neon_snake()
 	_test_8_main_scene_load()
 	_test_9_stronghold_protocol_and_wasd_look()
+	_test_10_macos_desktop_and_3d_devices()
 
 	print("=== SUMMARY: %d passed, %d failed ===" % [passed, failed])
 	quit(0 if failed == 0 else 1)
@@ -267,8 +268,38 @@ func _test_9_stronghold_protocol_and_wasd_look() -> void:
 	var c3d := Classroom3D.new()
 	c3d.set_view_mode("desk_laptop")
 	c3d.set_look_offsets(999.0, -999.0)
-	_assert_true(c3d.look_yaw_deg <= 42.0 and c3d.look_pitch_deg >= -24.0, "Classroom3D clamps desk WASD look offsets cleanly")
+	_assert_true(c3d.look_yaw_deg <= 58.0 and c3d.look_pitch_deg >= -42.0, "Classroom3D clamps desk WASD look offsets cleanly")
 	c3d.set_view_mode("tactical")
 	c3d.apply_wasd_step(10.0, true, false, false, true)
 	_assert_true(c3d.tac_pan_xz.x <= 2.401 and c3d.tac_pan_xz.y >= -2.201, "Classroom3D clamps tactical WASD pan cleanly")
+	c3d.free()
+
+
+func _test_10_macos_desktop_and_3d_devices() -> void:
+	var mac := MacOSDesktop.new()
+	_assert_true(mac.is_safari_front(), "MacOSDesktop opens with Safari active")
+	var sr: Rect2 = mac.get_safari_viewport_norm_rect()
+	_assert_true(sr.size.x > 0.7 and sr.size.y > 0.5, "Safari normalized viewport rect is valid")
+
+	for app_id: String in ["finder", "monitor", "terminal", "settings", "safari"]:
+		mac.set_active_app(app_id)
+		_assert_true(mac.active_app == app_id, "MacOSDesktop switches cleanly to %s" % app_id)
+
+	mac.set_boss_key(true)
+	_assert_true(mac.boss_key_active and mac.active_app == "keynote" and not mac.is_safari_front(), "Boss Key [H] switches macOS to Keynote and hides Safari")
+	mac.set_boss_key(false)
+	_assert_true(not mac.boss_key_active and mac.is_safari_front(), "Disabling Boss Key restores Safari")
+
+	mac.sync_telemetry(false, 0.0, 35.0, 50.0, 0.0, 0.0, 15.0, {}, 0.016)
+	_assert_true(not mac.is_powered and not mac.is_safari_front(), "Power blackout switches macOS to low-battery screen")
+	mac.free()
+
+	var c3d := Classroom3D.new()
+	c3d.set_view_mode("desk")
+	c3d.set_look_offsets(0.0, 0.0)
+	_assert_true(c3d.is_laptop_facing_camera(), "3D MacBook faces camera when looking forward at desk")
+	c3d.set_look_offsets(35.0, 0.0)
+	_assert_true(not c3d.is_laptop_facing_camera(), "3D MacBook stops WebView overlay when head turns away >=22 deg")
+	c3d.set_view_mode("drawer")
+	_assert_true(not c3d.is_laptop_facing_camera(), "Drawer view disables laptop WebView overlay")
 	c3d.free()

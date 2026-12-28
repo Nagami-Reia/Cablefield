@@ -7,17 +7,21 @@ extends Node3D
 const GLB_PATH: String = "res://assets/models/gltf/classroom_prototype.glb"
 
 var camera: Camera3D = null
-var view_mode: String = "desk_laptop" # "desk_laptop", "drawer_phone", "tactical"
+var view_mode: String = "desk" # "desk", "laptop_focus", "drawer", "tactical"
 var tactical_view: bool = false
 
-# 3 Camera Modes
-var fp_pos: Vector3 = Vector3(0.0, 1.50, 3.68)
-var fp_target: Vector3 = Vector3(0.0, 0.92, -2.0)
-var fp_fov: float = 56.0
+# 4 Camera Modes — TRUE 3D Spatial Placement!
+var fp_pos: Vector3 = Vector3(0.0, 1.18, 3.52)
+var fp_target: Vector3 = Vector3(0.0, 0.90, 2.55)
+var fp_fov: float = 52.0
 
-var drawer_pos: Vector3 = Vector3(0.0, 0.78, 3.68)
-var drawer_target: Vector3 = Vector3(0.0, 0.14, 2.74)
-var drawer_fov: float = 70.0
+var focus_pos: Vector3 = Vector3(0.0, 0.96, 3.30)
+var focus_target: Vector3 = Vector3(0.0, 0.87, 2.86)
+var focus_fov: float = 40.0
+
+var drawer_pos: Vector3 = Vector3(0.0, 0.72, 3.60)
+var drawer_target: Vector3 = Vector3(0.02, 0.54, 3.12)
+var drawer_fov: float = 54.0
 
 var tac_pos: Vector3 = Vector3(0.75, 5.3, 4.55)
 var tac_target: Vector3 = Vector3(0.25, 0.25, -0.45)
@@ -28,6 +32,19 @@ var look_input_enabled: bool = false
 var look_yaw_deg: float = 0.0
 var look_pitch_deg: float = 0.0
 var tac_pan_xz: Vector2 = Vector2.ZERO
+
+# Physical 3D Device Nodes
+var hero_macbook_3d: Node3D = null
+var laptop_screen_mesh: MeshInstance3D = null
+var laptop_screen_mat: StandardMaterial3D = null
+const LAPTOP_SCREEN_W: float = 0.336
+const LAPTOP_SCREEN_H: float = 0.210
+
+var drawer_phone_3d: Node3D = null
+var phone_screen_mesh: MeshInstance3D = null
+var phone_screen_mat: StandardMaterial3D = null
+const PHONE_SCREEN_W: float = 0.110
+const PHONE_SCREEN_H: float = 0.226
 
 var teacher_rig: Node3D = null
 var teacher_left_arm: Node3D = null
@@ -58,6 +75,8 @@ func _ready() -> void:
 	_setup_camera()
 	_load_classroom_model()
 	_build_drawer_and_legs_rig()
+	_build_hero_macbook_3d()
+	_build_drawer_phone_3d()
 	_build_animated_teacher_boss()
 	_build_dynamic_vision_cone()
 	_build_dynamic_cable_strip()
@@ -65,14 +84,19 @@ func _ready() -> void:
 
 
 func set_view_mode(mode: String) -> void:
-	if mode != "desk_laptop" and mode != "drawer_phone" and mode != "tactical":
+	var m: String = mode
+	if m == "desk_laptop":
+		m = "desk"
+	elif m == "drawer_phone":
+		m = "drawer"
+	if m != "desk" and m != "laptop_focus" and m != "drawer" and m != "tactical":
 		return
-	if view_mode != mode:
+	if view_mode != m:
 		look_yaw_deg = 0.0
 		look_pitch_deg = 0.0
 		tac_pan_xz = Vector2.ZERO
-	view_mode = mode
-	tactical_view = (mode == "tactical")
+	view_mode = m
+	tactical_view = (m == "tactical")
 	_apply_mode_visibility()
 
 
@@ -81,12 +105,15 @@ func set_look_enabled(flag: bool) -> void:
 
 
 func set_look_offsets(yaw_deg: float, pitch_deg: float) -> void:
-	if view_mode == "drawer_phone":
-		look_yaw_deg = clampf(yaw_deg, -32.0, 32.0)
-		look_pitch_deg = clampf(pitch_deg, -18.0, 28.0)
+	if view_mode == "drawer":
+		look_yaw_deg = clampf(yaw_deg, -34.0, 34.0)
+		look_pitch_deg = clampf(pitch_deg, -20.0, 32.0)
+	elif view_mode == "laptop_focus":
+		look_yaw_deg = clampf(yaw_deg, -26.0, 26.0)
+		look_pitch_deg = clampf(pitch_deg, -18.0, 18.0)
 	else:
-		look_yaw_deg = clampf(yaw_deg, -42.0, 42.0)
-		look_pitch_deg = clampf(pitch_deg, -24.0, 22.0)
+		look_yaw_deg = clampf(yaw_deg, -58.0, 58.0)
+		look_pitch_deg = clampf(pitch_deg, -42.0, 30.0)
 
 
 func reset_look() -> void:
@@ -101,63 +128,57 @@ func apply_wasd_step(dt: float, w: bool, a: bool, s: bool, d: bool) -> void:
 	if view_mode == "tactical":
 		tac_pan_xz.x = clampf(tac_pan_xz.x + ix * 3.2 * dt, -2.4, 2.4)
 		tac_pan_xz.y = clampf(tac_pan_xz.y - iy * 3.2 * dt, -2.2, 2.2)
-	elif view_mode == "drawer_phone":
-		look_yaw_deg = clampf(look_yaw_deg + ix * 68.0 * dt, -32.0, 32.0)
-		look_pitch_deg = clampf(look_pitch_deg + iy * 56.0 * dt, -18.0, 28.0)
+	elif view_mode == "drawer":
+		look_yaw_deg = clampf(look_yaw_deg + ix * 68.0 * dt, -34.0, 34.0)
+		look_pitch_deg = clampf(look_pitch_deg + iy * 56.0 * dt, -20.0, 32.0)
+	elif view_mode == "laptop_focus":
+		look_yaw_deg = clampf(look_yaw_deg + ix * 52.0 * dt, -26.0, 26.0)
+		look_pitch_deg = clampf(look_pitch_deg + iy * 44.0 * dt, -18.0, 18.0)
 	else:
-		look_yaw_deg = clampf(look_yaw_deg + ix * 75.0 * dt, -42.0, 42.0)
-		look_pitch_deg = clampf(look_pitch_deg + iy * 60.0 * dt, -24.0, 22.0)
+		look_yaw_deg = clampf(look_yaw_deg + ix * 82.0 * dt, -58.0, 58.0)
+		look_pitch_deg = clampf(look_pitch_deg + iy * 64.0 * dt, -42.0, 30.0)
 
 
 func _compute_camera_pose() -> Dictionary:
 	if view_mode == "tactical":
 		var pan := Vector3(tac_pan_xz.x, 0.0, tac_pan_xz.y)
-		return {
-			"pos": tac_pos + pan,
-			"target": tac_target + pan,
-			"fov": tac_fov,
-		}
-	elif view_mode == "drawer_phone":
-		var base_dir: Vector3 = (drawer_target - drawer_pos).normalized()
-		var yaw_rad: float = deg_to_rad(-look_yaw_deg)
-		var pitch_rad: float = deg_to_rad(look_pitch_deg)
-		var rot_dir: Vector3 = base_dir.rotated(Vector3.UP, yaw_rad)
-		var right_axis: Vector3 = rot_dir.cross(Vector3.UP).normalized()
-		if right_axis.length_squared() < 0.001:
-			right_axis = Vector3.RIGHT
-		rot_dir = rot_dir.rotated(right_axis, pitch_rad)
-		return {
-			"pos": drawer_pos,
-			"target": drawer_pos + rot_dir * 2.0,
-			"fov": drawer_fov,
-		}
+		return {"pos": tac_pos + pan, "target": tac_target + pan, "fov": tac_fov}
+	elif view_mode == "drawer":
+		var bd: Vector3 = (drawer_target - drawer_pos).normalized()
+		var rd: Vector3 = bd.rotated(Vector3.UP, deg_to_rad(-look_yaw_deg))
+		var ra: Vector3 = rd.cross(Vector3.UP).normalized()
+		if ra.length_squared() < 0.001:
+			ra = Vector3.RIGHT
+		rd = rd.rotated(ra, deg_to_rad(look_pitch_deg))
+		return {"pos": drawer_pos, "target": drawer_pos + rd * 2.0, "fov": drawer_fov}
+	elif view_mode == "laptop_focus":
+		var bdf: Vector3 = (focus_target - focus_pos).normalized()
+		var rdf: Vector3 = bdf.rotated(Vector3.UP, deg_to_rad(-look_yaw_deg))
+		var raf: Vector3 = rdf.cross(Vector3.UP).normalized()
+		if raf.length_squared() < 0.001:
+			raf = Vector3.RIGHT
+		rdf = rdf.rotated(raf, deg_to_rad(look_pitch_deg))
+		return {"pos": focus_pos, "target": focus_pos + rdf * 2.0, "fov": focus_fov}
 	else:
-		# Seated desk view with subtle lean left/right on A/D and sit-up peek on W
-		var x_lean: float = clampf(look_yaw_deg / 42.0, -1.0, 1.0) * 0.22
-		var y_peek: float = clampf(look_pitch_deg / 22.0, 0.0, 1.0) * 0.12
+		var x_lean: float = clampf(look_yaw_deg / 58.0, -1.0, 1.0) * 0.20
+		var y_peek: float = clampf(look_pitch_deg / 30.0, 0.0, 1.0) * 0.14
 		var p: Vector3 = fp_pos + Vector3(x_lean, y_peek, 0.0)
-		var base_dir2: Vector3 = (fp_target - fp_pos).normalized()
-		var yaw_rad2: float = deg_to_rad(-look_yaw_deg)
-		var pitch_rad2: float = deg_to_rad(look_pitch_deg)
-		var rot_dir2: Vector3 = base_dir2.rotated(Vector3.UP, yaw_rad2)
-		var right_axis2: Vector3 = rot_dir2.cross(Vector3.UP).normalized()
-		if right_axis2.length_squared() < 0.001:
-			right_axis2 = Vector3.RIGHT
-		rot_dir2 = rot_dir2.rotated(right_axis2, pitch_rad2)
-		return {
-			"pos": p,
-			"target": p + rot_dir2 * 4.5,
-			"fov": fp_fov,
-		}
+		var bds: Vector3 = (fp_target - fp_pos).normalized()
+		var rds: Vector3 = bds.rotated(Vector3.UP, deg_to_rad(-look_yaw_deg))
+		var ras: Vector3 = rds.cross(Vector3.UP).normalized()
+		if ras.length_squared() < 0.001:
+			ras = Vector3.RIGHT
+		rds = rds.rotated(ras, deg_to_rad(look_pitch_deg))
+		return {"pos": p, "target": p + rds * 4.0, "fov": fp_fov}
 
 
 func set_tactical_view(flag: bool) -> void:
-	set_view_mode("tactical" if flag else "desk_laptop")
+	set_view_mode("tactical" if flag else "desk")
 
 
 func toggle_camera_view() -> bool:
 	if view_mode == "tactical":
-		set_view_mode("desk_laptop")
+		set_view_mode("desk")
 	else:
 		set_view_mode("tactical")
 	return tactical_view
@@ -170,7 +191,11 @@ func _apply_mode_visibility() -> void:
 	if drawer_and_legs_rig != null:
 		drawer_and_legs_rig.visible = (view_mode != "tactical")
 	if under_desk_light != null:
-		under_desk_light.visible = (view_mode == "drawer_phone")
+		under_desk_light.visible = (view_mode == "drawer") or (view_mode == "desk" and look_pitch_deg < -18.0)
+	if hero_macbook_3d != null:
+		hero_macbook_3d.visible = true
+	if drawer_phone_3d != null:
+		drawer_phone_3d.visible = (view_mode != "tactical")
 	for hn: Node3D in hero_baked_nodes:
 		if is_instance_valid(hn):
 			hn.visible = false
@@ -417,6 +442,183 @@ func _build_drawer_and_legs_rig() -> void:
 	under_desk_light.omni_range = 2.0
 	under_desk_light.visible = false
 	drawer_and_legs_rig.add_child(under_desk_light)
+
+
+func _build_hero_macbook_3d() -> void:
+	# Physical 3D MacBook Pro 14" Space Black sitting squarely ON the wooden classroom desk!
+	hero_macbook_3d = Node3D.new()
+	hero_macbook_3d.name = "HeroMacBook3D"
+	hero_macbook_3d.position = Vector3(0.0, 0.76, 2.98)
+	add_child(hero_macbook_3d)
+
+	var space_black := StandardMaterial3D.new()
+	space_black.albedo_color = Color("1D2127")
+	space_black.metallic = 0.72
+	space_black.roughness = 0.34
+	var key_dark := StandardMaterial3D.new()
+	key_dark.albedo_color = Color("0B0D10")
+	key_dark.roughness = 0.65
+	var trackpad_mat := StandardMaterial3D.new()
+	trackpad_mat.albedo_color = Color("16191E")
+	trackpad_mat.metallic = 0.45
+	trackpad_mat.roughness = 0.30
+	var cord_mat := StandardMaterial3D.new()
+	cord_mat.albedo_color = Color("2A2E35")
+	cord_mat.roughness = 0.78
+
+	# Base deck
+	_add_box_child(hero_macbook_3d, "BaseDeck", Vector3(0.0, 0.006, 0.01), Vector3(0.35, 0.012, 0.24), space_black)
+	_add_box_child(hero_macbook_3d, "KeyboardWell", Vector3(0.0, 0.0125, -0.025), Vector3(0.30, 0.002, 0.115), key_dark)
+	_add_box_child(hero_macbook_3d, "Trackpad", Vector3(0.0, 0.0125, 0.072), Vector3(0.115, 0.002, 0.074), trackpad_mat)
+	# Subtle thumb scoop on front lip
+	_add_box_child(hero_macbook_3d, "ThumbScoop", Vector3(0.0, 0.007, 0.13), Vector3(0.068, 0.005, 0.006), key_dark)
+	# USB-C power cord leading off left edge
+	_add_box_child(hero_macbook_3d, "MagSafeCord", Vector3(-0.22, 0.005, -0.04), Vector3(0.11, 0.006, 0.008), cord_mat)
+
+	# Hinged Display Lid angled ~102° open facing the seated student (+Z)
+	var lid_pivot := Node3D.new()
+	lid_pivot.name = "LidPivot"
+	lid_pivot.position = Vector3(0.0, 0.012, -0.108)
+	lid_pivot.rotation_degrees = Vector3(-12.0, 0.0, 0.0)
+	hero_macbook_3d.add_child(lid_pivot)
+
+	# Lid aluminum back & black bezel
+	_add_box_child(lid_pivot, "LidShell", Vector3(0.0, 0.116, -0.003), Vector3(0.352, 0.228, 0.006), space_black)
+	_add_box_child(lid_pivot, "Bezel", Vector3(0.0, 0.116, 0.0005), Vector3(0.344, 0.220, 0.002), key_dark)
+
+	# Front-facing emissive QuadMesh screen mapped with live MacOSDesktop ViewportTexture!
+	laptop_screen_mesh = MeshInstance3D.new()
+	laptop_screen_mesh.name = "MacBookScreenQuad"
+	var qm := QuadMesh.new()
+	qm.size = Vector2(LAPTOP_SCREEN_W, LAPTOP_SCREEN_H)
+	laptop_screen_mesh.mesh = qm
+	laptop_screen_mesh.position = Vector3(0.0, 0.118, 0.0022)
+	laptop_screen_mat = StandardMaterial3D.new()
+	laptop_screen_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	laptop_screen_mat.albedo_color = Color(1.0, 1.0, 1.0)
+	laptop_screen_mat.cull_mode = BaseMaterial3D.CULL_BACK
+	laptop_screen_mesh.material_override = laptop_screen_mat
+	lid_pivot.add_child(laptop_screen_mesh)
+
+	# Centered 3D Camera Notch + green LED right on top edge of screen
+	_add_box_child(lid_pivot, "CameraNotch", Vector3(0.0, 0.219, 0.0032), Vector3(0.042, 0.011, 0.002), key_dark)
+	var led_mat := StandardMaterial3D.new()
+	led_mat.albedo_color = Color("45D882")
+	led_mat.emission_enabled = true
+	led_mat.emission = Color("45D882")
+	led_mat.emission_energy_multiplier = 2.0
+	_add_box_child(lid_pivot, "CamLED", Vector3(0.011, 0.219, 0.0044), Vector3(0.003, 0.003, 0.001), led_mat)
+
+
+func _build_drawer_phone_3d() -> void:
+	# Physical 3D iPhone 16 Pro Black Titanium resting cleanly INSIDE the open wooden desk drawer!
+	drawer_phone_3d = Node3D.new()
+	drawer_phone_3d.name = "DrawerPhone3D"
+	# Positioned cleanly inside the open drawer mouth beside blue/tan textbooks, 100% visible below desk lip!
+	drawer_phone_3d.position = Vector3(0.02, 0.595, 3.25)
+	drawer_phone_3d.rotation_degrees = Vector3(-42.0, -2.0, 0.0)
+	drawer_phone_3d.scale = Vector3(0.84, 0.84, 0.84)
+	add_child(drawer_phone_3d)
+
+	var ti_mat := StandardMaterial3D.new()
+	ti_mat.albedo_color = Color("252930")
+	ti_mat.metallic = 0.78
+	ti_mat.roughness = 0.30
+	var glass_dark := StandardMaterial3D.new()
+	glass_dark.albedo_color = Color("040507")
+	glass_dark.roughness = 0.25
+
+	# Titanium chassis & thin bezel
+	_add_box_child(drawer_phone_3d, "PhoneBody", Vector3(0.0, 0.0, -0.005), Vector3(0.118, 0.236, 0.010), ti_mat)
+	_add_box_child(drawer_phone_3d, "PhoneBezel", Vector3(0.0, 0.0, 0.0006), Vector3(0.113, 0.230, 0.002), glass_dark)
+	# Side buttons
+	_add_box_child(drawer_phone_3d, "ActionBtn", Vector3(-0.060, 0.065, -0.004), Vector3(0.003, 0.016, 0.004), ti_mat)
+	_add_box_child(drawer_phone_3d, "VolUp", Vector3(-0.060, 0.036, -0.004), Vector3(0.003, 0.022, 0.004), ti_mat)
+	_add_box_child(drawer_phone_3d, "PowerBtn", Vector3(0.060, 0.042, -0.004), Vector3(0.003, 0.028, 0.004), ti_mat)
+
+	# Front-facing emissive QuadMesh screen mapped with live PhoneNeonSnake ViewportTexture!
+	phone_screen_mesh = MeshInstance3D.new()
+	phone_screen_mesh.name = "PhoneScreenQuad"
+	var pq := QuadMesh.new()
+	pq.size = Vector2(PHONE_SCREEN_W, PHONE_SCREEN_H)
+	phone_screen_mesh.mesh = pq
+	phone_screen_mesh.position = Vector3(0.0, 0.0, 0.0022)
+	phone_screen_mat = StandardMaterial3D.new()
+	phone_screen_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	phone_screen_mat.albedo_color = Color(1.0, 1.0, 1.0)
+	phone_screen_mat.cull_mode = BaseMaterial3D.CULL_BACK
+	phone_screen_mesh.material_override = phone_screen_mat
+	drawer_phone_3d.add_child(phone_screen_mesh)
+
+	# Dynamic Island pill
+	_add_box_child(drawer_phone_3d, "DynamicIsland", Vector3(0.0, 0.100, 0.0032), Vector3(0.032, 0.009, 0.0015), glass_dark)
+
+
+func set_laptop_viewport_tex(tex: Texture2D) -> void:
+	if laptop_screen_mat != null:
+		laptop_screen_mat.albedo_texture = tex
+
+
+func set_phone_viewport_tex(tex: Texture2D) -> void:
+	if phone_screen_mat != null:
+		phone_screen_mat.albedo_texture = tex
+
+
+func is_laptop_facing_camera() -> bool:
+	if view_mode != "desk" and view_mode != "laptop_focus":
+		return false
+	return absf(look_yaw_deg) < 22.0 and absf(look_pitch_deg) < 18.0
+
+
+func project_laptop_subrect(norm_rect: Rect2) -> Rect2:
+	if camera == null or laptop_screen_mesh == null:
+		return Rect2()
+	var hw: float = LAPTOP_SCREEN_W * 0.5
+	var hh: float = LAPTOP_SCREEN_H * 0.5
+	# Convert normalized [0..1] top-left UV rect into QuadMesh local coordinates (+Y up, -X left)
+	var x0: float = -hw + norm_rect.position.x * LAPTOP_SCREEN_W
+	var x1: float = -hw + (norm_rect.position.x + norm_rect.size.x) * LAPTOP_SCREEN_W
+	var y0: float = hh - norm_rect.position.y * LAPTOP_SCREEN_H
+	var y1: float = hh - (norm_rect.position.y + norm_rect.size.y) * LAPTOP_SCREEN_H
+	var tf: Transform3D = laptop_screen_mesh.global_transform
+	var p_tl: Vector2 = camera.unproject_position(tf * Vector3(x0, y0, 0.0))
+	var p_tr: Vector2 = camera.unproject_position(tf * Vector3(x1, y0, 0.0))
+	var p_bl: Vector2 = camera.unproject_position(tf * Vector3(x0, y1, 0.0))
+	var p_br: Vector2 = camera.unproject_position(tf * Vector3(x1, y1, 0.0))
+	var min_x: float = minf(minf(p_tl.x, p_tr.x), minf(p_bl.x, p_br.x))
+	var max_x: float = maxf(maxf(p_tl.x, p_tr.x), maxf(p_bl.x, p_br.x))
+	var min_y: float = minf(minf(p_tl.y, p_tr.y), minf(p_bl.y, p_br.y))
+	var max_y: float = maxf(maxf(p_tl.y, p_tr.y), maxf(p_bl.y, p_br.y))
+	return Rect2(min_x, min_y, maxf(0.0, max_x - min_x), maxf(0.0, max_y - min_y))
+
+
+func raycast_laptop_screen(screen_pos: Vector2) -> Vector2:
+	return _raycast_quad_uv(screen_pos, laptop_screen_mesh, LAPTOP_SCREEN_W, LAPTOP_SCREEN_H)
+
+
+func raycast_phone_screen(screen_pos: Vector2) -> Vector2:
+	return _raycast_quad_uv(screen_pos, phone_screen_mesh, PHONE_SCREEN_W, PHONE_SCREEN_H)
+
+
+func _raycast_quad_uv(screen_pos: Vector2, mesh_node: MeshInstance3D, w: float, h: float) -> Vector2:
+	if camera == null or mesh_node == null or not mesh_node.is_visible_in_tree():
+		return Vector2(-1.0, -1.0)
+	var ray_o: Vector3 = camera.project_ray_origin(screen_pos)
+	var ray_d: Vector3 = camera.project_ray_normal(screen_pos)
+	var inv_tf: Transform3D = mesh_node.global_transform.affine_inverse()
+	var lo: Vector3 = inv_tf * ray_o
+	var ld: Vector3 = (inv_tf.basis * ray_d)
+	if absf(ld.z) < 0.0001:
+		return Vector2(-1.0, -1.0)
+	var t: float = -lo.z / ld.z
+	if t <= 0.0:
+		return Vector2(-1.0, -1.0)
+	var hit: Vector3 = lo + ld * t
+	if absf(hit.x) <= w * 0.5 and absf(hit.y) <= h * 0.5:
+		var u: float = (hit.x / w) + 0.5
+		var v: float = 0.5 - (hit.y / h)
+		return Vector2(clampf(u, 0.0, 1.0), clampf(v, 0.0, 1.0))
+	return Vector2(-1.0, -1.0)
 
 
 func _build_fallback_classroom() -> void:
