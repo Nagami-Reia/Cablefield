@@ -70,7 +70,7 @@ Free exploration of the school campus may be implemented in the future. This is 
 
 ## Technical Direction
 
-The current experimental framework is built in Godot, but the project will transition to Unreal Engine 5 (UE5) for future development, as used by our sister project, STAR Project.
+The current experimental framework is built in Godot. Future development will transition to Unreal Engine 5.
 
 The current prototype technology stack is:
 
