@@ -71,18 +71,19 @@ func get_debug_state() -> Dictionary:
 func handle_key_input(event: InputEventKey) -> bool:
 	if not is_focused or is_hidden or not is_powered:
 		return false
+	# ONLY Arrow keys (WASD is dedicated to 3D camera look & peek!)
 	if event.pressed and not event.echo:
 		match event.keycode:
-			KEY_W, KEY_UP:
+			KEY_UP:
 				queue_direction(Vector2i.UP)
 				return true
-			KEY_S, KEY_DOWN:
+			KEY_DOWN:
 				queue_direction(Vector2i.DOWN)
 				return true
-			KEY_A, KEY_LEFT:
+			KEY_LEFT:
 				queue_direction(Vector2i.LEFT)
 				return true
-			KEY_D, KEY_RIGHT:
+			KEY_RIGHT:
 				queue_direction(Vector2i.RIGHT)
 				return true
 			KEY_SPACE:

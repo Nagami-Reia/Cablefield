@@ -14,6 +14,7 @@ func _init() -> void:
 	_test_6_laptop_space_shooter()
 	_test_7_phone_neon_snake()
 	_test_8_main_scene_load()
+	_test_9_stronghold_protocol_and_wasd_look()
 
 	print("=== SUMMARY: %d passed, %d failed ===" % [passed, failed])
 	quit(0 if failed == 0 else 1)
@@ -222,3 +223,52 @@ func _test_8_main_scene_load() -> void:
 	_assert_true(true, "main.tscn executes _process(0.016) without error")
 	root.remove_child(inst)
 	inst.free()
+
+
+func _test_9_stronghold_protocol_and_wasd_look() -> void:
+	var sp := LaptopStrongholdProtocol.new()
+	sp.setup("laptop")
+	sp.set_focused(true)
+	var st0: Dictionary = sp.get_debug_state()
+	_assert_true(int(st0["deployed"]) == 2 and int(st0["bench"]) == 1, "Stronghold Protocol starts with 2 deployed + 1 bench")
+
+	# 3-of-a-kind Elite ★2 auto-merge (1 swift already on bench, recruit 2 more!)
+	sp.gold = 20
+	sp.recruit_operator_by_id("swift", 2)
+	sp.recruit_operator_by_id("swift", 2)
+	var st_merge: Dictionary = sp.get_debug_state()
+	_assert_true(int(st_merge["merges"]) == 1, "Stronghold Protocol auto-merges 3 identical operators into ★2 Elite")
+
+	# Deploy with 4-way facing wheel
+	_assert_true(sp.open_facing_wheel_for_bench(0, Vector2i(2, 2)), "Facing wheel opens on valid ground tile")
+	_assert_true(sp.confirm_facing("left"), "Confirming facing deploys operator")
+
+	# Combat phase spawns enemies & kills emit score_earned
+	var earned := {"pts": 0, "cash": 0, "energy": 0.0}
+	sp.score_earned.connect(func(p: int, c: int, e: float):
+		earned["pts"] += p
+		earned["cash"] += c
+		earned["energy"] += e
+	)
+	sp.start_wave_combat()
+	for _i in range(200):
+		sp.step_game(0.05)
+	_assert_true(int(sp.get_debug_state()["kills"]) > 0 and int(earned["pts"]) > 0, "Stronghold combat kills enemies and awards Cablefield score/cash/energy")
+
+	# Boss Key & blackout handling
+	sp.set_hidden(true)
+	_assert_true(sp.is_hidden, "Stronghold supports Boss Key fake calculus slide")
+	sp.set_hidden(false)
+	sp.sync_environment(false, 0.0, 50.0, 0.0)
+	_assert_true(not sp.is_powered, "Stronghold pauses cleanly on blackout")
+	sp.free()
+
+	# Classroom3D WASD look clamping
+	var c3d := Classroom3D.new()
+	c3d.set_view_mode("desk_laptop")
+	c3d.set_look_offsets(999.0, -999.0)
+	_assert_true(c3d.look_yaw_deg <= 42.0 and c3d.look_pitch_deg >= -24.0, "Classroom3D clamps desk WASD look offsets cleanly")
+	c3d.set_view_mode("tactical")
+	c3d.apply_wasd_step(10.0, true, false, false, true)
+	_assert_true(c3d.tac_pan_xz.x <= 2.401 and c3d.tac_pan_xz.y >= -2.201, "Classroom3D clamps tactical WASD pan cleanly")
+	c3d.free()

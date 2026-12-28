@@ -11,9 +11,9 @@ var view_mode: String = "desk_laptop" # "desk_laptop", "drawer_phone", "tactical
 var tactical_view: bool = false
 
 # 3 Camera Modes
-var fp_pos: Vector3 = Vector3(0.0, 1.66, 3.68)
+var fp_pos: Vector3 = Vector3(0.0, 1.50, 3.68)
 var fp_target: Vector3 = Vector3(0.0, 0.92, -2.0)
-var fp_fov: float = 58.0
+var fp_fov: float = 56.0
 
 var drawer_pos: Vector3 = Vector3(0.0, 0.78, 3.68)
 var drawer_target: Vector3 = Vector3(0.0, 0.14, 2.74)
@@ -22,6 +22,12 @@ var drawer_fov: float = 70.0
 var tac_pos: Vector3 = Vector3(0.75, 5.3, 4.55)
 var tac_target: Vector3 = Vector3(0.25, 0.25, -0.45)
 var tac_fov: float = 52.0
+
+# Smooth WASD camera look / peek / pan offsets
+var look_input_enabled: bool = false
+var look_yaw_deg: float = 0.0
+var look_pitch_deg: float = 0.0
+var tac_pan_xz: Vector2 = Vector2.ZERO
 
 var teacher_rig: Node3D = null
 var teacher_left_arm: Node3D = null
@@ -61,9 +67,88 @@ func _ready() -> void:
 func set_view_mode(mode: String) -> void:
 	if mode != "desk_laptop" and mode != "drawer_phone" and mode != "tactical":
 		return
+	if view_mode != mode:
+		look_yaw_deg = 0.0
+		look_pitch_deg = 0.0
+		tac_pan_xz = Vector2.ZERO
 	view_mode = mode
 	tactical_view = (mode == "tactical")
 	_apply_mode_visibility()
+
+
+func set_look_enabled(flag: bool) -> void:
+	look_input_enabled = flag
+
+
+func set_look_offsets(yaw_deg: float, pitch_deg: float) -> void:
+	if view_mode == "drawer_phone":
+		look_yaw_deg = clampf(yaw_deg, -32.0, 32.0)
+		look_pitch_deg = clampf(pitch_deg, -18.0, 28.0)
+	else:
+		look_yaw_deg = clampf(yaw_deg, -42.0, 42.0)
+		look_pitch_deg = clampf(pitch_deg, -24.0, 22.0)
+
+
+func reset_look() -> void:
+	look_yaw_deg = 0.0
+	look_pitch_deg = 0.0
+	tac_pan_xz = Vector2.ZERO
+
+
+func apply_wasd_step(dt: float, w: bool, a: bool, s: bool, d: bool) -> void:
+	var ix: float = (1.0 if d else 0.0) - (1.0 if a else 0.0)
+	var iy: float = (1.0 if w else 0.0) - (1.0 if s else 0.0)
+	if view_mode == "tactical":
+		tac_pan_xz.x = clampf(tac_pan_xz.x + ix * 3.2 * dt, -2.4, 2.4)
+		tac_pan_xz.y = clampf(tac_pan_xz.y - iy * 3.2 * dt, -2.2, 2.2)
+	elif view_mode == "drawer_phone":
+		look_yaw_deg = clampf(look_yaw_deg + ix * 68.0 * dt, -32.0, 32.0)
+		look_pitch_deg = clampf(look_pitch_deg + iy * 56.0 * dt, -18.0, 28.0)
+	else:
+		look_yaw_deg = clampf(look_yaw_deg + ix * 75.0 * dt, -42.0, 42.0)
+		look_pitch_deg = clampf(look_pitch_deg + iy * 60.0 * dt, -24.0, 22.0)
+
+
+func _compute_camera_pose() -> Dictionary:
+	if view_mode == "tactical":
+		var pan := Vector3(tac_pan_xz.x, 0.0, tac_pan_xz.y)
+		return {
+			"pos": tac_pos + pan,
+			"target": tac_target + pan,
+			"fov": tac_fov,
+		}
+	elif view_mode == "drawer_phone":
+		var base_dir: Vector3 = (drawer_target - drawer_pos).normalized()
+		var yaw_rad: float = deg_to_rad(-look_yaw_deg)
+		var pitch_rad: float = deg_to_rad(look_pitch_deg)
+		var rot_dir: Vector3 = base_dir.rotated(Vector3.UP, yaw_rad)
+		var right_axis: Vector3 = rot_dir.cross(Vector3.UP).normalized()
+		if right_axis.length_squared() < 0.001:
+			right_axis = Vector3.RIGHT
+		rot_dir = rot_dir.rotated(right_axis, pitch_rad)
+		return {
+			"pos": drawer_pos,
+			"target": drawer_pos + rot_dir * 2.0,
+			"fov": drawer_fov,
+		}
+	else:
+		# Seated desk view with subtle lean left/right on A/D and sit-up peek on W
+		var x_lean: float = clampf(look_yaw_deg / 42.0, -1.0, 1.0) * 0.22
+		var y_peek: float = clampf(look_pitch_deg / 22.0, 0.0, 1.0) * 0.12
+		var p: Vector3 = fp_pos + Vector3(x_lean, y_peek, 0.0)
+		var base_dir2: Vector3 = (fp_target - fp_pos).normalized()
+		var yaw_rad2: float = deg_to_rad(-look_yaw_deg)
+		var pitch_rad2: float = deg_to_rad(look_pitch_deg)
+		var rot_dir2: Vector3 = base_dir2.rotated(Vector3.UP, yaw_rad2)
+		var right_axis2: Vector3 = rot_dir2.cross(Vector3.UP).normalized()
+		if right_axis2.length_squared() < 0.001:
+			right_axis2 = Vector3.RIGHT
+		rot_dir2 = rot_dir2.rotated(right_axis2, pitch_rad2)
+		return {
+			"pos": p,
+			"target": p + rot_dir2 * 4.5,
+			"fov": fp_fov,
+		}
 
 
 func set_tactical_view(flag: bool) -> void:
@@ -94,20 +179,10 @@ func _apply_mode_visibility() -> void:
 func snap_camera_immediate() -> void:
 	if camera == null:
 		return
-	var target_pos: Vector3 = fp_pos
-	var target_look: Vector3 = fp_target
-	var target_fov: float = fp_fov
-	if view_mode == "drawer_phone":
-		target_pos = drawer_pos
-		target_look = drawer_target
-		target_fov = drawer_fov
-	elif view_mode == "tactical":
-		target_pos = tac_pos
-		target_look = tac_target
-		target_fov = tac_fov
-	camera.position = target_pos
-	camera.fov = target_fov
-	camera.look_at(target_look, Vector3.UP)
+	var pose: Dictionary = _compute_camera_pose()
+	camera.position = Vector3(pose["pos"])
+	camera.fov = float(pose["fov"])
+	camera.look_at(Vector3(pose["target"]), Vector3.UP)
 
 
 func _setup_lighting_and_env() -> void:
@@ -502,22 +577,22 @@ func _build_dynamic_cable_strip() -> void:
 func sync_from_controller(ctrl: RoundController, dt: float) -> void:
 	room_pulse_time += dt
 
+	# Real-time WASD head look / peek / tactical pan when PLAYING
+	if look_input_enabled:
+		apply_wasd_step(
+			dt,
+			Input.is_key_pressed(KEY_W),
+			Input.is_key_pressed(KEY_A),
+			Input.is_key_pressed(KEY_S),
+			Input.is_key_pressed(KEY_D)
+		)
+
 	# Smooth camera transition across 3 immersion modes
 	if camera != null:
-		var target_pos: Vector3 = fp_pos
-		var target_look: Vector3 = fp_target
-		var target_fov: float = fp_fov
-		if view_mode == "drawer_phone":
-			target_pos = drawer_pos
-			target_look = drawer_target
-			target_fov = drawer_fov
-		elif view_mode == "tactical":
-			target_pos = tac_pos
-			target_look = tac_target
-			target_fov = tac_fov
-		camera.position = camera.position.lerp(target_pos, clampf(dt * 6.0, 0.0, 1.0))
-		camera.fov = lerpf(camera.fov, target_fov, clampf(dt * 6.0, 0.0, 1.0))
-		camera.look_at(target_look, Vector3.UP)
+		var pose: Dictionary = _compute_camera_pose()
+		camera.position = camera.position.lerp(Vector3(pose["pos"]), clampf(dt * 8.0, 0.0, 1.0))
+		camera.fov = lerpf(camera.fov, float(pose["fov"]), clampf(dt * 8.0, 0.0, 1.0))
+		camera.look_at(Vector3(pose["target"]), Vector3.UP)
 
 	# Sync Teacher Boss
 	var t_sim: TeacherAISim = ctrl.teacher_sim

@@ -546,149 +546,146 @@ def draw_teacher_zhang():
 # -----------------------------------------------------------------------------
 
 def draw_device_laptop_frame():
-    # 1:1 MacBook Pro 14" Space Black Replica (820x532 RGBA, 4x supersampled)
-    # Exact transparent screen cutout: x=18..802, y=18..458 (784x440, r=9 top / crisp bottom)
-    # Authentic opaque camera notch protruding at x=352..468, y=18..42 (116x24px)
-    W, H = 820, 532
+    # 1:1 MacBook Pro 14" Space Black Replica (620x402 RGBA, 4x supersampled)
+    # Exact transparent screen cutout: x=14..606, y=14..346 (592x332, clean 16:9!)
+    # Authentic opaque camera notch protruding at x=266..354, y=14..32 (88x18px)
+    W, H = 620, 402
     img, s = new_canvas(W, H, 4)
     d = ImageDraw.Draw(img)
 
     # Faint grounding shadow under unibody base
-    d.rounded_rectangle([18*s, 516*s, 802*s, 531*s], radius=7*s, fill=(0, 0, 0, 118))
+    d.rounded_rectangle([14*s, 390*s, 606*s, 401*s], radius=6*s, fill=(0, 0, 0, 118))
 
-    # Outer Space Black anodized aluminum lid shell (x=6..814, y=4..470, r=18)
+    # Outer Space Black anodized aluminum lid shell (x=5..615, y=4..356, r=15)
     lid = Image.new("RGBA", img.size, (0, 0, 0, 0))
     ld = ImageDraw.Draw(lid)
-    for px in range(6*s, 814*s):
-        t = (px - 6*s) / float(808*s)
+    for px in range(5*s, 615*s):
+        t = (px - 5*s) / float(610*s)
         wave = math.cos(t * math.pi * 2.0) * 0.5 + 0.5
-        ld.line([(px, 4*s), (px, 470*s)], fill=(int(23 + wave * 20), int(26 + wave * 21), int(30 + wave * 24), 255))
+        ld.line([(px, 4*s), (px, 356*s)], fill=(int(23 + wave * 20), int(26 + wave * 21), int(30 + wave * 24), 255))
     lid_mask = Image.new("L", img.size, 0)
-    ImageDraw.Draw(lid_mask).rounded_rectangle([6*s, 4*s, 814*s, 470*s], radius=18*s, fill=255)
+    ImageDraw.Draw(lid_mask).rounded_rectangle([5*s, 4*s, 615*s, 356*s], radius=15*s, fill=255)
     lid.putalpha(lid_mask)
     img.alpha_composite(lid)
     d = ImageDraw.Draw(img)
 
     # Machined chamfer rim (#656E7A top/sides, #0B0D10 bottom)
-    d.rounded_rectangle([6*s, 4*s, 814*s, 470*s], radius=18*s, outline=(101, 110, 122, 235), width=int(2*s))
-    d.line([24*s, 470*s, 796*s, 470*s], fill=(11, 13, 16, 255), width=2*s)
+    d.rounded_rectangle([5*s, 4*s, 615*s, 356*s], radius=15*s, outline=(101, 110, 122, 235), width=int(1.5*s))
+    d.line([20*s, 356*s, 600*s, 356*s], fill=(11, 13, 16, 255), width=2*s)
 
     # Subtle specular glint across top aluminum chamfer
-    d.line([48*s, 5*s, 330*s, 5*s], fill=(192, 202, 214, 195), width=int(2*s))
+    d.line([38*s, 5*s, 250*s, 5*s], fill=(192, 202, 214, 195), width=int(1.5*s))
 
     # Ultra-thin uniform Liquid Retina XDR black border + rubber perimeter gasket
-    d.rounded_rectangle([12*s, 10*s, 808*s, 464*s], radius=13*s, fill=(5, 6, 8, 255), outline=(10, 11, 13, 255), width=int(2*s))
+    d.rounded_rectangle([9*s, 8*s, 611*s, 352*s], radius=11*s, fill=(5, 6, 8, 255), outline=(10, 11, 13, 255), width=int(1.5*s))
 
-    # Recessed dual-clutch matte-black hinge barrel (y=460..478) with rear exhaust slit
-    d.rounded_rectangle([38*s, 460*s, 782*s, 479*s], radius=4*s, fill=(10, 11, 13, 255), outline=(44, 48, 54, 255), width=1*s)
-    d.line([78*s, 469*s, 742*s, 469*s], fill=(2, 2, 3, 255), width=3*s)
+    # Recessed dual-clutch matte-black hinge barrel (y=348..360) with rear exhaust slit
+    d.rounded_rectangle([28*s, 348*s, 592*s, 361*s], radius=3*s, fill=(10, 11, 13, 255), outline=(44, 48, 54, 255), width=1*s)
+    d.line([62*s, 354*s, 558*s, 354*s], fill=(2, 2, 3, 255), width=2*s)
 
-    # Tapered Space Black unibody base / palm-rest lip (y=478..524)
+    # Tapered Space Black unibody base / palm-rest lip (y=360..396)
     base_poly = [
-        (3*s, 478*s), (817*s, 478*s),
-        (814*s, 504*s), (798*s, 524*s),
-        (22*s, 524*s), (6*s, 504*s),
+        (2*s, 360*s), (618*s, 360*s),
+        (615*s, 380*s), (602*s, 396*s),
+        (18*s, 396*s), (5*s, 380*s),
     ]
-    d.polygon(base_poly, fill=(38, 42, 48, 255), outline=(92, 100, 112, 230), width=int(2*s))
-    d.line([6*s, 479*s, 814*s, 479*s], fill=(132, 142, 154, 225), width=int(2*s))
-    d.polygon([(12*s, 506*s), (808*s, 506*s), (796*s, 524*s), (24*s, 524*s)], fill=(20, 23, 27, 255))
+    d.polygon(base_poly, fill=(38, 42, 48, 255), outline=(92, 100, 112, 230), width=int(1.5*s))
+    d.line([5*s, 361*s, 615*s, 361*s], fill=(132, 142, 154, 225), width=int(1.5*s))
+    d.polygon([(10*s, 382*s), (610*s, 382*s), (600*s, 396*s), (20*s, 396*s)], fill=(20, 23, 27, 255))
 
     # Authentic centered concave thumb-lift scoop indentation
-    d.rounded_rectangle([346*s, 478*s, 474*s, 496*s], radius=9*s, fill=(16, 18, 22, 255), outline=(62, 68, 76, 225), width=int(1.5*s))
-    d.line([356*s, 494*s, 464*s, 494*s], fill=(86, 94, 106, 190), width=int(1.5*s))
+    d.rounded_rectangle([262*s, 360*s, 358*s, 374*s], radius=7*s, fill=(16, 18, 22, 255), outline=(62, 68, 76, 225), width=1*s)
+    d.line([270*s, 373*s, 350*s, 373*s], fill=(86, 94, 106, 190), width=1*s)
 
-    # PUNCH 100% transparent inner screen cutout: x=18..802, y=18..458 (784x440, r=9 top / crisp bottom)
+    # PUNCH 100% transparent inner screen cutout: x=14..606, y=14..346 (592x332)
     cut_mask = Image.new("L", img.size, 255)
     cd = ImageDraw.Draw(cut_mask)
-    cd.rounded_rectangle([18*s, 18*s, 802*s, 458*s], radius=9*s, fill=0)
-    cd.rectangle([18*s, 438*s, 802*s, 458*s], fill=0)
+    cd.rounded_rectangle([14*s, 14*s, 606*s, 346*s], radius=7*s, fill=0)
+    cd.rectangle([14*s, 330*s, 606*s, 346*s], fill=0)
     r, g, b, a = img.split()
     new_a = Image.composite(a, Image.new("L", img.size, 0), cut_mask)
     img.putalpha(new_a)
 
     # Crisp inner screen rim
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle([18*s, 18*s, 802*s, 458*s], radius=9*s, outline=(90, 98, 110, 120), width=1*s)
+    d.rounded_rectangle([14*s, 14*s, 606*s, 346*s], radius=7*s, outline=(90, 98, 110, 120), width=1*s)
 
-    # Authentic Centered Camera Notch (116x24px, x=352..468, y=18..42)
-    d.rounded_rectangle([352*s, 10*s, 468*s, 42*s], radius=9*s, fill=(5, 6, 8, 255))
-    d.rectangle([352*s, 10*s, 468*s, 22*s], fill=(5, 6, 8, 255))
+    # Authentic Centered Camera Notch (88x18px, x=266..354, y=14..32)
+    d.rounded_rectangle([266*s, 8*s, 354*s, 32*s], radius=7*s, fill=(5, 6, 8, 255))
+    d.rectangle([266*s, 8*s, 354*s, 17*s], fill=(5, 6, 8, 255))
     # Multi-ring 1080p FaceTime camera lens with blue-indigo optical reflection
-    d.ellipse([400*s, 20*s, 420*s, 38*s], fill=(16, 18, 24, 255), outline=(46, 52, 62, 255), width=int(1.5*s))
-    d.ellipse([404*s, 23*s, 416*s, 35*s], fill=(32, 48, 86, 255))
-    d.ellipse([407*s, 25*s, 412*s, 30*s], fill=(116, 162, 238, 235))
+    d.ellipse([303*s, 16*s, 317*s, 29*s], fill=(16, 18, 24, 255), outline=(46, 52, 62, 255), width=1*s)
+    d.ellipse([306*s, 18*s, 314*s, 26*s], fill=(32, 48, 86, 255))
+    d.ellipse([308*s, 20*s, 311*s, 23*s], fill=(116, 162, 238, 235))
     # Tiny green indicator LED right beside lens
-    d.ellipse([428*s, 26*s, 435*s, 33*s], fill=GREEN)
+    d.ellipse([323*s, 20*s, 328*s, 25*s], fill=GREEN)
 
     return finish(img, W, H, "device_laptop_frame.png")
 
 
 def draw_device_phone_frame():
-    # 1:1 iPhone 16 Pro Black Titanium Replica (330x648 RGBA, 4x supersampled)
-    # Exact transparent screen cutout: x=16..314, y=16..632 (298x616, r=38)
-    # Dynamic Island pill: x=117..213, y=26..52 (96x26px)
-    W, H = 330, 648
+    # 1:1 iPhone 16 Pro Black Titanium Replica (236x464 RGBA, 4x supersampled)
+    # Exact transparent screen cutout: x=12..224, y=12..452 (212x440, r=28)
+    # Dynamic Island pill: x=83..153, y=20..38 (70x18px)
+    W, H = 236, 464
     img, s = new_canvas(W, H, 4)
     d = ImageDraw.Draw(img)
 
     # Authentic protruding side buttons
-    # Left: Action Button + Volume Up + Volume Down
-    d.rounded_rectangle([1*s, 136*s, 11*s, 172*s], radius=3*s, fill=(58, 63, 70, 255), outline=(14, 16, 18, 255), width=1*s)
-    d.rounded_rectangle([1*s, 192*s, 11*s, 242*s], radius=3*s, fill=(58, 63, 70, 255), outline=(14, 16, 18, 255), width=1*s)
-    d.rounded_rectangle([1*s, 254*s, 11*s, 304*s], radius=3*s, fill=(58, 63, 70, 255), outline=(14, 16, 18, 255), width=1*s)
-    # Right: Side Power Button + Flush Sapphire Camera Control Button
-    d.rounded_rectangle([319*s, 182*s, 329*s, 256*s], radius=3*s, fill=(58, 63, 70, 255), outline=(14, 16, 18, 255), width=1*s)
-    d.rounded_rectangle([320*s, 408*s, 327*s, 468*s], radius=3*s, fill=(28, 34, 46, 255), outline=(92, 102, 118, 230), width=1*s)
+    d.rounded_rectangle([1*s, 98*s, 8*s, 122*s], radius=2*s, fill=(58, 63, 70, 255), outline=(14, 16, 18, 255), width=1*s)
+    d.rounded_rectangle([1*s, 136*s, 8*s, 172*s], radius=2*s, fill=(58, 63, 70, 255), outline=(14, 16, 18, 255), width=1*s)
+    d.rounded_rectangle([1*s, 180*s, 8*s, 216*s], radius=2*s, fill=(58, 63, 70, 255), outline=(14, 16, 18, 255), width=1*s)
+    d.rounded_rectangle([228*s, 130*s, 235*s, 182*s], radius=2*s, fill=(58, 63, 70, 255), outline=(14, 16, 18, 255), width=1*s)
+    d.rounded_rectangle([229*s, 294*s, 233*s, 334*s], radius=2*s, fill=(28, 34, 46, 255), outline=(92, 102, 118, 230), width=1*s)
 
-    # Grade 5 Black Titanium microblasted outer band (x=6..324, y=6..642, r=48)
+    # Grade 5 Black Titanium microblasted outer band (x=4..232, y=4..460, r=36)
     band = Image.new("RGBA", img.size, (0, 0, 0, 0))
     bd = ImageDraw.Draw(band)
-    for py in range(6*s, 642*s):
-        t = (py - 6*s) / float(636*s)
+    for py in range(4*s, 460*s):
+        t = (py - 4*s) / float(456*s)
         sh = 0.5 + 0.5 * math.sin(t * math.pi * 2.5 + 0.6)
-        bd.line([(6*s, py), (324*s, py)], fill=(int(28 + sh * 30), int(31 + sh * 32), int(36 + sh * 36), 255))
+        bd.line([(4*s, py), (232*s, py)], fill=(int(28 + sh * 30), int(31 + sh * 32), int(36 + sh * 36), 255))
     bmask = Image.new("L", img.size, 0)
-    ImageDraw.Draw(bmask).rounded_rectangle([6*s, 6*s, 324*s, 642*s], radius=48*s, fill=255)
+    ImageDraw.Draw(bmask).rounded_rectangle([4*s, 4*s, 232*s, 460*s], radius=36*s, fill=255)
     band.putalpha(bmask)
     img.alpha_composite(band)
     d = ImageDraw.Draw(img)
 
     # Crisp titanium outer chamfer rim
-    d.rounded_rectangle([6*s, 6*s, 324*s, 642*s], radius=48*s, outline=(108, 116, 128, 235), width=int(2*s))
-    d.line([64*s, 7*s, 266*s, 7*s], fill=(196, 204, 216, 215), width=int(2*s))
+    d.rounded_rectangle([4*s, 4*s, 232*s, 460*s], radius=36*s, outline=(108, 116, 128, 235), width=int(1.5*s))
+    d.line([48*s, 5*s, 188*s, 5*s], fill=(196, 204, 216, 215), width=int(1.5*s))
 
     # 4 authentic color-matched dark antenna break slots
-    d.rectangle([82*s, 6*s, 91*s, 12*s], fill=(10, 11, 13, 255))
-    d.rectangle([6*s, 96*s, 12*s, 105*s], fill=(10, 11, 13, 255))
-    d.rectangle([318*s, 96*s, 324*s, 105*s], fill=(10, 11, 13, 255))
-    d.rectangle([6*s, 548*s, 12*s, 557*s], fill=(10, 11, 13, 255))
-    d.rectangle([318*s, 548*s, 324*s, 557*s], fill=(10, 11, 13, 255))
-    d.rectangle([238*s, 636*s, 247*s, 642*s], fill=(10, 11, 13, 255))
+    d.rectangle([60*s, 4*s, 66*s, 9*s], fill=(10, 11, 13, 255))
+    d.rectangle([4*s, 70*s, 9*s, 76*s], fill=(10, 11, 13, 255))
+    d.rectangle([227*s, 70*s, 232*s, 76*s], fill=(10, 11, 13, 255))
+    d.rectangle([4*s, 394*s, 9*s, 400*s], fill=(10, 11, 13, 255))
+    d.rectangle([227*s, 394*s, 232*s, 400*s], fill=(10, 11, 13, 255))
+    d.rectangle([170*s, 455*s, 176*s, 460*s], fill=(10, 11, 13, 255))
 
     # Ultra-thin symmetrical BRS Ceramic Shield black display border
-    d.rounded_rectangle([10*s, 10*s, 320*s, 638*s], radius=42*s, fill=(4, 5, 7, 255), outline=(22, 25, 30, 255), width=int(1.5*s))
+    d.rounded_rectangle([7*s, 7*s, 229*s, 457*s], radius=32*s, fill=(4, 5, 7, 255), outline=(22, 25, 30, 255), width=1*s)
 
-    # PUNCH 100% transparent inner screen cutout: x=16..314, y=16..632 (298x616, r=38)
+    # PUNCH 100% transparent inner screen cutout: x=12..224, y=12..452 (212x440, r=28)
     cut_mask = Image.new("L", img.size, 255)
     cd = ImageDraw.Draw(cut_mask)
-    cd.rounded_rectangle([16*s, 16*s, 314*s, 632*s], radius=38*s, fill=0)
+    cd.rounded_rectangle([12*s, 12*s, 224*s, 452*s], radius=28*s, fill=0)
     r, g, b, a = img.split()
     new_a = Image.composite(a, Image.new("L", img.size, 0), cut_mask)
     img.putalpha(new_a)
 
     # Crisp inner screen rim
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle([16*s, 16*s, 314*s, 632*s], radius=38*s, outline=(88, 96, 108, 120), width=1*s)
+    d.rounded_rectangle([12*s, 12*s, 224*s, 452*s], radius=28*s, outline=(88, 96, 108, 120), width=1*s)
 
-    # Authentic Dynamic Island pill (96x26px, x=117..213, y=26..52)
-    d.rounded_rectangle([117*s, 26*s, 213*s, 52*s], radius=13*s, fill=(4, 5, 7, 255), outline=(36, 40, 48, 235), width=int(1.5*s))
-    # Multi-layer glossy sapphire front camera lens reflection
-    d.ellipse([186*s, 32*s, 200*s, 46*s], fill=(14, 16, 24, 255), outline=(44, 50, 62, 255), width=1*s)
-    d.ellipse([189*s, 35*s, 197*s, 43*s], fill=(56, 48, 118, 255))
-    d.ellipse([191*s, 36*s, 195*s, 40*s], fill=(116, 162, 244, 235))
+    # Authentic Dynamic Island pill (70x18px, x=83..153, y=20..38)
+    d.rounded_rectangle([83*s, 20*s, 153*s, 38*s], radius=9*s, fill=(4, 5, 7, 255), outline=(36, 40, 48, 235), width=1*s)
+    d.ellipse([134*s, 24*s, 144*s, 34*s], fill=(14, 16, 24, 255), outline=(44, 50, 62, 255), width=1*s)
+    d.ellipse([136*s, 26*s, 142*s, 32*s], fill=(56, 48, 118, 255))
+    d.ellipse([137*s, 27*s, 140*s, 30*s], fill=(116, 162, 244, 235))
 
-    # Translucent white Home Indicator pill centered at y=620
-    d.rounded_rectangle([112*s, 617*s, 218*s, 623*s], radius=3*s, fill=(244, 246, 248, 195))
+    # Translucent white Home Indicator pill centered at y=444
+    d.rounded_rectangle([78*s, 442*s, 158*s, 446*s], radius=2*s, fill=(244, 246, 248, 195))
 
     return finish(img, W, H, "device_phone_frame.png")
 
