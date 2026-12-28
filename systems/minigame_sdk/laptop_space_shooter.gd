@@ -354,8 +354,8 @@ func _draw() -> void:
 	var sx: float = rect_sz.x / ARENA_W
 	var sy: float = rect_sz.y / ARENA_H
 
-	# Deep space background
-	draw_rect(Rect2(Vector2.ZERO, rect_sz), Color(0.035, 0.055, 0.115))
+	# Deep OLED space background
+	draw_rect(Rect2(Vector2.ZERO, rect_sz), Color("050608"))
 
 	# Scrolling starfield
 	for s: Dictionary in stars:
@@ -408,8 +408,8 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2(pp.x * sx - 2.0, pp.y * sy - 2.0), Vector2(4.0, 4.0)), pc)
 
 	# Top HUD bar inside screen
-	draw_rect(Rect2(Vector2.ZERO, Vector2(rect_sz.x, 22.0)), Color(0.02, 0.04, 0.09, 0.85))
-	_draw_text_safe(Vector2(8.0, 15.0), "STAR BREAKER  %05d  W%d  x%d" % [game_score, wave, combo], 11, Color(0.75, 0.95, 1.0))
+	draw_rect(Rect2(Vector2.ZERO, Vector2(rect_sz.x, 22.0)), Color(0.03, 0.04, 0.05, 0.90))
+	_draw_text_safe(Vector2(8.0, 15.0), "STAR BREAKER  %05d  W%d  x%d" % [game_score, wave, combo], 11, Color("F4F6F8"))
 
 	# Hearts
 	for i in range(3):
@@ -436,7 +436,7 @@ func _draw() -> void:
 
 	# Subtle focus ring
 	if is_focused:
-		draw_rect(Rect2(Vector2(1.0, 1.0), rect_sz - Vector2(2.0, 2.0)), Color(0.0, 0.85, 1.0, 0.85), false, 2.0)
+		draw_rect(Rect2(Vector2(1.0, 1.0), rect_sz - Vector2(2.0, 2.0)), Color(0.635, 0.702, 0.753, 0.48), false, 1.2)
 
 
 func _draw_fake_calculus_slide(rect_sz: Vector2) -> void:

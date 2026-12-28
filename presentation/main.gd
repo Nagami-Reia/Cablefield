@@ -1,46 +1,67 @@
 extends Node
 
-## Cablefield Main Scene Controller — Connects RoundController, Classroom3D, HUD, and both MiniGames.
+## Cablefield Main Scene Controller — Cold Precision German Instrument UI + iOS 27 Liquid Glass.
+
+const TEACHER_PORTRAITS: Array[String] = [
+	"teacher_chen.png",
+	"teacher_lin.png",
+	"teacher_wu.png",
+	"teacher_zhang.png",
+]
+
+const EQUIP_ICONS: Dictionary = {
+	"power_bank": "equip_power_bank.png",
+	"surge_strip": "equip_surge_strip.png",
+	"wifi_booster": "equip_wifi_booster.png",
+	"cooling_pad": "equip_cooling_pad.png",
+	"privacy_screen": "equip_privacy_screen.png",
+	"overclock_mod": "equip_overclock_mod.png",
+}
+
+const EQUIP_EN_NAMES: Dictionary = {
+	"power_bank": "HIGH-CAPACITY CELL BANK",
+	"surge_strip": "SURGE-GUARD POWER STRIP",
+	"wifi_booster": "DUAL-BAND REPEATER",
+	"cooling_pad": "SILENT TURBINE DOCK",
+	"privacy_screen": "MICRO-LOUVER PRIVACY GLASS",
+	"overclock_mod": "QUARTZ OVERCLOCK MODULE",
+}
 
 var controller: RoundController = RoundController.new()
 var classroom_3d: Classroom3D = null
 var ui_root: Control = null
 var cjk_font: Font = null
 var ui_theme: Theme = null
+var desat_mat_laptop: ShaderMaterial = null
+var desat_mat_phone: ShaderMaterial = null
 
-# Mini-games
+# Mini-games & hardware frames
 var laptop_game: LaptopSpaceShooter = null
 var phone_game: PhoneNeonSnake = null
+var laptop_frame_rect: TextureRect = null
+var phone_frame_rect: TextureRect = null
+var phone_dpad_row: Control = null
 
-# HUD Refs
-var lbl_round_title: Label = null
-var lbl_round_rule: Label = null
-var lbl_bell: Label = null
-var lbl_teacher_hp: Label = null
-var bar_teacher_hp: ProgressBar = null
-var lbl_suspicion: Label = null
-var bar_suspicion: ProgressBar = null
+# Top Liquid Glass strip refs
+var img_top_teacher: TextureRect = null
+var lbl_top_round: Label = null
+var lbl_top_hp: Label = null
+var bar_top_hp: ProgressBar = null
+var lbl_top_susp: Label = null
+var bar_top_susp: ProgressBar = null
+var lbl_top_power: Label = null
+var bar_top_power: ProgressBar = null
+var lbl_top_wifi: Label = null
+var lbl_top_econ: Label = null
+var lbl_top_bell: Label = null
+var lbl_top_view: Label = null
 
-var lbl_power: Label = null
-var bar_power: ProgressBar = null
-var lbl_wifi: Label = null
-var lbl_economy: Label = null
-var lbl_energy: Label = null
-var bar_energy: ProgressBar = null
-
-var lbl_event: Label = null
-var event_panel: PanelContainer = null
-
-var laptop_panel: PanelContainer = null
-var lbl_laptop_status: Label = null
-var bar_lap_bat: ProgressBar = null
-var bar_lap_temp: ProgressBar = null
+# Device pill refs
+var lbl_lap_pill: Label = null
 var btn_autofire: Button = null
+var lbl_ph_pill: Label = null
 
-var phone_panel: PanelContainer = null
-var lbl_phone_status: Label = null
-var bar_phone_bat: ProgressBar = null
-
+# Dock buttons
 var btn_hide: Button = null
 var btn_strip: Button = null
 var btn_reset: Button = null
@@ -48,14 +69,28 @@ var btn_wifi_boost: Button = null
 var btn_attack: Button = null
 var btn_cam: Button = null
 
+# Footer capsule
+var lbl_footer_status: Label = null
+var lbl_footer_cal: Label = null
+
 # Modals
 var hud_layer: Control = null
 var title_modal: Control = null
 var shop_modal: Control = null
-var shop_grid: GridContainer = null
+var shop_rows_box: VBoxContainer = null
 var lbl_shop_cash: Label = null
-var lbl_shop_header: Label = null
+var lbl_shop_progress: Label = null
+var selected_shop_id: String = "power_bank"
+var img_shop_hero: TextureRect = null
+var lbl_shop_hero_title: Label = null
+var lbl_shop_hero_en: Label = null
+var lbl_shop_hero_status: Label = null
+var lbl_shop_hero_specs: Label = null
+var btn_shop_buy: Button = null
+var btn_shop_next: Button = null
+
 var result_modal: Control = null
+var img_result_portrait: TextureRect = null
 var lbl_result_title: Label = null
 var lbl_result_body: Label = null
 var btn_result_primary: Button = null
@@ -70,6 +105,8 @@ func _ready() -> void:
 	var built: Dictionary = HudTheme.build_theme()
 	ui_theme = built["theme"]
 	cjk_font = built["font"]
+	desat_mat_laptop = HudTheme.make_desat_material(0.68, 0.72)
+	desat_mat_phone = HudTheme.make_desat_material(0.68, 0.72)
 
 	classroom_3d = Classroom3D.new()
 	classroom_3d.name = "Classroom3D"
@@ -78,7 +115,6 @@ func _ready() -> void:
 	_build_ui()
 	_sync_all_ui(0.016)
 
-	# Check CLI args for screenshot capture mode
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--capture-shots="):
 			capture_dir = arg.trim_prefix("--capture-shots=").strip_edges().trim_prefix("\"").trim_suffix("\"")
@@ -91,14 +127,11 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var dt: float = clampf(delta, 0.001, 0.05)
-
 	controller.step(dt)
 	if classroom_3d != null:
 		classroom_3d.sync_from_controller(controller, dt)
-
 	if controller.state == RoundController.State.PLAYING:
 		_sync_minigames(dt)
-
 	_sync_all_ui(dt)
 
 
@@ -115,7 +148,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_start_campaign()
 		return
 
-	# Forward to focused mini-game first
 	if controller.device_sim.active_device == "laptop" and laptop_game != null:
 		if laptop_game.handle_key_input(ke):
 			get_viewport().set_input_as_handled()
@@ -125,7 +157,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 
-	# Global tactical hotkeys
 	match ke.keycode:
 		KEY_1:
 			_focus_device("laptop")
@@ -146,34 +177,42 @@ func _unhandled_input(event: InputEvent) -> void:
 				classroom_3d.toggle_camera_view()
 		KEY_P:
 			controller.open_shop()
-			_rebuild_shop_cards()
+			_rebuild_shop_ui()
 
 
 func _focus_device(dev: String) -> void:
 	controller.set_active_device(dev)
+	var lap_focus: bool = (dev == "laptop")
+	var ph_focus: bool = (dev == "phone")
 	if laptop_game != null:
-		laptop_game.set_focused(dev == "laptop")
+		laptop_game.set_focused(lap_focus)
+		laptop_game.material = null if lap_focus else desat_mat_laptop
 	if phone_game != null:
-		phone_game.set_focused(dev == "phone")
+		phone_game.set_focused(ph_focus)
+		phone_game.material = null if ph_focus else desat_mat_phone
+	if phone_dpad_row != null:
+		phone_dpad_row.modulate = Color(1.0, 1.0, 1.0, 0.96 if ph_focus else 0.45)
 
 
 func _sync_minigames(dt: float) -> void:
 	var dev: DeviceSim = controller.device_sim
 	var wifi: WifiSim = controller.wifi_sim
+	var lap_focus: bool = (dev.active_device == "laptop")
+	var ph_focus: bool = (dev.active_device == "phone")
 
 	if laptop_game != null:
-		var lap_focus: bool = (dev.active_device == "laptop")
 		laptop_game.set_focused(lap_focus)
 		laptop_game.set_hidden(dev.is_hidden)
 		laptop_game.sync_environment(dev.laptop_powered, dev.laptop_perf, wifi.ping_ms, wifi.packet_loss)
+		laptop_game.material = null if lap_focus else desat_mat_laptop
 		if lap_focus:
 			laptop_game.step_game(dt)
 
 	if phone_game != null:
-		var ph_focus: bool = (dev.active_device == "phone")
 		phone_game.set_focused(ph_focus)
 		phone_game.set_hidden(dev.is_hidden)
 		phone_game.sync_environment(dev.phone_powered, 1.0, wifi.ping_ms, wifi.packet_loss)
+		phone_game.material = null if ph_focus else desat_mat_phone
 		if ph_focus:
 			phone_game.step_game(dt)
 
@@ -182,6 +221,12 @@ func _build_ui() -> void:
 	var canvas := CanvasLayer.new()
 	canvas.name = "UILayer"
 	add_child(canvas)
+
+	# Single BackBufferCopy so all Liquid Glass panels blur the live 3D classroom
+	var bbc := BackBufferCopy.new()
+	bbc.name = "GlassBackBuffer"
+	bbc.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	canvas.add_child(bbc)
 
 	ui_root = Control.new()
 	ui_root.name = "UIRoot"
@@ -196,177 +241,154 @@ func _build_ui() -> void:
 	hud_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui_root.add_child(hud_layer)
 
-	_build_top_bar(hud_layer)
-	_build_telemetry_card(hud_layer)
-	_build_event_toast(hud_layer)
-	_build_bottom_dock(hud_layer)
+	_build_top_strip(hud_layer)
+	_build_laptop_unit(hud_layer)
+	_build_phone_unit(hud_layer)
+	_build_instrument_dock(hud_layer)
+	_build_footer_capsule(hud_layer)
 
 	_build_title_modal(ui_root)
 	_build_shop_modal(ui_root)
 	_build_result_modal(ui_root)
 
 
-func _build_top_bar(parent: Control) -> void:
-	var bar := PanelContainer.new()
-	bar.position = Vector2(12, 10)
-	bar.size = Vector2(1256, 56)
-	bar.add_theme_stylebox_override("panel", HudTheme.make_panel_style(Color(0.05, 0.09, 0.13, 0.88), HudTheme.PANEL_BORDER, 8))
-	parent.add_child(bar)
+func _build_top_strip(parent: Control) -> void:
+	var glass := HudTheme.make_glass_panel(Vector2(16, 12), Vector2(1248, 46), 16.0, 5.5, Color(0.035, 0.045, 0.062, 0.78), 0.008)
+	parent.add_child(glass)
 
 	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 18)
-	bar.add_child(hbox)
+	hbox.position = Vector2(28, 12)
+	hbox.size = Vector2(1224, 46)
+	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	hbox.add_theme_constant_override("separation", 12)
+	parent.add_child(hbox)
 
-	# Round Info
-	var round_box := VBoxContainer.new()
-	round_box.custom_minimum_size = Vector2(300, 0)
-	lbl_round_title = Label.new()
-	lbl_round_title.add_theme_font_size_override("font_size", 15)
-	lbl_round_title.add_theme_color_override("font_color", HudTheme.CYAN)
-	lbl_round_rule = Label.new()
-	lbl_round_rule.add_theme_font_size_override("font_size", 11)
-	lbl_round_rule.add_theme_color_override("font_color", HudTheme.TEXT_MUTED)
-	round_box.add_child(lbl_round_title)
-	round_box.add_child(lbl_round_rule)
-	hbox.add_child(round_box)
+	# Teacher portrait + Round
+	img_top_teacher = TextureRect.new()
+	img_top_teacher.custom_minimum_size = Vector2(32, 32)
+	img_top_teacher.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	img_top_teacher.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	img_top_teacher.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	img_top_teacher.texture = HudTheme.load_icon_tex("teacher_chen.png")
+	hbox.add_child(img_top_teacher)
 
-	# Teacher HP
-	var hp_box := VBoxContainer.new()
-	hp_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lbl_teacher_hp = Label.new()
-	lbl_teacher_hp.add_theme_font_size_override("font_size", 12)
-	bar_teacher_hp = ProgressBar.new()
-	bar_teacher_hp.custom_minimum_size = Vector2(210, 14)
-	bar_teacher_hp.show_percentage = false
-	bar_teacher_hp.add_theme_stylebox_override("fill", HudTheme.make_progress_fill(Color(0.95, 0.34, 0.34)))
-	hp_box.add_child(lbl_teacher_hp)
-	hp_box.add_child(bar_teacher_hp)
-	hbox.add_child(hp_box)
+	lbl_top_round = Label.new()
+	lbl_top_round.custom_minimum_size = Vector2(168, 0)
+	lbl_top_round.add_theme_font_size_override("font_size", 12)
+	lbl_top_round.add_theme_color_override("font_color", HudTheme.C_WHITE)
+	hbox.add_child(lbl_top_round)
 
-	# Suspicion
-	var susp_box := VBoxContainer.new()
-	susp_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lbl_suspicion = Label.new()
-	lbl_suspicion.add_theme_font_size_override("font_size", 12)
-	bar_suspicion = ProgressBar.new()
-	bar_suspicion.custom_minimum_size = Vector2(210, 14)
-	bar_suspicion.show_percentage = false
-	bar_suspicion.add_theme_stylebox_override("fill", HudTheme.make_progress_fill(HudTheme.AMBER))
-	susp_box.add_child(lbl_suspicion)
-	susp_box.add_child(bar_suspicion)
-	hbox.add_child(susp_box)
+	hbox.add_child(_make_vdiv(26))
 
-	# Bell countdown
-	var bell_box := VBoxContainer.new()
-	bell_box.custom_minimum_size = Vector2(110, 0)
-	var bell_cap := Label.new()
-	bell_cap.text = "距下课铃"
-	bell_cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	bell_cap.add_theme_font_size_override("font_size", 11)
-	bell_cap.add_theme_color_override("font_color", HudTheme.TEXT_MUTED)
-	lbl_bell = Label.new()
-	lbl_bell.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	lbl_bell.add_theme_font_size_override("font_size", 20)
-	lbl_bell.add_theme_color_override("font_color", Color(0.98, 0.94, 0.72))
-	bell_box.add_child(bell_cap)
-	bell_box.add_child(lbl_bell)
-	hbox.add_child(bell_box)
+	# Teacher HP micro-bar
+	var hp_vb := VBoxContainer.new()
+	hp_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hp_vb.add_theme_constant_override("separation", 3)
+	lbl_top_hp = _make_mono_label("HP 100/100", 10, HudTheme.C_GRAY)
+	bar_top_hp = ProgressBar.new()
+	bar_top_hp.custom_minimum_size = Vector2(102, 5)
+	bar_top_hp.show_percentage = false
+	bar_top_hp.add_theme_stylebox_override("fill", HudTheme.make_progress_fill(HudTheme.C_RED, 2))
+	hp_vb.add_child(lbl_top_hp)
+	hp_vb.add_child(bar_top_hp)
+	hbox.add_child(hp_vb)
 
+	# Suspicion micro-bar
+	var susp_vb := VBoxContainer.new()
+	susp_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	susp_vb.add_theme_constant_override("separation", 3)
+	lbl_top_susp = _make_mono_label("SUSP 0%", 10, HudTheme.C_GRAY)
+	bar_top_susp = ProgressBar.new()
+	bar_top_susp.custom_minimum_size = Vector2(102, 5)
+	bar_top_susp.show_percentage = false
+	bar_top_susp.add_theme_stylebox_override("fill", HudTheme.make_progress_fill(HudTheme.C_AMBER, 2))
+	susp_vb.add_child(lbl_top_susp)
+	susp_vb.add_child(bar_top_susp)
+	hbox.add_child(susp_vb)
 
-func _build_telemetry_card(parent: Control) -> void:
-	var card := PanelContainer.new()
-	card.position = Vector2(12, 76)
-	card.size = Vector2(236, 178)
-	card.add_theme_stylebox_override("panel", HudTheme.make_panel_style(Color(0.05, 0.09, 0.13, 0.84), HudTheme.PANEL_BORDER, 8))
-	parent.add_child(card)
+	hbox.add_child(_make_vdiv(26))
 
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 5)
-	card.add_child(vbox)
+	# Grid Load
+	hbox.add_child(_make_icon_rect("icon_cable.png", 18))
+	var pwr_vb := VBoxContainer.new()
+	pwr_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	pwr_vb.add_theme_constant_override("separation", 3)
+	lbl_top_power = _make_mono_label("12.9/15.0A", 11, HudTheme.C_WHITE)
+	bar_top_power = ProgressBar.new()
+	bar_top_power.custom_minimum_size = Vector2(90, 4)
+	bar_top_power.show_percentage = false
+	pwr_vb.add_child(lbl_top_power)
+	pwr_vb.add_child(bar_top_power)
+	hbox.add_child(pwr_vb)
 
-	lbl_power = Label.new()
-	lbl_power.add_theme_font_size_override("font_size", 12)
-	bar_power = ProgressBar.new()
-	bar_power.custom_minimum_size = Vector2(0, 12)
-	bar_power.show_percentage = false
-	vbox.add_child(lbl_power)
-	vbox.add_child(bar_power)
+	hbox.add_child(_make_vdiv(26))
 
-	lbl_wifi = Label.new()
-	lbl_wifi.add_theme_font_size_override("font_size", 12)
-	vbox.add_child(lbl_wifi)
+	# Wi-Fi
+	hbox.add_child(_make_icon_rect("icon_wifi.png", 18))
+	lbl_top_wifi = _make_mono_label("98ms · 5%", 11, HudTheme.C_GRAY)
+	lbl_top_wifi.custom_minimum_size = Vector2(104, 0)
+	hbox.add_child(lbl_top_wifi)
 
-	var sep := HSeparator.new()
-	vbox.add_child(sep)
+	hbox.add_child(_make_vdiv(26))
 
-	lbl_economy = Label.new()
-	lbl_economy.add_theme_font_size_override("font_size", 12)
-	lbl_economy.add_theme_color_override("font_color", Color(0.98, 0.85, 0.36))
-	vbox.add_child(lbl_economy)
+	# Energy & Cash
+	lbl_top_econ = _make_mono_label("⚡50%  ¥60", 11, HudTheme.C_WHITE)
+	lbl_top_econ.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl_top_econ.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hbox.add_child(lbl_top_econ)
 
-	lbl_energy = Label.new()
-	lbl_energy.add_theme_font_size_override("font_size", 12)
-	lbl_energy.add_theme_color_override("font_color", HudTheme.CYAN)
-	bar_energy = ProgressBar.new()
-	bar_energy.custom_minimum_size = Vector2(0, 11)
-	bar_energy.show_percentage = false
-	bar_energy.add_theme_stylebox_override("fill", HudTheme.make_progress_fill(HudTheme.CYAN))
-	vbox.add_child(lbl_energy)
-	vbox.add_child(bar_energy)
+	hbox.add_child(_make_vdiv(26))
+
+	# Quartz Bell Countdown
+	lbl_top_bell = Label.new()
+	lbl_top_bell.add_theme_font_size_override("font_size", 18)
+	lbl_top_bell.add_theme_color_override("font_color", HudTheme.C_AMBER)
+	hbox.add_child(lbl_top_bell)
+
+	lbl_top_view = _make_mono_label("第一人称", 10, HudTheme.C_GRAY)
+	hbox.add_child(lbl_top_view)
 
 
-func _build_event_toast(parent: Control) -> void:
-	event_panel = PanelContainer.new()
-	event_panel.position = Vector2(900, 76)
-	event_panel.size = Vector2(368, 42)
-	event_panel.add_theme_stylebox_override("panel", HudTheme.make_panel_style(Color(0.06, 0.12, 0.17, 0.86), Color(0.0, 0.83, 1.0, 0.45), 8))
-	parent.add_child(event_panel)
+func _build_laptop_unit(parent: Control) -> void:
+	# Floating 24px Liquid Glass pill above Laptop bezel
+	var pill_glass := HudTheme.make_glass_panel(Vector2(16, 400), Vector2(456, 24), 12.0, 4.5, Color(0.047, 0.059, 0.078, 0.72), 0.006)
+	parent.add_child(pill_glass)
 
-	lbl_event = Label.new()
-	lbl_event.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_event.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl_event.add_theme_font_size_override("font_size", 12)
-	event_panel.add_child(lbl_event)
+	var pill_hb := HBoxContainer.new()
+	pill_hb.position = Vector2(26, 400)
+	pill_hb.size = Vector2(436, 24)
+	pill_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	parent.add_child(pill_hb)
 
-
-func _build_bottom_dock(parent: Control) -> void:
-	# 1. Laptop Panel (STAR BREAKER)
-	laptop_panel = PanelContainer.new()
-	laptop_panel.position = Vector2(12, 514)
-	laptop_panel.size = Vector2(468, 274)
-	laptop_panel.add_theme_stylebox_override("panel", HudTheme.make_panel_style(Color(0.055, 0.09, 0.135, 0.94), HudTheme.CYAN, 10, 2))
-	parent.add_child(laptop_panel)
-
-	var lap_vbox := VBoxContainer.new()
-	lap_vbox.add_theme_constant_override("separation", 5)
-	laptop_panel.add_child(lap_vbox)
-
-	var lap_hdr := HBoxContainer.new()
-	lap_hdr.add_theme_constant_override("separation", 8)
-	var lap_title := Label.new()
-	lap_title.text = "[1] 笔记本 · STAR BREAKER"
-	lap_title.add_theme_font_size_override("font_size", 12)
-	lap_title.add_theme_color_override("font_color", HudTheme.CYAN)
-	lap_hdr.add_child(lap_title)
-
-	lbl_laptop_status = Label.new()
-	lbl_laptop_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lbl_laptop_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	lbl_laptop_status.add_theme_font_size_override("font_size", 11)
-	lap_hdr.add_child(lbl_laptop_status)
+	lbl_lap_pill = Label.new()
+	lbl_lap_pill.text = "[1] 笔记本 · STAR BREAKER  |  电 88%  48°C"
+	lbl_lap_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl_lap_pill.add_theme_font_size_override("font_size", 10)
+	lbl_lap_pill.add_theme_color_override("font_color", HudTheme.C_WHITE)
+	pill_hb.add_child(lbl_lap_pill)
 
 	btn_autofire = Button.new()
 	btn_autofire.text = "自动火: 开"
-	btn_autofire.add_theme_font_size_override("font_size", 11)
+	btn_autofire.custom_minimum_size = Vector2(72, 18)
+	btn_autofire.add_theme_font_size_override("font_size", 9)
+	btn_autofire.add_theme_stylebox_override("normal", HudTheme.make_button_style(Color(0.14, 0.19, 0.24, 0.90), HudTheme.C_SLATE_EDGE, 6, 1))
 	btn_autofire.pressed.connect(func():
 		if laptop_game != null:
 			laptop_game.toggle_auto_fire()
 	)
-	lap_hdr.add_child(btn_autofire)
-	lap_vbox.add_child(lap_hdr)
+	pill_hb.add_child(btn_autofire)
 
+	# Physical Laptop container at (16, 430), size 456x308
+	var host := Control.new()
+	host.position = Vector2(16, 430)
+	host.size = Vector2(456, 308)
+	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(host)
+
+	# Embedded playable STAR BREAKER at EXACT inner cutout (18, 22, 420x240)
 	laptop_game = LaptopSpaceShooter.new()
-	laptop_game.custom_minimum_size = Vector2(442, 206)
+	laptop_game.position = Vector2(18, 22)
+	laptop_game.size = Vector2(420, 240)
 	laptop_game.set_font(cjk_font)
 	laptop_game.setup("laptop")
 	laptop_game.score_earned.connect(func(pts: int, csh: int, eng: float):
@@ -376,54 +398,45 @@ func _build_bottom_dock(parent: Control) -> void:
 		if ev is InputEventMouseButton and ev.pressed:
 			_focus_device("laptop")
 	)
-	lap_vbox.add_child(laptop_game)
+	host.add_child(laptop_game)
 
-	var lap_bars := HBoxContainer.new()
-	lap_bars.add_theme_constant_override("separation", 10)
-	bar_lap_bat = ProgressBar.new()
-	bar_lap_bat.custom_minimum_size = Vector2(180, 10)
-	bar_lap_bat.show_percentage = false
-	bar_lap_bat.add_theme_stylebox_override("fill", HudTheme.make_progress_fill(HudTheme.EMERALD))
-	bar_lap_temp = ProgressBar.new()
-	bar_lap_temp.custom_minimum_size = Vector2(180, 10)
-	bar_lap_temp.show_percentage = false
-	bar_lap_temp.add_theme_stylebox_override("fill", HudTheme.make_progress_fill(HudTheme.AMBER))
-	lap_bars.add_child(_make_mini_label("电", 10))
-	lap_bars.add_child(bar_lap_bat)
-	lap_bars.add_child(_make_mini_label("温", 10))
-	lap_bars.add_child(bar_lap_temp)
-	lap_vbox.add_child(lap_bars)
+	# Hardware aluminum bezel overlay on top (ignores mouse so clicks reach game!)
+	laptop_frame_rect = TextureRect.new()
+	laptop_frame_rect.position = Vector2.ZERO
+	laptop_frame_rect.size = Vector2(456, 308)
+	laptop_frame_rect.texture = HudTheme.load_icon_tex("device_laptop_frame.png")
+	laptop_frame_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	laptop_frame_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	laptop_frame_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host.add_child(laptop_frame_rect)
 
-	# 2. Smartphone Panel (SIGNAL SNAKE + compact clickable D-Pad)
-	phone_panel = PanelContainer.new()
-	phone_panel.position = Vector2(492, 514)
-	phone_panel.size = Vector2(362, 274)
-	phone_panel.add_theme_stylebox_override("panel", HudTheme.make_panel_style(Color(0.05, 0.095, 0.125, 0.94), HudTheme.EMERALD, 10, 2))
-	parent.add_child(phone_panel)
 
-	var ph_vbox := VBoxContainer.new()
-	ph_vbox.add_theme_constant_override("separation", 5)
-	phone_panel.add_child(ph_vbox)
+func _build_phone_unit(parent: Control) -> void:
+	# Floating 24px Liquid Glass pill above Phone bezel
+	var pill_glass := HudTheme.make_glass_panel(Vector2(488, 392), Vector2(212, 24), 12.0, 4.5, Color(0.047, 0.059, 0.078, 0.72), 0.006)
+	parent.add_child(pill_glass)
 
-	var ph_hdr := HBoxContainer.new()
-	var ph_title := Label.new()
-	ph_title.text = "[2] 手机 · SIGNAL SNAKE"
-	ph_title.add_theme_font_size_override("font_size", 12)
-	ph_title.add_theme_color_override("font_color", HudTheme.EMERALD)
-	ph_hdr.add_child(ph_title)
-	lbl_phone_status = Label.new()
-	lbl_phone_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lbl_phone_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	lbl_phone_status.add_theme_font_size_override("font_size", 11)
-	ph_hdr.add_child(lbl_phone_status)
-	ph_vbox.add_child(ph_hdr)
+	lbl_ph_pill = Label.new()
+	lbl_ph_pill.position = Vector2(498, 392)
+	lbl_ph_pill.size = Vector2(192, 24)
+	lbl_ph_pill.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl_ph_pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_ph_pill.text = "[2] 手机 · 离线  |  92%"
+	lbl_ph_pill.add_theme_font_size_override("font_size", 10)
+	lbl_ph_pill.add_theme_color_override("font_color", HudTheme.C_WHITE)
+	parent.add_child(lbl_ph_pill)
 
-	var ph_body := HBoxContainer.new()
-	ph_body.add_theme_constant_override("separation", 8)
-	ph_vbox.add_child(ph_body)
+	# Physical Phone container at (488, 422), size 212x316
+	var host := Control.new()
+	host.position = Vector2(488, 422)
+	host.size = Vector2(212, 316)
+	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(host)
 
+	# Embedded playable SIGNAL SNAKE at EXACT inner cutout (14, 14, 184x288)
 	phone_game = PhoneNeonSnake.new()
-	phone_game.custom_minimum_size = Vector2(216, 206)
+	phone_game.position = Vector2(14, 14)
+	phone_game.size = Vector2(184, 288)
 	phone_game.set_font(cjk_font)
 	phone_game.setup("phone")
 	phone_game.score_earned.connect(func(pts: int, csh: int, eng: float):
@@ -433,73 +446,49 @@ func _build_bottom_dock(parent: Control) -> void:
 		if ev is InputEventMouseButton and ev.pressed:
 			_focus_device("phone")
 	)
-	ph_body.add_child(phone_game)
+	host.add_child(phone_game)
 
-	# Compact D-pad column
-	var dpad_col := VBoxContainer.new()
-	dpad_col.alignment = BoxContainer.ALIGNMENT_CENTER
-	dpad_col.add_theme_constant_override("separation", 5)
-	var badge_stealth := Label.new()
-	badge_stealth.text = "离线免延迟\n隐蔽 -60%"
-	badge_stealth.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	badge_stealth.add_theme_font_size_override("font_size", 11)
-	badge_stealth.add_theme_color_override("font_color", Color(0.50, 0.96, 0.78))
-	dpad_col.add_child(badge_stealth)
+	# Compact clickable D-pad cleanly seated in bottom screen margin (above home indicator)
+	phone_dpad_row = HBoxContainer.new()
+	phone_dpad_row.position = Vector2(26, 246)
+	phone_dpad_row.size = Vector2(160, 34)
+	phone_dpad_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	phone_dpad_row.add_theme_constant_override("separation", 6)
+	phone_dpad_row.add_child(_make_mini_dpad_btn("◀", Vector2i.LEFT))
+	phone_dpad_row.add_child(_make_mini_dpad_btn("▲", Vector2i.UP))
+	phone_dpad_row.add_child(_make_mini_dpad_btn("▼", Vector2i.DOWN))
+	phone_dpad_row.add_child(_make_mini_dpad_btn("▶", Vector2i.RIGHT))
+	host.add_child(phone_dpad_row)
 
-	var dpad_grid := GridContainer.new()
-	dpad_grid.columns = 3
-	dpad_grid.add_theme_constant_override("h_separation", 4)
-	dpad_grid.add_theme_constant_override("v_separation", 4)
-	dpad_grid.add_child(Control.new())
-	dpad_grid.add_child(_make_dpad_btn("▲", Vector2i.UP))
-	dpad_grid.add_child(Control.new())
-	dpad_grid.add_child(_make_dpad_btn("◀", Vector2i.LEFT))
-	dpad_grid.add_child(_make_dpad_btn("▼", Vector2i.DOWN))
-	dpad_grid.add_child(_make_dpad_btn("▶", Vector2i.RIGHT))
-	dpad_col.add_child(dpad_grid)
-	ph_body.add_child(dpad_col)
+	# Titanium smartphone bezel + Dynamic Island overlay on top (ignores mouse!)
+	phone_frame_rect = TextureRect.new()
+	phone_frame_rect.position = Vector2.ZERO
+	phone_frame_rect.size = Vector2(212, 316)
+	phone_frame_rect.texture = HudTheme.load_icon_tex("device_phone_frame.png")
+	phone_frame_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	phone_frame_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	phone_frame_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host.add_child(phone_frame_rect)
 
-	var ph_bars := HBoxContainer.new()
-	ph_bars.add_theme_constant_override("separation", 8)
-	ph_bars.add_child(_make_mini_label("手机电量", 10))
-	bar_phone_bat = ProgressBar.new()
-	bar_phone_bat.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar_phone_bat.custom_minimum_size = Vector2(0, 10)
-	bar_phone_bat.show_percentage = false
-	bar_phone_bat.add_theme_stylebox_override("fill", HudTheme.make_progress_fill(HudTheme.EMERALD))
-	ph_bars.add_child(bar_phone_bat)
-	ph_vbox.add_child(ph_bars)
 
-	# 3. Tactical Action Hotbar Panel
-	var action_panel := PanelContainer.new()
-	action_panel.position = Vector2(866, 514)
-	action_panel.size = Vector2(402, 274)
-	action_panel.add_theme_stylebox_override("panel", HudTheme.make_panel_style(Color(0.055, 0.095, 0.135, 0.92), HudTheme.PANEL_BORDER, 10, 1))
-	parent.add_child(action_panel)
-
-	var act_vbox := VBoxContainer.new()
-	act_vbox.add_theme_constant_override("separation", 8)
-	action_panel.add_child(act_vbox)
-
-	var act_title := Label.new()
-	act_title.text = "战术控制 · 线路与技能"
-	act_title.add_theme_font_size_override("font_size", 13)
-	act_title.add_theme_color_override("font_color", HudTheme.CYAN)
-	act_vbox.add_child(act_title)
+func _build_instrument_dock(parent: Control) -> void:
+	var glass := HudTheme.make_glass_panel(Vector2(716, 624), Vector2(548, 114), 16.0, 5.5, Color(0.047, 0.059, 0.078, 0.68), 0.008)
+	parent.add_child(glass)
 
 	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	act_vbox.add_child(grid)
+	grid.position = Vector2(728, 636)
+	grid.size = Vector2(524, 90)
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	parent.add_child(grid)
 
-	btn_hide = _make_action_btn("[H] 老板键伪装", func(): controller.toggle_hide())
-	btn_strip = _make_action_btn("[C] 断开/插上排插", func(): controller.toggle_strip())
-	btn_reset = _make_action_btn("[R] 复位断路器", func(): controller.reset_breaker())
-	btn_wifi_boost = _make_action_btn("[3] Wi-Fi 稳频", func(): controller.activate_wifi_boost())
-	btn_attack = _make_action_btn("[4] 过载冲击 (-40)", func(): controller.activate_teacher_attack())
-	btn_cam = _make_action_btn("[TAB] 切换俯视", func():
+	btn_hide = _make_dock_btn("icon_hide.png", "[H] 伪装", func(): controller.toggle_hide())
+	btn_strip = _make_dock_btn("icon_cable.png", "[C] 排插", func(): controller.toggle_strip())
+	btn_reset = _make_dock_btn("icon_breaker.png", "[R] 复位", func(): controller.reset_breaker())
+	btn_wifi_boost = _make_dock_btn("icon_wifi.png", "[3] 稳频", func(): controller.activate_wifi_boost())
+	btn_attack = _make_dock_btn("icon_pulse.png", "[4] 冲击", func(): controller.activate_teacher_attack())
+	btn_cam = _make_dock_btn("icon_camera.png", "[TAB] 视角", func():
 		if classroom_3d != null:
 			classroom_3d.toggle_camera_view()
 	)
@@ -510,12 +499,29 @@ func _build_bottom_dock(parent: Control) -> void:
 	grid.add_child(btn_attack)
 	grid.add_child(btn_cam)
 
-	var tip := Label.new()
-	tip.text = "提示: A/D移动 · Space射击 · 方向键控蛇 · 得分积攒能量冲击老师！"
-	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tip.add_theme_font_size_override("font_size", 11)
-	tip.add_theme_color_override("font_color", HudTheme.TEXT_MUTED)
-	act_vbox.add_child(tip)
+
+func _build_footer_capsule(parent: Control) -> void:
+	var glass := HudTheme.make_glass_panel(Vector2(16, 750), Vector2(1248, 36), 14.0, 4.5, Color(0.03, 0.04, 0.055, 0.86), 0.005)
+	parent.add_child(glass)
+
+	var hb := HBoxContainer.new()
+	hb.position = Vector2(30, 750)
+	hb.size = Vector2(1220, 36)
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	parent.add_child(hb)
+
+	var legend := _make_mono_label("A/D 移动 · Space 射击 · 方向键控蛇 · [1/2] 切换设备 · [P] 整备商店", 10, HudTheme.C_GRAY)
+	hb.add_child(legend)
+
+	lbl_footer_status = Label.new()
+	lbl_footer_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl_footer_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_footer_status.add_theme_font_size_override("font_size", 11)
+	lbl_footer_status.add_theme_color_override("font_color", HudTheme.C_GRAY)
+	hb.add_child(lbl_footer_status)
+
+	lbl_footer_cal = _make_mono_label("CAL: READY", 10, HudTheme.C_CAL_GREEN)
+	hb.add_child(lbl_footer_cal)
 
 
 func _build_title_modal(parent: Control) -> void:
@@ -525,57 +531,95 @@ func _build_title_modal(parent: Control) -> void:
 
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.03, 0.06, 0.09, 0.62)
+	dim.color = Color(0.02, 0.03, 0.045, 0.45)
 	title_modal.add_child(dim)
 
-	var card := PanelContainer.new()
-	card.position = Vector2(310, 145)
-	card.size = Vector2(660, 490)
-	card.add_theme_stylebox_override("panel", HudTheme.make_panel_style(Color(0.055, 0.095, 0.14, 0.96), HudTheme.CYAN, 14, 2))
-	title_modal.add_child(card)
+	var glass := HudTheme.make_glass_panel(Vector2(200, 128), Vector2(880, 520), 22.0, 7.0, Color(0.047, 0.059, 0.078, 0.74), 0.010)
+	title_modal.add_child(glass)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 12)
-	card.add_child(vb)
+	vb.position = Vector2(236, 152)
+	vb.size = Vector2(808, 472)
+	vb.add_theme_constant_override("separation", 16)
+	title_modal.add_child(vb)
 
+	# Title Header
 	var title := Label.new()
-	title.text = "CABLEFIELD · 教室电网潜行"
+	title.text = "CABLEFIELD"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 28)
-	title.add_theme_color_override("font_color", HudTheme.CYAN)
+	title.add_theme_font_size_override("font_size", 34)
+	title.add_theme_color_override("font_color", HudTheme.C_WHITE)
 	vb.add_child(title)
 
 	var sub := Label.new()
-	sub.text = "管好电闸、扛住拥堵校园网、切换双设备实玩小游戏，闯过 4 节严师突击课！"
+	sub.text = "教室电网潜行  ·  德系精密仪器界面  ·  双设备实玩 (PC: STAR BREAKER  /  PHONE: SIGNAL SNAKE)"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", 13)
-	sub.add_theme_color_override("font_color", HudTheme.TEXT_MUTED)
+	sub.add_theme_font_size_override("font_size", 12)
+	sub.add_theme_color_override("font_color", HudTheme.C_SLATE_EDGE)
 	vb.add_child(sub)
 
-	var rounds_box := VBoxContainer.new()
-	rounds_box.add_theme_constant_override("separation", 5)
-	for r: Dictionary in RoundDefs.get_rounds():
-		var rl := Label.new()
-		rl.text = "• %s  —  %s" % [String(r["title"]), String(r["rule_tag"])]
-		rl.add_theme_font_size_override("font_size", 12)
-		rounds_box.add_child(rl)
-	vb.add_child(rounds_box)
+	# 4 Teacher Boss Portraits row
+	var t_row := HBoxContainer.new()
+	t_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	t_row.add_theme_constant_override("separation", 28)
+	var rounds: Array[Dictionary] = RoundDefs.get_rounds()
+	for i in range(4):
+		var card := VBoxContainer.new()
+		card.alignment = BoxContainer.ALIGNMENT_CENTER
+		card.add_theme_constant_override("separation", 6)
+		var pt := _make_icon_rect(TEACHER_PORTRAITS[i], 96)
+		pt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		card.add_child(pt)
+		var nm := Label.new()
+		nm.text = String(rounds[i].get("short_title", ""))
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nm.add_theme_font_size_override("font_size", 12)
+		nm.add_theme_color_override("font_color", HudTheme.C_WHITE)
+		card.add_child(nm)
+		var tag := Label.new()
+		tag.text = "第 %d 节 · %ds" % [i + 1, int(rounds[i].get("duration", 60))]
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tag.add_theme_font_size_override("font_size", 10)
+		tag.add_theme_color_override("font_color", HudTheme.C_DIM)
+		card.add_child(tag)
+		t_row.add_child(card)
+	vb.add_child(t_row)
 
-	var ctrl_box := PanelContainer.new()
-	ctrl_box.add_theme_stylebox_override("panel", HudTheme.make_panel_style(Color(0.04, 0.075, 0.11, 0.92), Color(0.06, 0.73, 0.51, 0.55), 8))
-	var cl := Label.new()
-	cl.text = "双设备实玩操作:\n• [1] 笔记本 · STAR BREAKER: A/D 或 ←/→ 移动，Space/自动开火 (受断电、过热、Wi-Fi延迟影响)\n• [2] 手机 · SIGNAL SNAKE: WASD/方向键或点击按键控蛇 (离线免延迟，被发现概率 -60%)\n• [H] 老板键伪装  [C] 排插开关  [R] 复位电闸  [3] Wi-Fi稳频  [4] 过载冲击  [TAB] 战术视角"
-	cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	cl.add_theme_font_size_override("font_size", 12)
-	ctrl_box.add_child(cl)
-	vb.add_child(ctrl_box)
+	# Divider
+	var div := ColorRect.new()
+	div.custom_minimum_size = Vector2(0, 1)
+	div.color = HudTheme.C_HAIRLINE
+	vb.add_child(div)
 
+	# 6 Equipment thumbnails strip
+	var eq_row := HBoxContainer.new()
+	eq_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	eq_row.add_theme_constant_override("separation", 22)
+	for item: Dictionary in EquipmentDefs.get_items():
+		var item_id: String = String(item["id"])
+		var e_vb := VBoxContainer.new()
+		e_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		e_vb.add_theme_constant_override("separation", 4)
+		var ico := _make_icon_rect(String(EQUIP_ICONS.get(item_id, "equip_power_bank.png")), 56)
+		ico.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		e_vb.add_child(ico)
+		var el := Label.new()
+		el.text = String(item["name"])
+		el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		el.add_theme_font_size_override("font_size", 10)
+		el.add_theme_color_override("font_color", HudTheme.C_GRAY)
+		e_vb.add_child(el)
+		eq_row.add_child(e_vb)
+	vb.add_child(eq_row)
+
+	# Single Cold Slate Liquid Glass CTA
 	var start_btn := Button.new()
 	start_btn.text = "开始第 1 节"
-	start_btn.custom_minimum_size = Vector2(240, 46)
+	start_btn.custom_minimum_size = Vector2(240, 44)
 	start_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	start_btn.add_theme_font_size_override("font_size", 16)
-	start_btn.add_theme_stylebox_override("normal", HudTheme.make_button_style(Color(0.04, 0.44, 0.56), HudTheme.CYAN, 8))
+	start_btn.add_theme_font_size_override("font_size", 15)
+	start_btn.add_theme_stylebox_override("normal", HudTheme.make_button_style(HudTheme.C_SLATE, HudTheme.C_SLATE_EDGE, 12, 1))
+	start_btn.add_theme_stylebox_override("hover", HudTheme.make_button_style(Color(0.36, 0.45, 0.52), HudTheme.C_WHITE, 12, 1))
 	start_btn.pressed.connect(_on_start_campaign)
 	vb.add_child(start_btn)
 
@@ -588,107 +632,251 @@ func _build_shop_modal(parent: Control) -> void:
 
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.03, 0.06, 0.09, 0.72)
+	dim.color = Color(0.02, 0.03, 0.04, 0.48)
 	shop_modal.add_child(dim)
 
-	var card := PanelContainer.new()
-	card.position = Vector2(200, 108)
-	card.size = Vector2(880, 560)
-	card.add_theme_stylebox_override("panel", HudTheme.make_panel_style(Color(0.055, 0.095, 0.14, 0.97), HudTheme.AMBER, 14, 2))
-	shop_modal.add_child(card)
+	# Centered frosted Liquid Glass sheet (1020x600)
+	var sheet_pos := Vector2(130, 100)
+	var sheet_sz := Vector2(1020, 600)
+	var glass := HudTheme.make_glass_panel(sheet_pos, sheet_sz, 22.0, 7.0, Color(0.047, 0.059, 0.078, 0.78), 0.010)
+	shop_modal.add_child(glass)
 
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 12)
-	card.add_child(vb)
+	var main_vb := VBoxContainer.new()
+	main_vb.position = sheet_pos + Vector2(24, 18)
+	main_vb.size = sheet_sz - Vector2(48, 36)
+	main_vb.add_theme_constant_override("separation", 12)
+	shop_modal.add_child(main_vb)
 
+	# Header (56px)
 	var hdr := HBoxContainer.new()
-	lbl_shop_header = Label.new()
-	lbl_shop_header.text = "课间整备商店 · 升级你的课桌装备"
-	lbl_shop_header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lbl_shop_header.add_theme_font_size_override("font_size", 22)
-	lbl_shop_header.add_theme_color_override("font_color", HudTheme.AMBER)
-	hdr.add_child(lbl_shop_header)
+	hdr.custom_minimum_size = Vector2(0, 40)
+	var h_title := Label.new()
+	h_title.text = "课间整备  ·  EQUIPMENT LAB"
+	h_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h_title.add_theme_font_size_override("font_size", 20)
+	h_title.add_theme_color_override("font_color", HudTheme.C_WHITE)
+	hdr.add_child(h_title)
 
-	lbl_shop_cash = Label.new()
-	lbl_shop_cash.add_theme_font_size_override("font_size", 20)
-	lbl_shop_cash.add_theme_color_override("font_color", Color(0.98, 0.88, 0.36))
+	lbl_shop_cash = _make_mono_label("资金 ¥0", 16, HudTheme.C_AMBER)
 	hdr.add_child(lbl_shop_cash)
-	vb.add_child(hdr)
+	hdr.add_child(_make_vdiv(20))
+	lbl_shop_progress = _make_mono_label("已完成 第1节", 13, HudTheme.C_DIM)
+	hdr.add_child(lbl_shop_progress)
+	main_vb.add_child(hdr)
 
-	shop_grid = GridContainer.new()
-	shop_grid.columns = 3
-	shop_grid.add_theme_constant_override("h_separation", 12)
-	shop_grid.add_theme_constant_override("v_separation", 12)
-	shop_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vb.add_child(shop_grid)
+	var hline := ColorRect.new()
+	hline.custom_minimum_size = Vector2(0, 1)
+	hline.color = HudTheme.C_HAIRLINE
+	main_vb.add_child(hline)
 
-	var next_btn := Button.new()
-	next_btn.text = "进入下一节"
-	next_btn.custom_minimum_size = Vector2(240, 46)
-	next_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	next_btn.add_theme_font_size_override("font_size", 16)
-	next_btn.add_theme_stylebox_override("normal", HudTheme.make_button_style(Color(0.06, 0.44, 0.34), HudTheme.EMERALD, 8))
-	next_btn.pressed.connect(func():
-		controller.next_round()
+	# Dual-column Museum body
+	var body := HBoxContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 20)
+	main_vb.add_child(body)
+
+	# Left Column: 6 clean rows (430px wide)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(430, 0)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	shop_rows_box = VBoxContainer.new()
+	shop_rows_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shop_rows_box.add_theme_constant_override("separation", 4)
+	scroll.add_child(shop_rows_box)
+	body.add_child(scroll)
+
+	# Right Column: Static Museum Preview Card (#0C0F14)
+	var preview := PanelContainer.new()
+	preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	preview.add_theme_stylebox_override("panel", HudTheme.make_panel_style(HudTheme.C_CARD_BG, HudTheme.C_HAIRLINE, 16, 1))
+	body.add_child(preview)
+
+	var p_vb := VBoxContainer.new()
+	p_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	p_vb.add_theme_constant_override("separation", 10)
+	preview.add_child(p_vb)
+
+	# Circular museum backdrop + 192x192 hero hardware illustration
+	var hero_stage := Control.new()
+	hero_stage.custom_minimum_size = Vector2(216, 204)
+	hero_stage.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var backdrop := Panel.new()
+	backdrop.position = Vector2(12, 6)
+	backdrop.size = Vector2(192, 192)
+	var bs := StyleBoxFlat.new()
+	bs.bg_color = Color(0.08, 0.10, 0.13, 0.95)
+	bs.border_color = HudTheme.C_HAIRLINE
+	bs.set_border_width_all(1)
+	bs.set_corner_radius_all(96)
+	backdrop.add_theme_stylebox_override("panel", bs)
+	hero_stage.add_child(backdrop)
+
+	img_shop_hero = TextureRect.new()
+	img_shop_hero.position = Vector2(12, 6)
+	img_shop_hero.size = Vector2(192, 192)
+	img_shop_hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	img_shop_hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hero_stage.add_child(img_shop_hero)
+	p_vb.add_child(hero_stage)
+
+	lbl_shop_hero_title = Label.new()
+	lbl_shop_hero_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_shop_hero_title.add_theme_font_size_override("font_size", 22)
+	lbl_shop_hero_title.add_theme_color_override("font_color", HudTheme.C_WHITE)
+	p_vb.add_child(lbl_shop_hero_title)
+
+	lbl_shop_hero_en = _make_mono_label("", 11, HudTheme.C_DIM)
+	lbl_shop_hero_en.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p_vb.add_child(lbl_shop_hero_en)
+
+	lbl_shop_hero_status = _make_mono_label("READY TO INSTALL", 11, HudTheme.C_CAL_GREEN)
+	lbl_shop_hero_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p_vb.add_child(lbl_shop_hero_status)
+
+	lbl_shop_hero_specs = Label.new()
+	lbl_shop_hero_specs.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_shop_hero_specs.add_theme_font_size_override("font_size", 13)
+	lbl_shop_hero_specs.add_theme_color_override("font_color", HudTheme.C_GRAY)
+	p_vb.add_child(lbl_shop_hero_specs)
+
+	btn_shop_buy = Button.new()
+	btn_shop_buy.custom_minimum_size = Vector2(240, 42)
+	btn_shop_buy.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	btn_shop_buy.add_theme_font_size_override("font_size", 14)
+	btn_shop_buy.add_theme_stylebox_override("normal", HudTheme.make_button_style(HudTheme.C_SLATE, HudTheme.C_SLATE_EDGE, 10, 1))
+	btn_shop_buy.add_theme_stylebox_override("hover", HudTheme.make_button_style(Color(0.36, 0.45, 0.52), HudTheme.C_WHITE, 10, 1))
+	btn_shop_buy.pressed.connect(func():
+		if controller.buy_upgrade(selected_shop_id):
+			_rebuild_shop_ui()
 	)
-	vb.add_child(next_btn)
+	p_vb.add_child(btn_shop_buy)
+
+	# Footer (48px)
+	var fline := ColorRect.new()
+	fline.custom_minimum_size = Vector2(0, 1)
+	fline.color = HudTheme.C_HAIRLINE
+	main_vb.add_child(fline)
+
+	var footer := HBoxContainer.new()
+	footer.alignment = BoxContainer.ALIGNMENT_CENTER
+	var fnote := _make_mono_label("下课自动补电 + 重置断路器  ·  EQUIPMENT CALIBRATED", 11, HudTheme.C_DIM)
+	fnote.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(fnote)
+
+	btn_shop_next = Button.new()
+	btn_shop_next.text = "进入下一节 →"
+	btn_shop_next.custom_minimum_size = Vector2(200, 40)
+	btn_shop_next.add_theme_font_size_override("font_size", 14)
+	btn_shop_next.add_theme_stylebox_override("normal", HudTheme.make_button_style(HudTheme.C_SLATE, HudTheme.C_SLATE_EDGE, 10, 1))
+	btn_shop_next.pressed.connect(func(): controller.next_round())
+	footer.add_child(btn_shop_next)
+	main_vb.add_child(footer)
 
 
-func _rebuild_shop_cards() -> void:
-	if shop_grid == null:
+func _rebuild_shop_ui() -> void:
+	if shop_rows_box == null:
 		return
-	for ch: Node in shop_grid.get_children():
+	for ch: Node in shop_rows_box.get_children():
 		ch.queue_free()
 
-	lbl_shop_cash.text = "当前资金: ¥%d" % controller.cash
+	lbl_shop_cash.text = "资金 ¥%d" % controller.cash
+	lbl_shop_progress.text = "当前进度 第 %d / 4 节" % (controller.current_round_index + 1)
+	var next_num: int = mini(4, controller.current_round_index + 2)
+	btn_shop_next.text = "进入第 %d 节 →" % next_num
+
 	for item: Dictionary in EquipmentDefs.get_items():
 		var item_id: String = String(item["id"])
 		var cur_lv: int = int(controller.upgrades.get(item_id, 0))
 		var max_lv: int = int(item["max_level"])
 		var cost: int = int(item["cost"])
-		var accent: Color = item["accent"]
+		var is_sel: bool = (item_id == selected_shop_id)
 
-		var p := PanelContainer.new()
-		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		p.custom_minimum_size = Vector2(260, 165)
-		p.add_theme_stylebox_override("panel", HudTheme.make_panel_style(Color(0.07, 0.12, 0.17, 0.96), accent, 10, 1))
+		var row_panel := PanelContainer.new()
+		row_panel.custom_minimum_size = Vector2(0, 64)
+		var bg_c: Color = Color(0.11, 0.14, 0.18, 0.94) if is_sel else Color(0.04, 0.05, 0.07, 0.52)
+		var bd_c: Color = HudTheme.C_SLATE_EDGE if is_sel else HudTheme.C_HAIRLINE
+		var sb := HudTheme.make_panel_style(bg_c, bd_c, 8, 1)
+		sb.content_margin_left = 0
+		row_panel.add_theme_stylebox_override("panel", sb)
 
-		var vb := VBoxContainer.new()
-		vb.add_theme_constant_override("separation", 7)
-		p.add_child(vb)
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 12)
+		row_panel.add_child(hb)
 
+		# 3px pure white active bar on selected row
+		var active_bar := ColorRect.new()
+		active_bar.custom_minimum_size = Vector2(3, 46)
+		active_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		active_bar.color = HudTheme.C_WHITE if is_sel else Color(0, 0, 0, 0)
+		hb.add_child(active_bar)
+
+		var ico := _make_icon_rect(String(EQUIP_ICONS.get(item_id, "equip_power_bank.png")), 40)
+		ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if not is_sel:
+			ico.material = HudTheme.make_desat_material(0.55, 0.80)
+		hb.add_child(ico)
+
+		var txt_vb := VBoxContainer.new()
+		txt_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		txt_vb.alignment = BoxContainer.ALIGNMENT_CENTER
 		var nm := Label.new()
 		nm.text = String(item["name"])
-		nm.add_theme_font_size_override("font_size", 16)
-		nm.add_theme_color_override("font_color", accent)
-		vb.add_child(nm)
+		nm.add_theme_font_size_override("font_size", 14)
+		nm.add_theme_color_override("font_color", HudTheme.C_WHITE if is_sel else HudTheme.C_GRAY)
+		txt_vb.add_child(nm)
+		var ds := Label.new()
+		ds.text = String(item["short_desc"])
+		ds.add_theme_font_size_override("font_size", 11)
+		ds.add_theme_color_override("font_color", HudTheme.C_DIM)
+		txt_vb.add_child(ds)
+		hb.add_child(txt_vb)
 
-		var lv_lbl := Label.new()
-		lv_lbl.text = "等级: Lv.%d / %d" % [cur_lv, max_lv]
-		lv_lbl.add_theme_font_size_override("font_size", 12)
-		lv_lbl.add_theme_color_override("font_color", HudTheme.TEXT_MUTED)
-		vb.add_child(lv_lbl)
+		var right_vb := VBoxContainer.new()
+		right_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		right_vb.custom_minimum_size = Vector2(76, 0)
+		var lv := _make_mono_label("Lv.%d/%d" % [cur_lv, max_lv], 11, HudTheme.C_CAL_GREEN if cur_lv > 0 else HudTheme.C_DIM)
+		lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		right_vb.add_child(lv)
+		var pr := _make_mono_label("已满级" if cur_lv >= max_lv else "¥%d" % cost, 12, HudTheme.C_AMBER if cur_lv < max_lv else HudTheme.C_DIM)
+		pr.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		right_vb.add_child(pr)
+		hb.add_child(right_vb)
 
-		var desc := Label.new()
-		desc.text = String(item["short_desc"])
-		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		desc.add_theme_font_size_override("font_size", 13)
-		vb.add_child(desc)
+		row_panel.gui_input.connect(func(ev: InputEvent):
+			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+				selected_shop_id = item_id
+				_rebuild_shop_ui()
+		)
+		shop_rows_box.add_child(row_panel)
 
-		var buy_btn := Button.new()
-		if cur_lv >= max_lv:
-			buy_btn.text = "已满级"
-			buy_btn.disabled = true
-		else:
-			buy_btn.text = "购买 (¥%d)" % cost
-			buy_btn.disabled = controller.cash < cost
-			buy_btn.pressed.connect(func():
-				if controller.buy_upgrade(item_id):
-					_rebuild_shop_cards()
-			)
-		vb.add_child(buy_btn)
-		shop_grid.add_child(p)
+	# Update right Museum Preview card
+	var sel_item: Dictionary = EquipmentDefs.get_item(selected_shop_id)
+	if sel_item.is_empty():
+		return
+	var s_lv: int = int(controller.upgrades.get(selected_shop_id, 0))
+	var s_max: int = int(sel_item["max_level"])
+	var s_cost: int = int(sel_item["cost"])
+
+	img_shop_hero.texture = HudTheme.load_icon_tex(String(EQUIP_ICONS.get(selected_shop_id, "equip_power_bank.png")))
+	lbl_shop_hero_title.text = String(sel_item["name"])
+	lbl_shop_hero_en.text = String(EQUIP_EN_NAMES.get(selected_shop_id, "HARDWARE MODULE"))
+	if s_lv >= s_max:
+		lbl_shop_hero_status.text = "CALIBRATION: MAXED  (Lv.%d/%d)" % [s_lv, s_max]
+		lbl_shop_hero_status.add_theme_color_override("font_color", HudTheme.C_CAL_GREEN)
+		btn_shop_buy.text = "已达最高等级"
+		btn_shop_buy.disabled = true
+	elif s_lv > 0:
+		lbl_shop_hero_status.text = "CALIBRATION: ON  (Lv.%d/%d)" % [s_lv, s_max]
+		lbl_shop_hero_status.add_theme_color_override("font_color", HudTheme.C_CAL_GREEN)
+		btn_shop_buy.text = "购买升级 · ¥%d" % s_cost
+		btn_shop_buy.disabled = controller.cash < s_cost
+	else:
+		lbl_shop_hero_status.text = "READY TO INSTALL  (Lv.0/%d)" % s_max
+		lbl_shop_hero_status.add_theme_color_override("font_color", HudTheme.C_DIM)
+		btn_shop_buy.text = "购买升级 · ¥%d" % s_cost
+		btn_shop_buy.disabled = controller.cash < s_cost
+
+	lbl_shop_hero_specs.text = "核心参数: %s\n当前资金: ¥%d  ·  单次价格: ¥%d" % [String(sel_item["short_desc"]), controller.cash, s_cost]
 
 
 func _build_result_modal(parent: Control) -> void:
@@ -699,47 +887,53 @@ func _build_result_modal(parent: Control) -> void:
 
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.03, 0.06, 0.09, 0.72)
+	dim.color = Color(0.02, 0.03, 0.04, 0.52)
 	result_modal.add_child(dim)
 
-	var card := PanelContainer.new()
-	card.position = Vector2(360, 210)
-	card.size = Vector2(560, 340)
-	card.add_theme_stylebox_override("panel", HudTheme.make_panel_style(Color(0.055, 0.095, 0.14, 0.97), HudTheme.CYAN, 14, 2))
-	result_modal.add_child(card)
+	var glass := HudTheme.make_glass_panel(Vector2(370, 190), Vector2(540, 390), 22.0, 7.0, Color(0.047, 0.059, 0.078, 0.78), 0.010)
+	result_modal.add_child(glass)
 
 	var vb := VBoxContainer.new()
+	vb.position = Vector2(400, 218)
+	vb.size = Vector2(480, 334)
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 16)
-	card.add_child(vb)
+	vb.add_theme_constant_override("separation", 14)
+	result_modal.add_child(vb)
+
+	img_result_portrait = _make_icon_rect("teacher_chen.png", 96)
+	img_result_portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	vb.add_child(img_result_portrait)
 
 	lbl_result_title = Label.new()
 	lbl_result_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_result_title.add_theme_font_size_override("font_size", 26)
+	lbl_result_title.add_theme_font_size_override("font_size", 24)
 	vb.add_child(lbl_result_title)
 
 	lbl_result_body = Label.new()
 	lbl_result_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_result_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl_result_body.add_theme_font_size_override("font_size", 14)
+	lbl_result_body.add_theme_font_size_override("font_size", 13)
+	lbl_result_body.add_theme_color_override("font_color", HudTheme.C_GRAY)
 	vb.add_child(lbl_result_body)
 
 	var btns := HBoxContainer.new()
 	btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	btns.add_theme_constant_override("separation", 14)
+	btns.add_theme_constant_override("separation", 12)
 	vb.add_child(btns)
 
 	btn_result_shop = Button.new()
-	btn_result_shop.text = "前往课间商店"
-	btn_result_shop.custom_minimum_size = Vector2(180, 42)
+	btn_result_shop.text = "前往整备商店"
+	btn_result_shop.custom_minimum_size = Vector2(168, 40)
+	btn_result_shop.add_theme_stylebox_override("normal", HudTheme.make_button_style(Color(0.08, 0.10, 0.13), HudTheme.C_TILE_EDGE, 10, 1))
 	btn_result_shop.pressed.connect(func():
 		controller.open_shop()
-		_rebuild_shop_cards()
+		_rebuild_shop_ui()
 	)
 	btns.add_child(btn_result_shop)
 
 	btn_result_primary = Button.new()
-	btn_result_primary.custom_minimum_size = Vector2(180, 42)
+	btn_result_primary.custom_minimum_size = Vector2(168, 40)
+	btn_result_primary.add_theme_stylebox_override("normal", HudTheme.make_button_style(HudTheme.C_SLATE, HudTheme.C_SLATE_EDGE, 10, 1))
 	btn_result_primary.pressed.connect(_on_result_primary_pressed)
 	btns.add_child(btn_result_primary)
 
@@ -778,114 +972,131 @@ func _sync_all_ui(_dt: float) -> void:
 	)
 	hud_layer.visible = (st != RoundController.State.TITLE)
 
+	var p_file: String = TEACHER_PORTRAITS[clampi(controller.current_round_index, 0, TEACHER_PORTRAITS.size() - 1)]
+	var p_tex: Texture2D = HudTheme.load_icon_tex(p_file)
+	if img_top_teacher != null and p_tex != null:
+		img_top_teacher.texture = p_tex
+	if img_result_portrait != null and p_tex != null:
+		img_result_portrait.texture = p_tex
+
 	if st == RoundController.State.ROUND_CLEAR:
-		lbl_result_title.text = "下课胜利！"
-		lbl_result_title.add_theme_color_override("font_color", HudTheme.EMERALD)
+		lbl_result_title.text = "下课胜利"
+		lbl_result_title.add_theme_color_override("font_color", HudTheme.C_GREEN)
 		var mode_cn: String = "击溃老师" if controller.last_win_mode == "ELIMINATION" else "坚持到下课"
 		lbl_result_body.text = "完成方式: %s\n当前总分: %d   资金: ¥%d" % [mode_cn, controller.score, controller.cash]
 		btn_result_shop.visible = true
-		btn_result_primary.text = "跳过商店，下一节"
+		btn_result_primary.text = "进入下一节"
 	elif st == RoundController.State.GAME_OVER:
-		lbl_result_title.text = "被抓包了！"
-		lbl_result_title.add_theme_color_override("font_color", HudTheme.CRIMSON)
+		lbl_result_title.text = "被抓包"
+		lbl_result_title.add_theme_color_override("font_color", HudTheme.C_RED)
 		lbl_result_body.text = "%s\n当前总分: %d" % [controller.last_fail_reason, controller.score]
 		btn_result_shop.visible = false
 		btn_result_primary.text = "重玩本节"
 	elif st == RoundController.State.CAMPAIGN_VICTORY:
-		lbl_result_title.text = "全 4 节通关！"
-		lbl_result_title.add_theme_color_override("font_color", HudTheme.CYAN)
-		lbl_result_body.text = "你成功躲过全部老师的巡查并完成了双设备挑战！\n最终总分: %d   剩余资金: ¥%d" % [controller.score, controller.cash]
+		lbl_result_title.text = "全 4 节通关"
+		lbl_result_title.add_theme_color_override("font_color", HudTheme.C_WHITE)
+		lbl_result_body.text = "成功躲过全部老师的巡查并完成双设备挑战！\n最终总分: %d   剩余资金: ¥%d" % [controller.score, controller.cash]
 		btn_result_shop.visible = false
 		btn_result_primary.text = "重新挑战"
 
-	# Top bar
-	lbl_round_title.text = String(controller.current_round_cfg.get("title", ""))
-	lbl_round_rule.text = String(controller.current_round_cfg.get("rule_tag", ""))
-	var secs: int = maxi(0, int(ceil(controller.bell_remaining)))
-	lbl_bell.text = "%02d:%02d" % [secs / 60, secs % 60]
-
+	# Top Liquid Glass strip
+	lbl_top_round.text = "第%d节 %s" % [controller.current_round_index + 1, String(controller.current_round_cfg.get("short_title", ""))]
 	var t: TeacherAISim = controller.teacher_sim
-	lbl_teacher_hp.text = "老师 %s HP: %d / %d%s" % [t.teacher_name, int(round(t.hp)), int(round(t.max_hp)), " [晕眩]" if t.stun_timer > 0.0 else ""]
-	bar_teacher_hp.max_value = maxf(1.0, t.max_hp)
-	bar_teacher_hp.value = t.hp
+	lbl_top_hp.text = "HP %d/%d%s" % [int(round(t.hp)), int(round(t.max_hp)), " 晕眩" if t.stun_timer > 0.0 else ""]
+	bar_top_hp.max_value = maxf(1.0, t.max_hp)
+	bar_top_hp.value = t.hp
 
-	lbl_suspicion.text = "怀疑度: %d%% %s" % [int(round(t.suspicion)), "(伪装冷却中)" if controller.device_sim.is_hidden else ("(被看到!)" if t.seeing_player else "")]
-	bar_suspicion.max_value = 100.0
-	bar_suspicion.value = t.suspicion
+	lbl_top_susp.text = "怀疑 %d%%%s" % [int(round(t.suspicion)), " 伪装" if controller.device_sim.is_hidden else ""]
+	bar_top_susp.max_value = 100.0
+	bar_top_susp.value = t.suspicion
 
-	# Telemetry
 	var p: PowerGridSim = controller.power_sim
-	var p_tag: String = "正常"
-	var p_col: Color = HudTheme.EMERALD
+	var p_col: Color = HudTheme.C_GREEN
 	if p.tripped:
-		p_tag = "已跳闸! (%.1fs)" % p.reset_cooldown
-		p_col = HudTheme.CRIMSON
+		p_col = HudTheme.C_RED
 	elif not p.strip_connected:
-		p_tag = "排插断开"
-		p_col = HudTheme.TEXT_MUTED
+		p_col = HudTheme.C_DIM
 	elif p.warning:
-		p_tag = "过载警告!"
-		p_col = HudTheme.AMBER
-	lbl_power.text = "电网负载: %.1f / %.1fA · %s" % [p.current_amps, p.breaker_cap_amps, p_tag]
-	lbl_power.add_theme_color_override("font_color", p_col)
-	bar_power.max_value = maxf(1.0, p.breaker_cap_amps)
-	bar_power.value = p.current_amps
-	bar_power.add_theme_stylebox_override("fill", HudTheme.make_progress_fill(p_col))
+		p_col = HudTheme.C_AMBER
+	lbl_top_power.text = "%.1f/%.1fA" % [p.current_amps, p.breaker_cap_amps]
+	lbl_top_power.add_theme_color_override("font_color", p_col)
+	bar_top_power.max_value = maxf(1.0, p.breaker_cap_amps)
+	bar_top_power.value = p.current_amps
+	bar_top_power.add_theme_stylebox_override("fill", HudTheme.make_progress_fill(p_col, 2))
 
 	var w: WifiSim = controller.wifi_sim
-	var w_state: String = "稳频中 %.0fs" % w.boost_remaining if w.boost_remaining > 0.0 else ("断线!" if w.disconnected else ("拥堵" if w.ping_ms >= 150.0 else "良好"))
-	var w_col: Color = HudTheme.CYAN if w.boost_remaining > 0.0 else (HudTheme.CRIMSON if w.disconnected else (HudTheme.AMBER if w.ping_ms >= 150.0 else HudTheme.EMERALD))
-	lbl_wifi.text = "校园 Wi-Fi: %dms  丢包 %d%%  [%s]" % [int(round(w.ping_ms)), int(round(w.packet_loss * 100.0)), w_state]
-	lbl_wifi.add_theme_color_override("font_color", w_col)
+	var w_col: Color = HudTheme.C_GREEN if w.boost_remaining > 0.0 else (HudTheme.C_RED if w.disconnected else (HudTheme.C_AMBER if w.ping_ms >= 150.0 else HudTheme.C_GRAY))
+	lbl_top_wifi.text = "%dms · %d%%" % [int(round(w.ping_ms)), int(round(w.packet_loss * 100.0))]
+	lbl_top_wifi.add_theme_color_override("font_color", w_col)
 
-	lbl_economy.text = "资金: ¥%d   总分: %d" % [controller.cash, controller.score]
-	lbl_energy.text = "过载冲击能量: %d / 100" % int(round(controller.skill_energy))
-	bar_energy.max_value = 100.0
-	bar_energy.value = controller.skill_energy
+	lbl_top_econ.text = "⚡%d%%  ¥%d" % [int(round(controller.skill_energy)), controller.cash]
+	var secs: int = maxi(0, int(ceil(controller.bell_remaining)))
+	lbl_top_bell.text = "%02d:%02d" % [secs / 60, secs % 60]
+	lbl_top_view.text = "俯视网格" if (classroom_3d != null and classroom_3d.tactical_view) else "第一人称"
 
-	# Event toast
-	var view_str: String = "战术俯视" if (classroom_3d != null and classroom_3d.tactical_view) else "第一人称"
-	lbl_event.text = "%s  |  视角: %s" % [controller.last_event_text, view_str]
-
-	# Devices
+	# Device pills
 	var d: DeviceSim = controller.device_sim
-	bar_lap_bat.max_value = 100.0
-	bar_lap_bat.value = d.laptop_battery
-	bar_lap_temp.max_value = 100.0
-	bar_lap_temp.value = d.laptop_thermal
-	lbl_laptop_status.text = "电 %d%% · %d°C" % [int(round(d.laptop_battery)), int(round(d.laptop_thermal))]
+	lbl_lap_pill.text = "[1] 笔记本 · STAR BREAKER  |  电 %d%%  %d°C" % [int(round(d.laptop_battery)), int(round(d.laptop_thermal))]
 	if laptop_game != null:
 		btn_autofire.text = "自动火: %s" % ("开" if laptop_game.auto_fire else "关")
+	lbl_ph_pill.text = "[2] 手机 · 离线  |  %d%%" % int(round(d.phone_battery))
 
-	bar_phone_bat.max_value = 100.0
-	bar_phone_bat.value = d.phone_battery
-	lbl_phone_status.text = "电 %d%% · OFFLINE" % int(round(d.phone_battery))
-
-	# Action buttons
-	btn_hide.text = "[H] 取消伪装" if d.is_hidden else "[H] 老板键伪装"
-	btn_strip.text = "[C] 拔掉排插" if p.strip_connected else "[C] 插上排插"
-	btn_reset.text = "[R] 冷却 %.1fs" % p.reset_cooldown if (p.tripped and p.reset_cooldown > 0.0) else "[R] 复位断路器"
+	# Dock buttons
+	btn_hide.text = "[H] 取消" if d.is_hidden else "[H] 伪装"
+	btn_strip.text = "[C] 拔线" if p.strip_connected else "[C] 插线"
+	btn_reset.text = "[R] %.1fs" % p.reset_cooldown if (p.tripped and p.reset_cooldown > 0.0) else "[R] 复位"
 	btn_reset.disabled = not is_play or not p.tripped or p.reset_cooldown > 0.0
-	btn_wifi_boost.text = "[3] 稳频 %.0fs" % w.boost_remaining if w.boost_remaining > 0.0 else ("[3] 冷却 %.0fs" % w.boost_cooldown if w.boost_cooldown > 0.0 else "[3] Wi-Fi 稳频")
+	btn_wifi_boost.text = "[3] %.0fs" % w.boost_remaining if w.boost_remaining > 0.0 else ("[3] CD%.0f" % w.boost_cooldown if w.boost_cooldown > 0.0 else "[3] 稳频")
 	btn_wifi_boost.disabled = not is_play or w.boost_cooldown > 0.0
-	btn_attack.text = "[4] 过载冲击 (-40)"
+	btn_attack.text = "[4] 冲击"
 	btn_attack.disabled = not is_play or controller.skill_energy < RoundController.TEACHER_ATTACK_ENERGY_COST
-	btn_cam.text = "[TAB] 回第一人称" if (classroom_3d != null and classroom_3d.tactical_view) else "[TAB] 战术俯视"
+	btn_cam.text = "[TAB] 第1人称" if (classroom_3d != null and classroom_3d.tactical_view) else "[TAB] 视角"
+
+	# Footer
+	lbl_footer_status.text = controller.last_event_text
+	if p.tripped:
+		lbl_footer_cal.text = "CAL: TRIPPED"
+		lbl_footer_cal.add_theme_color_override("font_color", HudTheme.C_RED)
+	elif p.warning:
+		lbl_footer_cal.text = "CAL: OVERLOAD"
+		lbl_footer_cal.add_theme_color_override("font_color", HudTheme.C_AMBER)
+	else:
+		lbl_footer_cal.text = "CAL: READY"
+		lbl_footer_cal.add_theme_color_override("font_color", HudTheme.C_CAL_GREEN)
 
 
-func _make_mini_label(txt: String, size_px: int) -> Label:
+func _make_mono_label(txt: String, size_px: int, col: Color) -> Label:
 	var l := Label.new()
 	l.text = txt
 	l.add_theme_font_size_override("font_size", size_px)
-	l.add_theme_color_override("font_color", HudTheme.TEXT_MUTED)
+	l.add_theme_color_override("font_color", col)
 	return l
 
 
-func _make_dpad_btn(symbol: String, vec: Vector2i) -> Button:
+func _make_vdiv(h: int) -> ColorRect:
+	var r := ColorRect.new()
+	r.custom_minimum_size = Vector2(1, h)
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.color = HudTheme.C_HAIRLINE
+	return r
+
+
+func _make_icon_rect(filename: String, sz: int) -> TextureRect:
+	var tr := TextureRect.new()
+	tr.custom_minimum_size = Vector2(sz, sz)
+	tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.texture = HudTheme.load_icon_tex(filename)
+	return tr
+
+
+func _make_mini_dpad_btn(symbol: String, vec: Vector2i) -> Button:
 	var b := Button.new()
 	b.text = symbol
-	b.custom_minimum_size = Vector2(36, 36)
-	b.add_theme_font_size_override("font_size", 14)
+	b.custom_minimum_size = Vector2(34, 30)
+	b.add_theme_font_size_override("font_size", 12)
+	b.add_theme_stylebox_override("normal", HudTheme.make_button_style(Color(0.08, 0.11, 0.14, 0.90), HudTheme.C_TILE_EDGE, 6, 1))
 	b.pressed.connect(func():
 		_focus_device("phone")
 		if phone_game != null:
@@ -894,12 +1105,17 @@ func _make_dpad_btn(symbol: String, vec: Vector2i) -> Button:
 	return b
 
 
-func _make_action_btn(txt: String, cb: Callable) -> Button:
+func _make_dock_btn(icon_file: String, txt: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = txt
-	b.custom_minimum_size = Vector2(178, 46)
+	b.icon = HudTheme.load_icon_tex(icon_file)
+	b.expand_icon = true
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.add_theme_font_size_override("font_size", 13)
+	b.custom_minimum_size = Vector2(166, 38)
+	b.add_theme_font_size_override("font_size", 12)
+	b.add_theme_constant_override("h_separation", 8)
+	b.add_theme_stylebox_override("normal", HudTheme.make_button_style(Color(0.07, 0.09, 0.12, 0.86), HudTheme.C_HAIRLINE, 10, 1))
+	b.add_theme_stylebox_override("hover", HudTheme.make_button_style(HudTheme.C_SLATE, HudTheme.C_SLATE_EDGE, 10, 1))
 	b.pressed.connect(cb)
 	return b
 
@@ -907,7 +1123,15 @@ func _make_action_btn(txt: String, cb: Callable) -> Button:
 func _run_screenshot_capture() -> void:
 	DirAccess.make_dir_recursive_absolute(capture_dir)
 
-	# 1. Live Round 1 playing, Laptop Star Breaker mid-battle
+	# 1. Title Screen Modal with 4 Teacher Portraits & 6 Equipment Thumbnails
+	controller.state = RoundController.State.TITLE
+	if classroom_3d != null:
+		classroom_3d.set_tactical_view(false)
+		classroom_3d.snap_camera_immediate()
+	await _wait_frames(8)
+	_save_shot("godot_shot_title.png")
+
+	# 2. Live Round 1 playing, Laptop Star Breaker active, Phone desaturated
 	_on_start_campaign()
 	if classroom_3d != null:
 		classroom_3d.set_tactical_view(false)
@@ -916,7 +1140,7 @@ func _run_screenshot_capture() -> void:
 	if laptop_game != null:
 		laptop_game.player_x = 148.0
 		laptop_game.fire_player_laser()
-	for i in range(45):
+	for i in range(42):
 		controller.step(0.03)
 		if classroom_3d != null:
 			classroom_3d.sync_from_controller(controller, 0.03)
@@ -926,7 +1150,7 @@ func _run_screenshot_capture() -> void:
 	await _wait_frames(8)
 	_save_shot("godot_shot_round1_laptop.png")
 
-	# 2. Tactical Camera View, Smartphone Signal Snake active, Round 3 Wi-Fi congestion badge
+	# 3. Tactical Camera View, Smartphone Signal Snake active below Dynamic Island, Laptop desaturated + LAG badge
 	controller.start_round(2)
 	controller.cash = 240
 	if classroom_3d != null:
@@ -935,7 +1159,7 @@ func _run_screenshot_capture() -> void:
 	_focus_device("phone")
 	if phone_game != null:
 		phone_game.queue_direction(Vector2i.UP)
-	for i in range(36):
+	for i in range(32):
 		controller.step(0.04)
 		if classroom_3d != null:
 			classroom_3d.sync_from_controller(controller, 0.04)
@@ -947,11 +1171,12 @@ func _run_screenshot_capture() -> void:
 	await _wait_frames(8)
 	_save_shot("godot_shot_tactical_phone.png")
 
-	# 3. Prep Shop Modal cleanly showing all 6 upgrades
+	# 4. Museum Dual-Column Prep Shop with Surge Strip selected
 	controller.cash = 320
 	controller.buy_upgrade("surge_strip")
+	selected_shop_id = "surge_strip"
 	controller.open_shop()
-	_rebuild_shop_cards()
+	_rebuild_shop_ui()
 	await _wait_frames(8)
 	_save_shot("godot_shot_prep_shop.png")
 
