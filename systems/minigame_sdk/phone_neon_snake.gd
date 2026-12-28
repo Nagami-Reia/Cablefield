@@ -193,19 +193,19 @@ func _draw() -> void:
 	# Deep OLED titanium-slate phone display (with rounded top clearance for Dynamic Island)
 	draw_rect(Rect2(Vector2.ZERO, rect_sz), Color("050608"))
 
-	# Header bar sitting cleanly BELOW the Dynamic Island pill (y=28..48)
-	var island_clear_y: float = 28.0
-	var header_h: float = 19.0
+	# Header bar sitting cleanly BELOW the iPhone 16 Pro Dynamic Island pill (y=34..54)
+	var island_clear_y: float = 34.0 if rect_sz.y > 360.0 else 28.0
+	var header_h: float = 20.0
 	draw_rect(Rect2(Vector2(0.0, island_clear_y), Vector2(rect_sz.x, header_h)), Color(0.04, 0.05, 0.07))
-	_draw_text_safe(Vector2(8.0, island_clear_y + 13.0), "SNAKE %04d" % game_score, 10, Color("F4F6F8"))
+	_draw_text_safe(Vector2(10.0, island_clear_y + 14.0), "SNAKE %04d" % game_score, 10, Color("F4F6F8"))
 	# Offline immune pill
-	draw_rect(Rect2(Vector2(rect_sz.x - 58.0, island_clear_y + 2.0), Vector2(50.0, 14.0)), Color(0.09, 0.24, 0.17, 0.95))
-	_draw_text_safe(Vector2(rect_sz.x - 54.0, island_clear_y + 12.0), "OFFLINE", 8, Color("45D882"))
+	draw_rect(Rect2(Vector2(rect_sz.x - 60.0, island_clear_y + 3.0), Vector2(50.0, 14.0)), Color(0.09, 0.24, 0.17, 0.95))
+	_draw_text_safe(Vector2(rect_sz.x - 56.0, island_clear_y + 13.0), "OFFLINE", 8, Color("45D882"))
 
-	# Playfield rect (leaves bottom clearance for home indicator / D-pad)
-	var pad_x: float = 8.0
-	var bottom_reserve: float = 64.0 if rect_sz.y > 230.0 else 18.0
-	var field_pos := Vector2(pad_x, island_clear_y + header_h + 4.0)
+	# Playfield rect (spacious grid in middle, clean clearance for D-pad + Home Indicator below)
+	var pad_x: float = 9.0
+	var bottom_reserve: float = 96.0 if rect_sz.y > 360.0 else (64.0 if rect_sz.y > 230.0 else 18.0)
+	var field_pos := Vector2(pad_x, island_clear_y + header_h + 6.0)
 	var field_sz := Vector2(rect_sz.x - pad_x * 2.0, maxf(60.0, rect_sz.y - field_pos.y - bottom_reserve))
 	var cell_w: float = field_sz.x / float(GRID_W)
 	var cell_h: float = field_sz.y / float(GRID_H)

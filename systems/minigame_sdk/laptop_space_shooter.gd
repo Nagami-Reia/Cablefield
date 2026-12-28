@@ -407,11 +407,11 @@ func _draw() -> void:
 		pc.a = clampf(float(p["life"]) / 0.28, 0.0, 1.0)
 		draw_rect(Rect2(Vector2(pp.x * sx - 2.0, pp.y * sy - 2.0), Vector2(4.0, 4.0)), pc)
 
-	# Top HUD bar inside screen
-	draw_rect(Rect2(Vector2.ZERO, Vector2(rect_sz.x, 22.0)), Color(0.03, 0.04, 0.05, 0.90))
-	_draw_text_safe(Vector2(8.0, 15.0), "STAR BREAKER  %05d  W%d  x%d" % [game_score, wave, combo], 11, Color("F4F6F8"))
+	# Top HUD bar split cleanly LEFT and RIGHT of the centered MacBook Camera Notch
+	draw_rect(Rect2(Vector2.ZERO, Vector2(rect_sz.x, 22.0)), Color(0.02, 0.03, 0.04, 0.90))
+	_draw_text_safe(Vector2(10.0, 15.0), "STAR BREAKER  %05d  W%d  x%d" % [game_score, wave, combo], 11, Color("F4F6F8"))
 
-	# Hearts
+	# Hearts (right of notch)
 	for i in range(3):
 		var hx: float = rect_sz.x - 16.0 - float(i) * 14.0
 		var hc := Color(0.96, 0.28, 0.42) if i < lives else Color(0.25, 0.28, 0.35)
