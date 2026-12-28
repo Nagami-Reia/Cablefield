@@ -7,13 +7,21 @@ extends Node3D
 const GLB_PATH: String = "res://assets/models/gltf/classroom_prototype.glb"
 
 var camera: Camera3D = null
+var view_mode: String = "desk_laptop" # "desk_laptop", "drawer_phone", "tactical"
 var tactical_view: bool = false
 
-var fp_pos: Vector3 = Vector3(0.0, 1.48, 3.65)
-var fp_target: Vector3 = Vector3(0.0, 1.05, -2.1)
+# 3 Camera Modes
+var fp_pos: Vector3 = Vector3(0.0, 1.66, 3.68)
+var fp_target: Vector3 = Vector3(0.0, 0.92, -2.0)
+var fp_fov: float = 58.0
+
+var drawer_pos: Vector3 = Vector3(0.0, 0.78, 3.68)
+var drawer_target: Vector3 = Vector3(0.0, 0.14, 2.74)
+var drawer_fov: float = 70.0
 
 var tac_pos: Vector3 = Vector3(0.75, 5.3, 4.55)
 var tac_target: Vector3 = Vector3(0.25, 0.25, -0.45)
+var tac_fov: float = 52.0
 
 var teacher_rig: Node3D = null
 var teacher_left_arm: Node3D = null
@@ -29,9 +37,13 @@ var cable_strip_bar: MeshInstance3D = null
 var cable_strip_mat: StandardMaterial3D = null
 var cable_glow_light: OmniLight3D = null
 
+var drawer_and_legs_rig: Node3D = null
+var under_desk_light: OmniLight3D = null
+
 var glb_loaded: bool = false
 var hidden_static_nodes: Array[String] = []
 var ceiling_nodes: Array[Node3D] = []
+var hero_baked_nodes: Array[Node3D] = []
 var room_pulse_time: float = 0.0
 
 
@@ -39,39 +51,63 @@ func _ready() -> void:
 	_setup_lighting_and_env()
 	_setup_camera()
 	_load_classroom_model()
+	_build_drawer_and_legs_rig()
 	_build_animated_teacher_boss()
 	_build_dynamic_vision_cone()
 	_build_dynamic_cable_strip()
+	_apply_mode_visibility()
+
+
+func set_view_mode(mode: String) -> void:
+	if mode != "desk_laptop" and mode != "drawer_phone" and mode != "tactical":
+		return
+	view_mode = mode
+	tactical_view = (mode == "tactical")
+	_apply_mode_visibility()
 
 
 func set_tactical_view(flag: bool) -> void:
-	tactical_view = flag
-	_update_ceiling_visibility()
+	set_view_mode("tactical" if flag else "desk_laptop")
 
 
 func toggle_camera_view() -> bool:
-	tactical_view = not tactical_view
-	_update_ceiling_visibility()
+	if view_mode == "tactical":
+		set_view_mode("desk_laptop")
+	else:
+		set_view_mode("tactical")
 	return tactical_view
 
 
-func _update_ceiling_visibility() -> void:
+func _apply_mode_visibility() -> void:
 	for cn: Node3D in ceiling_nodes:
 		if is_instance_valid(cn):
-			cn.visible = not tactical_view
+			cn.visible = (view_mode != "tactical")
+	if drawer_and_legs_rig != null:
+		drawer_and_legs_rig.visible = (view_mode != "tactical")
+	if under_desk_light != null:
+		under_desk_light.visible = (view_mode == "drawer_phone")
+	for hn: Node3D in hero_baked_nodes:
+		if is_instance_valid(hn):
+			hn.visible = false
 
 
 func snap_camera_immediate() -> void:
 	if camera == null:
 		return
-	if tactical_view:
-		camera.position = tac_pos
-		camera.look_at(tac_target, Vector3.UP)
-		camera.fov = 52.0
-	else:
-		camera.position = fp_pos
-		camera.look_at(fp_target, Vector3.UP)
-		camera.fov = 58.0
+	var target_pos: Vector3 = fp_pos
+	var target_look: Vector3 = fp_target
+	var target_fov: float = fp_fov
+	if view_mode == "drawer_phone":
+		target_pos = drawer_pos
+		target_look = drawer_target
+		target_fov = drawer_fov
+	elif view_mode == "tactical":
+		target_pos = tac_pos
+		target_look = tac_target
+		target_fov = tac_fov
+	camera.position = target_pos
+	camera.fov = target_fov
+	camera.look_at(target_look, Vector3.UP)
 
 
 func _setup_lighting_and_env() -> void:
@@ -165,6 +201,10 @@ func _hide_static_teacher_nodes(root: Node) -> void:
 	if lower_name.contains("ceiling") or lower_name.contains("roof") or lower_name.contains("lamp") or lower_name.contains("fixture"):
 		if root is Node3D:
 			ceiling_nodes.append(root as Node3D)
+	if lower_name.contains("herolaptop") or lower_name.contains("herophone") or lower_name.contains("herochair") or lower_name.contains("hero_laptop") or lower_name.contains("hero_phone"):
+		if root is Node3D:
+			hero_baked_nodes.append(root as Node3D)
+			(root as Node3D).visible = false
 	if not lower_name.contains("platform"):
 		for kw: String in keywords:
 			if lower_name.contains(kw):
@@ -174,6 +214,134 @@ func _hide_static_teacher_nodes(root: Node) -> void:
 				return
 	for child: Node in root.get_children():
 		_hide_static_teacher_nodes(child)
+
+
+func _build_drawer_and_legs_rig() -> void:
+	drawer_and_legs_rig = Node3D.new()
+	drawer_and_legs_rig.name = "DrawerAndLegsRig"
+	# Centered accurately at the Hero Desk seat (Godot Y-up: X=0.0, Z~3.0)
+	drawer_and_legs_rig.position = Vector3(0.0, 0.0, 3.0)
+	add_child(drawer_and_legs_rig)
+
+	# --- Materials ---
+	var wood_dark := StandardMaterial3D.new()
+	wood_dark.albedo_color = Color(0.28, 0.21, 0.14)
+	wood_dark.roughness = 0.72
+	var steel_mat := StandardMaterial3D.new()
+	steel_mat.albedo_color = Color(0.20, 0.22, 0.26)
+	steel_mat.metallic = 0.55
+	steel_mat.roughness = 0.45
+	var navy_pants := StandardMaterial3D.new()
+	navy_pants.albedo_color = Color("1E293B")
+	navy_pants.roughness = 0.94
+	navy_pants.metallic = 0.0
+	var navy_crease := StandardMaterial3D.new()
+	navy_crease.albedo_color = Color("243146")
+	navy_crease.roughness = 0.94
+	navy_crease.metallic = 0.0
+	var sneaker_mat := StandardMaterial3D.new()
+	sneaker_mat.albedo_color = Color(0.24, 0.26, 0.30)
+	sneaker_mat.roughness = 0.78
+	var sole_mat := StandardMaterial3D.new()
+	sole_mat.albedo_color = Color(0.86, 0.87, 0.89)
+	sole_mat.roughness = 0.7
+	var book_cover := StandardMaterial3D.new()
+	book_cover.albedo_color = Color(0.18, 0.36, 0.52)
+	var page_mat := StandardMaterial3D.new()
+	page_mat.albedo_color = Color(0.92, 0.90, 0.84)
+	var note_cover := StandardMaterial3D.new()
+	note_cover.albedo_color = Color(0.68, 0.48, 0.24)
+	var orange_cable := StandardMaterial3D.new()
+	orange_cable.albedo_color = Color(0.94, 0.48, 0.14)
+	orange_cable.emission_enabled = true
+	orange_cable.emission = Color(0.94, 0.48, 0.14)
+	orange_cable.emission_energy_multiplier = 0.35
+
+	# --- Under-Desk Open Drawer Cubby (Y ~ 0.54..0.72) ---
+	var drawer := Node3D.new()
+	drawer.name = "UnderDeskDrawer"
+	drawer_and_legs_rig.add_child(drawer)
+
+	# Bottom shelf, left/right steel walls, back plate, front lip rim
+	_add_box_child(drawer, "DrawerTrayBottom", Vector3(0.0, 0.56, -0.02), Vector3(0.84, 0.02, 0.46), wood_dark)
+	_add_box_child(drawer, "DrawerSideL", Vector3(-0.42, 0.635, -0.02), Vector3(0.02, 0.14, 0.46), steel_mat)
+	_add_box_child(drawer, "DrawerSideR", Vector3(0.42, 0.635, -0.02), Vector3(0.02, 0.14, 0.46), steel_mat)
+	_add_box_child(drawer, "DrawerBack", Vector3(0.0, 0.635, -0.24), Vector3(0.84, 0.14, 0.02), steel_mat)
+	_add_box_child(drawer, "DeskLipFront", Vector3(0.0, 0.725, 0.18), Vector3(0.92, 0.04, 0.05), wood_dark)
+	# Desk steel legs framing the open floor & sneakers
+	_add_box_child(drawer, "DeskLegL", Vector3(-0.46, 0.36, -0.18), Vector3(0.04, 0.72, 0.04), steel_mat)
+	_add_box_child(drawer, "DeskLegR", Vector3(0.46, 0.36, -0.18), Vector3(0.04, 0.72, 0.04), steel_mat)
+
+	# Tilted school textbook & notebook + pen inside left side of drawer tray
+	var book := _add_box_child(drawer, "Textbook", Vector3(-0.27, 0.59, 0.02), Vector3(0.22, 0.032, 0.29), book_cover)
+	book.rotation_degrees = Vector3(0.0, 14.0, 0.0)
+	var pages := _add_box_child(drawer, "TextbookPages", Vector3(-0.27, 0.59, 0.028), Vector3(0.208, 0.024, 0.28), page_mat)
+	pages.rotation_degrees = Vector3(0.0, 14.0, 0.0)
+	var notebook := _add_box_child(drawer, "Notebook", Vector3(-0.22, 0.612, -0.04), Vector3(0.17, 0.016, 0.23), note_cover)
+	notebook.rotation_degrees = Vector3(0.0, -9.0, 0.0)
+	var pen := _add_box_child(drawer, "Pen", Vector3(0.28, 0.582, 0.05), Vector3(0.012, 0.012, 0.16), steel_mat)
+	pen.rotation_degrees = Vector3(0.0, 26.0, 0.0)
+
+	# --- Seated Student Thighs, Knees & Lower Legs (StudentLegsRig) ---
+	var legs := Node3D.new()
+	legs.name = "StudentLegsRig"
+	drawer_and_legs_rig.add_child(legs)
+
+	for side: float in [-1.0, 1.0]:
+		var lx: float = side * 0.22
+		# Smooth CapsuleMesh thigh extending far back behind camera hip point (no flat end cap!)
+		var thigh := MeshInstance3D.new()
+		var t_mesh := CapsuleMesh.new()
+		t_mesh.radius = 0.098
+		t_mesh.height = 0.86
+		t_mesh.radial_segments = 24
+		t_mesh.rings = 10
+		thigh.mesh = t_mesh
+		thigh.position = Vector3(lx, 0.40, 0.56)
+		thigh.rotation_degrees = Vector3(93.0, -side * 5.0, 0.0)
+		thigh.material_override = navy_pants
+		legs.add_child(thigh)
+
+		# Knee cap (subtle matte cloth shading)
+		var knee := MeshInstance3D.new()
+		var k_mesh := SphereMesh.new()
+		k_mesh.radius = 0.094
+		k_mesh.height = 0.188
+		knee.mesh = k_mesh
+		knee.position = Vector3(lx + side * 0.014, 0.39, 0.14)
+		knee.material_override = navy_crease
+		legs.add_child(knee)
+
+		# Calf descending cleanly to floor
+		var calf := MeshInstance3D.new()
+		var c_mesh := CapsuleMesh.new()
+		c_mesh.radius = 0.068
+		c_mesh.height = 0.42
+		calf.mesh = c_mesh
+		calf.position = Vector3(lx + side * 0.016, 0.21, 0.11)
+		calf.rotation_degrees = Vector3(-6.0, 0.0, 0.0)
+		calf.material_override = navy_pants
+		legs.add_child(calf)
+
+		# Dark-gray canvas sneaker with white sole resting cleanly at Y=0.0
+		_add_box_child(legs, "ShoeSole", Vector3(lx + side * 0.018, 0.016, 0.04), Vector3(0.115, 0.032, 0.25), sole_mat)
+		_add_box_child(legs, "ShoeBody", Vector3(lx + side * 0.018, 0.056, 0.05), Vector3(0.105, 0.058, 0.22), sneaker_mat)
+
+	# Visible unauthorized orange floor power cable snaking right under desk past right sneaker on REAL oak floor
+	var cable_seg1 := _add_box_child(drawer_and_legs_rig, "HeroCable1", Vector3(0.18, 0.015, -0.18), Vector3(0.024, 0.024, 0.85), orange_cable)
+	cable_seg1.rotation_degrees = Vector3(0.0, 32.0, 0.0)
+	var cable_seg2 := _add_box_child(drawer_and_legs_rig, "HeroCable2", Vector3(-0.08, 0.015, -0.34), Vector3(0.024, 0.024, 0.56), orange_cable)
+	cable_seg2.rotation_degrees = Vector3(0.0, -48.0, 0.0)
+
+	# Soft subtle warm under-desk fill light (no blown-out white floor!)
+	under_desk_light = OmniLight3D.new()
+	under_desk_light.name = "UnderDeskFillLight"
+	under_desk_light.position = Vector3(0.0, 0.48, 0.36)
+	under_desk_light.light_color = Color(1.0, 0.93, 0.84)
+	under_desk_light.light_energy = 0.45
+	under_desk_light.omni_range = 2.0
+	under_desk_light.visible = false
+	drawer_and_legs_rig.add_child(under_desk_light)
 
 
 func _build_fallback_classroom() -> void:
@@ -334,13 +502,21 @@ func _build_dynamic_cable_strip() -> void:
 func sync_from_controller(ctrl: RoundController, dt: float) -> void:
 	room_pulse_time += dt
 
-	# Smooth camera transition
+	# Smooth camera transition across 3 immersion modes
 	if camera != null:
-		var target_pos: Vector3 = tac_pos if tactical_view else fp_pos
-		var target_look: Vector3 = tac_target if tactical_view else fp_target
-		var target_fov: float = 52.0 if tactical_view else 58.0
-		camera.position = camera.position.lerp(target_pos, clampf(dt * 5.0, 0.0, 1.0))
-		camera.fov = lerpf(camera.fov, target_fov, clampf(dt * 5.0, 0.0, 1.0))
+		var target_pos: Vector3 = fp_pos
+		var target_look: Vector3 = fp_target
+		var target_fov: float = fp_fov
+		if view_mode == "drawer_phone":
+			target_pos = drawer_pos
+			target_look = drawer_target
+			target_fov = drawer_fov
+		elif view_mode == "tactical":
+			target_pos = tac_pos
+			target_look = tac_target
+			target_fov = tac_fov
+		camera.position = camera.position.lerp(target_pos, clampf(dt * 6.0, 0.0, 1.0))
+		camera.fov = lerpf(camera.fov, target_fov, clampf(dt * 6.0, 0.0, 1.0))
 		camera.look_at(target_look, Vector3.UP)
 
 	# Sync Teacher Boss

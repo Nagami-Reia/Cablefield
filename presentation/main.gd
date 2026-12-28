@@ -41,11 +41,12 @@ var phone_game: PhoneNeonSnake = null
 var laptop_frame_rect: TextureRect = null
 var phone_frame_rect: TextureRect = null
 var phone_dpad_row: Control = null
+var tactical_pill: Control = null
 var btn_switch_laptop: Button = null
 var btn_switch_phone: Button = null
 var active_tween: Tween = null
-const LAPTOP_UNIT_HOME_Y: float = 346.0
-const PHONE_UNIT_HOME_Y: float = 258.0
+const LAPTOP_UNIT_HOME_Y: float = 208.0
+const PHONE_UNIT_HOME_Y: float = 60.0
 
 # Top Liquid Glass strip refs
 var img_top_teacher: TextureRect = null
@@ -177,17 +178,38 @@ func _unhandled_input(event: InputEvent) -> void:
 			controller.activate_teacher_attack()
 		KEY_TAB:
 			if classroom_3d != null:
-				classroom_3d.toggle_camera_view()
+				if classroom_3d.tactical_view:
+					_focus_device(controller.device_sim.active_device, true)
+				else:
+					_enter_tactical_view()
 		KEY_P:
 			controller.open_shop()
 			_rebuild_shop_ui()
 
 
+func _enter_tactical_view() -> void:
+	if classroom_3d != null:
+		classroom_3d.set_view_mode("tactical")
+	if laptop_unit != null:
+		laptop_unit.visible = false
+	if phone_unit != null:
+		phone_unit.visible = false
+	if tactical_pill != null:
+		tactical_pill.visible = true
+	_update_switcher_styles(false, false)
+
+
 func _focus_device(dev: String, animate: bool = true) -> void:
-	var changed: bool = (controller.device_sim.active_device != dev)
+	var was_tactical: bool = (classroom_3d != null and classroom_3d.tactical_view)
+	var changed: bool = (controller.device_sim.active_device != dev) or was_tactical
 	controller.set_active_device(dev)
 	var lap_focus: bool = (dev == "laptop")
 	var ph_focus: bool = (dev == "phone")
+
+	if classroom_3d != null:
+		classroom_3d.set_view_mode("desk_laptop" if lap_focus else "drawer_phone")
+	if tactical_pill != null:
+		tactical_pill.visible = false
 
 	if laptop_game != null:
 		laptop_game.set_focused(lap_focus)
@@ -220,18 +242,18 @@ func _focus_device(dev: String, animate: bool = true) -> void:
 			target_unit.position.y = home_y
 			target_unit.modulate.a = 1.0
 
-	_update_switcher_styles(lap_focus)
+	_update_switcher_styles(lap_focus, ph_focus)
 
 
-func _update_switcher_styles(lap_focus: bool) -> void:
+func _update_switcher_styles(lap_focus: bool, ph_focus: bool) -> void:
 	if btn_switch_laptop == null or btn_switch_phone == null:
 		return
 	var active_sb := HudTheme.make_button_style(HudTheme.C_SLATE, HudTheme.C_SLATE_EDGE, 10, 1)
 	var inactive_sb := HudTheme.make_button_style(Color(0.05, 0.06, 0.08, 0.65), HudTheme.C_HAIRLINE, 10, 1)
 	btn_switch_laptop.add_theme_stylebox_override("normal", active_sb if lap_focus else inactive_sb)
-	btn_switch_phone.add_theme_stylebox_override("normal", active_sb if not lap_focus else inactive_sb)
+	btn_switch_phone.add_theme_stylebox_override("normal", active_sb if ph_focus else inactive_sb)
 	btn_switch_laptop.add_theme_color_override("font_color", HudTheme.C_WHITE if lap_focus else HudTheme.C_DIM)
-	btn_switch_phone.add_theme_color_override("font_color", HudTheme.C_WHITE if not lap_focus else HudTheme.C_DIM)
+	btn_switch_phone.add_theme_color_override("font_color", HudTheme.C_WHITE if ph_focus else HudTheme.C_DIM)
 
 
 func _sync_minigames(dt: float) -> void:
@@ -391,26 +413,26 @@ func _build_top_strip(parent: Control) -> void:
 
 
 func _build_laptop_unit(parent: Control) -> void:
-	# Single active container for MacBook Pro 14" Space Black (560x364 frame + 26px pill above)
+	# HUGE centered MacBook Pro 14" Space Black (820x532 frame at x=228..1048, y=208..740)
 	laptop_unit = Control.new()
 	laptop_unit.name = "LaptopUnit"
-	laptop_unit.position = Vector2(64, LAPTOP_UNIT_HOME_Y)
-	laptop_unit.size = Vector2(560, 396)
+	laptop_unit.position = Vector2(228, LAPTOP_UNIT_HOME_Y)
+	laptop_unit.size = Vector2(820, 564)
 	laptop_unit.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(laptop_unit)
 
-	# Floating 26px Liquid Glass header pill above bezel
-	var pill_glass := HudTheme.make_glass_panel(Vector2(0, 0), Vector2(560, 26), 13.0, 4.5, Color(0.035, 0.045, 0.062, 0.78), 0.006)
+	# Slim 26px Liquid Glass header pill above bezel
+	var pill_glass := HudTheme.make_glass_panel(Vector2(0, 0), Vector2(820, 26), 13.0, 4.5, Color(0.035, 0.045, 0.062, 0.80), 0.006)
 	laptop_unit.add_child(pill_glass)
 
 	var pill_hb := HBoxContainer.new()
-	pill_hb.position = Vector2(12, 0)
-	pill_hb.size = Vector2(536, 26)
+	pill_hb.position = Vector2(14, 0)
+	pill_hb.size = Vector2(792, 26)
 	pill_hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	laptop_unit.add_child(pill_hb)
 
 	lbl_lap_pill = Label.new()
-	lbl_lap_pill.text = "[1] MacBook Pro · STAR BREAKER  |  电 88% · 48°C"
+	lbl_lap_pill.text = "[1] MacBook Pro 14\" · STAR BREAKER  |  电 88% · 48°C"
 	lbl_lap_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl_lap_pill.add_theme_font_size_override("font_size", 11)
 	lbl_lap_pill.add_theme_color_override("font_color", HudTheme.C_WHITE)
@@ -418,7 +440,7 @@ func _build_laptop_unit(parent: Control) -> void:
 
 	btn_autofire = Button.new()
 	btn_autofire.text = "自动火: 开"
-	btn_autofire.custom_minimum_size = Vector2(78, 20)
+	btn_autofire.custom_minimum_size = Vector2(82, 20)
 	btn_autofire.add_theme_font_size_override("font_size", 10)
 	btn_autofire.add_theme_stylebox_override("normal", HudTheme.make_button_style(Color(0.14, 0.19, 0.24, 0.90), HudTheme.C_SLATE_EDGE, 6, 1))
 	btn_autofire.pressed.connect(func():
@@ -427,17 +449,17 @@ func _build_laptop_unit(parent: Control) -> void:
 	)
 	pill_hb.add_child(btn_autofire)
 
-	# Physical MacBook Pro 14" host (x=0, y=32, 560x364)
+	# Physical MacBook Pro 14" host (x=0, y=32, 820x532)
 	var host := Control.new()
 	host.position = Vector2(0, 32)
-	host.size = Vector2(560, 364)
+	host.size = Vector2(820, 532)
 	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	laptop_unit.add_child(host)
 
-	# Embedded playable STAR BREAKER at EXACT inner cutout (14, 14, 532x298)
+	# Embedded playable STAR BREAKER at EXACT inner cutout (18, 18, 784x440)
 	laptop_game = LaptopSpaceShooter.new()
-	laptop_game.position = Vector2(14, 14)
-	laptop_game.size = Vector2(532, 298)
+	laptop_game.position = Vector2(18, 18)
+	laptop_game.size = Vector2(784, 440)
 	laptop_game.set_font(cjk_font)
 	laptop_game.setup("laptop")
 	laptop_game.score_earned.connect(func(pts: int, csh: int, eng: float):
@@ -449,10 +471,10 @@ func _build_laptop_unit(parent: Control) -> void:
 	)
 	host.add_child(laptop_game)
 
-	# 1:1 MacBook Pro Space Black bezel overlay on top (ignores mouse so clicks reach game!)
+	# 1:1 MacBook Pro Space Black bezel overlay on top
 	laptop_frame_rect = TextureRect.new()
 	laptop_frame_rect.position = Vector2.ZERO
-	laptop_frame_rect.size = Vector2(560, 364)
+	laptop_frame_rect.size = Vector2(820, 532)
 	laptop_frame_rect.texture = HudTheme.load_icon_tex("device_laptop_frame.png")
 	laptop_frame_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	laptop_frame_rect.stretch_mode = TextureRect.STRETCH_SCALE
@@ -461,40 +483,40 @@ func _build_laptop_unit(parent: Control) -> void:
 
 
 func _build_phone_unit(parent: Control) -> void:
-	# Single active container for iPhone 16 Pro Black Titanium (226x452 frame + 26px pill above)
+	# HUGE centered iPhone 16 Pro Black Titanium in drawer view (330x648 frame at x=475..805, y=88..736)
 	phone_unit = Control.new()
 	phone_unit.name = "PhoneUnit"
-	phone_unit.position = Vector2(200, PHONE_UNIT_HOME_Y)
-	phone_unit.size = Vector2(226, 484)
+	phone_unit.position = Vector2(475, PHONE_UNIT_HOME_Y)
+	phone_unit.size = Vector2(330, 678)
 	phone_unit.visible = false
 	phone_unit.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(phone_unit)
 
-	# Floating 26px Liquid Glass header pill above bezel
-	var pill_glass := HudTheme.make_glass_panel(Vector2(0, 0), Vector2(226, 26), 13.0, 4.5, Color(0.035, 0.045, 0.062, 0.78), 0.006)
+	# Slim 26px Liquid Glass header pill above bezel
+	var pill_glass := HudTheme.make_glass_panel(Vector2(0, 0), Vector2(330, 26), 13.0, 4.5, Color(0.035, 0.045, 0.062, 0.80), 0.006)
 	phone_unit.add_child(pill_glass)
 
 	lbl_ph_pill = Label.new()
-	lbl_ph_pill.position = Vector2(8, 0)
-	lbl_ph_pill.size = Vector2(210, 26)
+	lbl_ph_pill.position = Vector2(10, 0)
+	lbl_ph_pill.size = Vector2(310, 26)
 	lbl_ph_pill.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl_ph_pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_ph_pill.text = "[2] iPhone 16 Pro · 离线  |  电 92%"
-	lbl_ph_pill.add_theme_font_size_override("font_size", 10)
+	lbl_ph_pill.text = "[2] 抽屉手机 · iPhone 16 Pro · 离线  |  100%"
+	lbl_ph_pill.add_theme_font_size_override("font_size", 11)
 	lbl_ph_pill.add_theme_color_override("font_color", HudTheme.C_WHITE)
 	phone_unit.add_child(lbl_ph_pill)
 
-	# Physical iPhone 16 Pro host (x=0, y=32, 226x452)
+	# Physical iPhone 16 Pro host (x=0, y=30, 330x648)
 	var host := Control.new()
-	host.position = Vector2(0, 32)
-	host.size = Vector2(226, 452)
+	host.position = Vector2(0, 30)
+	host.size = Vector2(330, 648)
 	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	phone_unit.add_child(host)
 
-	# Embedded playable SIGNAL SNAKE at EXACT inner cutout (12, 12, 202x428)
+	# Embedded playable SIGNAL SNAKE at EXACT inner cutout (16, 16, 298x616)
 	phone_game = PhoneNeonSnake.new()
-	phone_game.position = Vector2(12, 12)
-	phone_game.size = Vector2(202, 428)
+	phone_game.position = Vector2(16, 16)
+	phone_game.size = Vector2(298, 616)
 	phone_game.set_font(cjk_font)
 	phone_game.setup("phone")
 	phone_game.score_earned.connect(func(pts: int, csh: int, eng: float):
@@ -506,28 +528,28 @@ func _build_phone_unit(parent: Control) -> void:
 	)
 	host.add_child(phone_game)
 
-	# Tactile glass D-pad cleanly seated at bottom inside screen (y=346..418, above Home Indicator)
+	# Large sleek tactile glass D-pad cleanly seated inside screen (y=508..606, above Home Indicator)
 	phone_dpad_row = Control.new()
-	phone_dpad_row.position = Vector2(12, 346)
-	phone_dpad_row.size = Vector2(202, 72)
+	phone_dpad_row.position = Vector2(16, 512)
+	phone_dpad_row.size = Vector2(298, 92)
 	phone_dpad_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	host.add_child(phone_dpad_row)
 
 	var dpad_hb := HBoxContainer.new()
-	dpad_hb.position = Vector2(14, 18)
-	dpad_hb.size = Vector2(174, 38)
+	dpad_hb.position = Vector2(22, 16)
+	dpad_hb.size = Vector2(254, 54)
 	dpad_hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	dpad_hb.add_theme_constant_override("separation", 6)
-	dpad_hb.add_child(_make_mini_dpad_btn("◀", Vector2i.LEFT))
-	dpad_hb.add_child(_make_mini_dpad_btn("▲", Vector2i.UP))
-	dpad_hb.add_child(_make_mini_dpad_btn("▼", Vector2i.DOWN))
-	dpad_hb.add_child(_make_mini_dpad_btn("▶", Vector2i.RIGHT))
+	dpad_hb.add_theme_constant_override("separation", 10)
+	dpad_hb.add_child(_make_mini_dpad_btn("◀", Vector2i.LEFT, 54))
+	dpad_hb.add_child(_make_mini_dpad_btn("▲", Vector2i.UP, 54))
+	dpad_hb.add_child(_make_mini_dpad_btn("▼", Vector2i.DOWN, 54))
+	dpad_hb.add_child(_make_mini_dpad_btn("▶", Vector2i.RIGHT, 54))
 	phone_dpad_row.add_child(dpad_hb)
 
-	# 1:1 iPhone 16 Pro Black Titanium bezel + Dynamic Island overlay on top (ignores mouse!)
+	# 1:1 iPhone 16 Pro Black Titanium bezel + Dynamic Island overlay on top
 	phone_frame_rect = TextureRect.new()
 	phone_frame_rect.position = Vector2.ZERO
-	phone_frame_rect.size = Vector2(226, 452)
+	phone_frame_rect.size = Vector2(330, 648)
 	phone_frame_rect.texture = HudTheme.load_icon_tex("device_phone_frame.png")
 	phone_frame_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	phone_frame_rect.stretch_mode = TextureRect.STRETCH_SCALE
@@ -536,60 +558,74 @@ func _build_phone_unit(parent: Control) -> void:
 
 
 func _build_device_switcher(parent: Control) -> void:
-	# Liquid Glass Segmented Device Switcher right above the 2x3 action dock (x=716..1264, y=572..614)
-	var glass := HudTheme.make_glass_panel(Vector2(716, 572), Vector2(548, 42), 14.0, 5.0, Color(0.035, 0.045, 0.062, 0.78), 0.007)
+	# Right-Side Vertical Liquid Glass Device Switcher (x=1068..1266, y=186..278)
+	var glass := HudTheme.make_glass_panel(Vector2(1068, 186), Vector2(198, 92), 14.0, 5.5, Color(0.035, 0.045, 0.062, 0.80), 0.007)
 	parent.add_child(glass)
 
-	var hb := HBoxContainer.new()
-	hb.position = Vector2(722, 577)
-	hb.size = Vector2(536, 32)
-	hb.add_theme_constant_override("separation", 6)
-	parent.add_child(hb)
+	var vb := VBoxContainer.new()
+	vb.position = Vector2(1078, 195)
+	vb.size = Vector2(178, 74)
+	vb.add_theme_constant_override("separation", 6)
+	parent.add_child(vb)
 
 	btn_switch_laptop = Button.new()
-	btn_switch_laptop.text = "[1] 笔记本  88%"
-	btn_switch_laptop.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn_switch_laptop.custom_minimum_size = Vector2(0, 32)
+	btn_switch_laptop.text = "[1] 桌面电脑 · 88%"
+	btn_switch_laptop.custom_minimum_size = Vector2(178, 34)
 	btn_switch_laptop.add_theme_font_size_override("font_size", 12)
 	btn_switch_laptop.pressed.connect(func(): _focus_device("laptop", true))
-	hb.add_child(btn_switch_laptop)
+	vb.add_child(btn_switch_laptop)
 
 	btn_switch_phone = Button.new()
-	btn_switch_phone.text = "[2] 手机  92%"
-	btn_switch_phone.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn_switch_phone.custom_minimum_size = Vector2(0, 32)
+	btn_switch_phone.text = "[2] 抽屉手机 · 92%"
+	btn_switch_phone.custom_minimum_size = Vector2(178, 34)
 	btn_switch_phone.add_theme_font_size_override("font_size", 12)
 	btn_switch_phone.pressed.connect(func(): _focus_device("phone", true))
-	hb.add_child(btn_switch_phone)
+	vb.add_child(btn_switch_phone)
+
+	# Tactical mode floating hint pill (only visible in tactical view)
+	tactical_pill = Control.new()
+	tactical_pill.visible = false
+	tactical_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(tactical_pill)
+	var tp_glass := HudTheme.make_glass_panel(Vector2(450, 702), Vector2(380, 34), 17.0, 5.0, Color(0.035, 0.045, 0.062, 0.82), 0.006)
+	tactical_pill.add_child(tp_glass)
+	var tp_lbl := Label.new()
+	tp_lbl.position = Vector2(460, 702)
+	tp_lbl.size = Vector2(360, 34)
+	tp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tp_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	tp_lbl.text = "战术俯视  ·  按 [TAB] 或 [1]/[2] 回到课桌"
+	tp_lbl.add_theme_font_size_override("font_size", 12)
+	tp_lbl.add_theme_color_override("font_color", HudTheme.C_WHITE)
+	tactical_pill.add_child(tp_lbl)
 
 
 func _build_instrument_dock(parent: Control) -> void:
-	var glass := HudTheme.make_glass_panel(Vector2(716, 624), Vector2(548, 114), 16.0, 5.5, Color(0.047, 0.059, 0.078, 0.68), 0.008)
+	# Right-Side Vertical 1x6 Liquid Glass Action Rail (x=1068..1266, y=290..740)
+	var glass := HudTheme.make_glass_panel(Vector2(1068, 290), Vector2(198, 450), 16.0, 5.5, Color(0.035, 0.045, 0.062, 0.80), 0.008)
 	parent.add_child(glass)
 
-	var grid := GridContainer.new()
-	grid.position = Vector2(728, 636)
-	grid.size = Vector2(524, 90)
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
-	parent.add_child(grid)
+	var vb := VBoxContainer.new()
+	vb.position = Vector2(1078, 304)
+	vb.size = Vector2(178, 422)
+	vb.add_theme_constant_override("separation", 8)
+	parent.add_child(vb)
 
-	btn_hide = _make_dock_btn("icon_hide.png", "[H] 伪装", func(): controller.toggle_hide())
-	btn_strip = _make_dock_btn("icon_cable.png", "[C] 排插", func(): controller.toggle_strip())
-	btn_reset = _make_dock_btn("icon_breaker.png", "[R] 复位", func(): controller.reset_breaker())
-	btn_wifi_boost = _make_dock_btn("icon_wifi.png", "[3] 稳频", func(): controller.activate_wifi_boost())
-	btn_attack = _make_dock_btn("icon_pulse.png", "[4] 冲击", func(): controller.activate_teacher_attack())
-	btn_cam = _make_dock_btn("icon_camera.png", "[TAB] 视角", func():
+	btn_hide = _make_dock_btn("icon_hide.png", "[H] 老板键伪装", func(): controller.toggle_hide())
+	btn_strip = _make_dock_btn("icon_cable.png", "[C] 插拔排插", func(): controller.toggle_strip())
+	btn_reset = _make_dock_btn("icon_breaker.png", "[R] 复位断路器", func(): controller.reset_breaker())
+	btn_wifi_boost = _make_dock_btn("icon_wifi.png", "[3] Wi-Fi稳频", func(): controller.activate_wifi_boost())
+	btn_attack = _make_dock_btn("icon_pulse.png", "[4] 过载冲击", func(): controller.activate_teacher_attack())
+	btn_cam = _make_dock_btn("icon_camera.png", "[TAB] 战术俯视", func():
 		if classroom_3d != null:
-			classroom_3d.toggle_camera_view()
+			if classroom_3d.tactical_view:
+				_focus_device(controller.device_sim.active_device, true)
+			else:
+				_enter_tactical_view()
 	)
-	grid.add_child(btn_hide)
-	grid.add_child(btn_strip)
-	grid.add_child(btn_reset)
-	grid.add_child(btn_wifi_boost)
-	grid.add_child(btn_attack)
-	grid.add_child(btn_cam)
+	for btn: Button in [btn_hide, btn_strip, btn_reset, btn_wifi_boost, btn_attack, btn_cam]:
+		btn.custom_minimum_size = Vector2(178, 63)
+		vb.add_child(btn)
 
 
 func _build_footer_capsule(parent: Control) -> void:
@@ -1128,25 +1164,25 @@ func _sync_all_ui(_dt: float) -> void:
 
 	# Device pills & segmented switcher
 	var d: DeviceSim = controller.device_sim
-	lbl_lap_pill.text = "[1] MacBook Pro · STAR BREAKER  |  电 %d%% · %d°C" % [int(round(d.laptop_battery)), int(round(d.laptop_thermal))]
+	lbl_lap_pill.text = "[1] MacBook Pro 14\" · STAR BREAKER  |  电 %d%% · %d°C" % [int(round(d.laptop_battery)), int(round(d.laptop_thermal))]
 	if laptop_game != null:
 		btn_autofire.text = "自动火: %s" % ("开" if laptop_game.auto_fire else "关")
-	lbl_ph_pill.text = "[2] iPhone 16 Pro · 离线  |  电 %d%%" % int(round(d.phone_battery))
+	lbl_ph_pill.text = "[2] 抽屉手机 · iPhone 16 Pro · 离线  |  %d%%" % int(round(d.phone_battery))
 	if btn_switch_laptop != null:
-		btn_switch_laptop.text = "[1] 笔记本  %d%%" % int(round(d.laptop_battery))
+		btn_switch_laptop.text = "[1] 桌面电脑 · %d%%" % int(round(d.laptop_battery))
 	if btn_switch_phone != null:
-		btn_switch_phone.text = "[2] 手机  %d%%" % int(round(d.phone_battery))
+		btn_switch_phone.text = "[2] 抽屉手机 · %d%%" % int(round(d.phone_battery))
 
 	# Dock buttons
-	btn_hide.text = "[H] 取消" if d.is_hidden else "[H] 伪装"
-	btn_strip.text = "[C] 拔线" if p.strip_connected else "[C] 插线"
-	btn_reset.text = "[R] %.1fs" % p.reset_cooldown if (p.tripped and p.reset_cooldown > 0.0) else "[R] 复位"
+	btn_hide.text = "[H] 取消伪装" if d.is_hidden else "[H] 老板键伪装"
+	btn_strip.text = "[C] 拔掉排插" if p.strip_connected else "[C] 插上排插"
+	btn_reset.text = "[R] 冷却 %.1fs" % p.reset_cooldown if (p.tripped and p.reset_cooldown > 0.0) else "[R] 复位断路器"
 	btn_reset.disabled = not is_play or not p.tripped or p.reset_cooldown > 0.0
-	btn_wifi_boost.text = "[3] %.0fs" % w.boost_remaining if w.boost_remaining > 0.0 else ("[3] CD%.0f" % w.boost_cooldown if w.boost_cooldown > 0.0 else "[3] 稳频")
+	btn_wifi_boost.text = "[3] 稳频 %.0fs" % w.boost_remaining if w.boost_remaining > 0.0 else ("[3] 冷却 %.0fs" % w.boost_cooldown if w.boost_cooldown > 0.0 else "[3] Wi-Fi稳频")
 	btn_wifi_boost.disabled = not is_play or w.boost_cooldown > 0.0
-	btn_attack.text = "[4] 冲击"
+	btn_attack.text = "[4] 过载冲击"
 	btn_attack.disabled = not is_play or controller.skill_energy < RoundController.TEACHER_ATTACK_ENERGY_COST
-	btn_cam.text = "[TAB] 第1人称" if (classroom_3d != null and classroom_3d.tactical_view) else "[TAB] 视角"
+	btn_cam.text = "[TAB] 回到课桌" if (classroom_3d != null and classroom_3d.tactical_view) else "[TAB] 战术俯视"
 
 	# Footer
 	lbl_footer_status.text = controller.last_event_text
@@ -1187,12 +1223,12 @@ func _make_icon_rect(filename: String, sz: int) -> TextureRect:
 	return tr
 
 
-func _make_mini_dpad_btn(symbol: String, vec: Vector2i) -> Button:
+func _make_mini_dpad_btn(symbol: String, vec: Vector2i, sz: int = 44) -> Button:
 	var b := Button.new()
 	b.text = symbol
-	b.custom_minimum_size = Vector2(34, 30)
-	b.add_theme_font_size_override("font_size", 12)
-	b.add_theme_stylebox_override("normal", HudTheme.make_button_style(Color(0.08, 0.11, 0.14, 0.90), HudTheme.C_TILE_EDGE, 6, 1))
+	b.custom_minimum_size = Vector2(sz, sz)
+	b.add_theme_font_size_override("font_size", 16)
+	b.add_theme_stylebox_override("normal", HudTheme.make_button_style(Color(0.08, 0.11, 0.14, 0.90), HudTheme.C_TILE_EDGE, 10, 1))
 	b.pressed.connect(func():
 		_focus_device("phone")
 		if phone_game != null:
@@ -1219,20 +1255,11 @@ func _make_dock_btn(icon_file: String, txt: String, cb: Callable) -> Button:
 func _run_screenshot_capture() -> void:
 	DirAccess.make_dir_recursive_absolute(capture_dir)
 
-	# 1. Title Screen Modal with 4 Teacher Portraits & 6 Equipment Thumbnails
-	controller.state = RoundController.State.TITLE
-	if classroom_3d != null:
-		classroom_3d.set_tactical_view(false)
-		classroom_3d.snap_camera_immediate()
-	await _wait_frames(8)
-	_save_shot("godot_shot_title.png")
-
-	# 2. Live Round 1 playing, Laptop Star Breaker active, Phone desaturated
+	# 1. Seated desk view with HUGE centered MacBook Pro 14" & obstructed forward peek
 	_on_start_campaign()
+	_focus_device("laptop", false)
 	if classroom_3d != null:
-		classroom_3d.set_tactical_view(false)
 		classroom_3d.snap_camera_immediate()
-	_focus_device("laptop")
 	if laptop_game != null:
 		laptop_game.player_x = 148.0
 		laptop_game.fire_player_laser()
@@ -1246,13 +1273,12 @@ func _run_screenshot_capture() -> void:
 	await _wait_frames(8)
 	_save_shot("godot_shot_round1_laptop.png")
 
-	# 3. Tactical Camera View, Smartphone Signal Snake active below Dynamic Island, Laptop desaturated + LAG badge
+	# 2. Look-down drawer view with HUGE centered iPhone 16 Pro, thighs/knees & oak floor + cable below
 	controller.start_round(2)
 	controller.cash = 240
+	_focus_device("phone", false)
 	if classroom_3d != null:
-		classroom_3d.set_tactical_view(true)
 		classroom_3d.snap_camera_immediate()
-	_focus_device("phone")
 	if phone_game != null:
 		phone_game.queue_direction(Vector2i.UP)
 	for i in range(32):
@@ -1265,9 +1291,16 @@ func _run_screenshot_capture() -> void:
 		if i == 20 and phone_game != null:
 			phone_game.queue_direction(Vector2i.DOWN)
 	await _wait_frames(8)
-	_save_shot("godot_shot_tactical_phone.png")
+	_save_shot("godot_shot_drawer_phone.png")
 
-	# 4. Museum Dual-Column Prep Shop with Power Bank (3D product render!) selected
+	# 3. Clean unobstructed overhead Tactical Grid View
+	_enter_tactical_view()
+	if classroom_3d != null:
+		classroom_3d.snap_camera_immediate()
+	await _wait_frames(8)
+	_save_shot("godot_shot_tactical_view.png")
+
+	# 4. Museum Dual-Column Prep Shop with Anker Prime 20K 3D render selected
 	controller.cash = 320
 	controller.buy_upgrade("surge_strip")
 	selected_shop_id = "power_bank"
