@@ -49,6 +49,8 @@ var last_web_rect: Rect2 = Rect2()
 var last_web_visible: bool = false
 var server_check_accum: float = 0.0
 var passive_score_accum: float = 0.0
+var right_dragging: bool = false
+var server_autostart_attempted: bool = false
 
 # Top Liquid Glass strip refs
 var img_top_teacher: TextureRect = null
@@ -129,10 +131,10 @@ func _ready() -> void:
 
 
 func _build_3d_device_viewports() -> void:
-	# 1. macOS Desktop OS SubViewport (1024x640 -> mapped to 3D MacBook Pro on desk)
+	# 1. HiDPI macOS Sequoia Desktop OS SubViewport (1280x800 -> mapped to 3D MacBook Pro on desk)
 	macos_viewport = SubViewport.new()
 	macos_viewport.name = "MacOSViewport"
-	macos_viewport.size = Vector2i(1024, 640)
+	macos_viewport.size = Vector2i(1280, 800)
 	macos_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	macos_viewport.transparent_bg = false
 	macos_viewport.handle_input_locally = true
@@ -183,6 +185,7 @@ func _setup_godot_wry_webview() -> void:
 		return
 	if not capture_dir.is_empty():
 		return
+	_ensure_stronghold_server_running()
 	if not ClassDB.class_exists("WebView"):
 		return
 	var inst: Object = ClassDB.instantiate("WebView")
@@ -195,7 +198,7 @@ func _setup_godot_wry_webview() -> void:
 		webview.set("focused_when_created", false)
 		webview.set("forward_input_events", true)
 		webview.set("autoplay", true)
-		webview.set("background_color", Color("0B0F14"))
+		webview.set("background_color", Color("0A0E14"))
 		webview.visible = false
 		webview.set("url", STRONGHOLD_URL)
 		ui_canvas.add_child(webview)
@@ -203,6 +206,15 @@ func _setup_godot_wry_webview() -> void:
 			webview.call("set_visible", false)
 		if webview.has_method("update_visibility"):
 			webview.call("update_visibility")
+
+
+func _ensure_stronghold_server_running() -> void:
+	if server_autostart_attempted or _is_port_3000_open():
+		return
+	server_autostart_attempted = true
+	var script_abs: String = ProjectSettings.globalize_path("res://tools/start_stronghold.ps1")
+	if FileAccess.file_exists(script_abs):
+		OS.create_process("powershell.exe", PackedStringArray(["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", script_abs]))
 
 
 func _process(delta: float) -> void:
@@ -319,9 +331,26 @@ func _set_camera_mode(mode: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		if controller.state == RoundController.State.PLAYING and classroom_3d != null:
+			if right_dragging:
+				classroom_3d.add_mouse_look(mm.relative)
+				get_viewport().set_input_as_handled()
+				return
+			if macos_desktop != null:
+				macos_desktop.handle_virtual_hover(classroom_3d.raycast_laptop_screen(mm.position))
+
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_RIGHT:
+			right_dragging = mb.pressed
+			if mb.pressed and webview != null and webview.has_method("focus_parent"):
+				webview.call("focus_parent")
+			return
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and controller.state == RoundController.State.PLAYING:
+			if webview != null and webview.has_method("focus_parent"):
+				webview.call("focus_parent")
 			# Raycast clicks directly onto the 3D MacBook Pro & 3D Drawer iPhone screens!
 			if classroom_3d != null:
 				var lap_uv: Vector2 = classroom_3d.raycast_laptop_screen(mb.position)
@@ -331,16 +360,15 @@ func _unhandled_input(event: InputEvent) -> void:
 					return
 				var ph_uv: Vector2 = classroom_3d.raycast_phone_screen(mb.position)
 				if ph_uv.x >= 0.0 and phone_game != null:
-					# Clicking lower third of 3D iPhone steers Signal Snake cleanly
-					if ph_uv.y > 0.72:
-						if ph_uv.x < 0.28:
+					if ph_uv.y > 0.78:
+						if ph_uv.x < 0.27:
 							phone_game.queue_direction(Vector2i.LEFT)
-						elif ph_uv.x > 0.72:
-							phone_game.queue_direction(Vector2i.RIGHT)
-						elif ph_uv.y < 0.86:
+						elif ph_uv.x < 0.50:
 							phone_game.queue_direction(Vector2i.UP)
-						else:
+						elif ph_uv.x < 0.73:
 							phone_game.queue_direction(Vector2i.DOWN)
+						else:
+							phone_game.queue_direction(Vector2i.RIGHT)
 					get_viewport().set_input_as_handled()
 					return
 
@@ -372,9 +400,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				_set_camera_mode("laptop_focus")
 		KEY_2:
 			_set_camera_mode("drawer")
+		KEY_ESCAPE:
+			if webview != null and webview.has_method("focus_parent"):
+				webview.call("focus_parent")
 		KEY_Q:
 			if classroom_3d != null:
 				classroom_3d.reset_look()
+			if webview != null and webview.has_method("focus_parent"):
+				webview.call("focus_parent")
 		KEY_H:
 			controller.toggle_hide()
 		KEY_C:

@@ -1,8 +1,12 @@
 class_name Classroom3D
 extends Node3D
 
-## Live 3D classroom scene: loads classroom_prototype.glb (with fallback), hides static teacher/cone,
-## and drives an animated Teacher Boss, glowing dynamic Vision Cone, and floor cable load strip bar.
+## Neon-Rebuilt 3D Classroom Scene:
+## - Strips over-bright imported Blender Watt lights & applies balanced ACES afternoon lighting.
+## - Places a sculpted 3D MacBook Pro 14" Space Black physically ON the wooden desk.
+## - Places a rounded 3D iPhone 16 Pro Black Titanium physically INSIDE the wooden desk drawer
+##   above realistic matte seated trousers and the real oak classroom floor.
+## - Animates a sculpted stylized 3D Teacher Boss + soft translucent floor Vision Cone.
 
 const GLB_PATH: String = "res://assets/models/gltf/classroom_prototype.glb"
 
@@ -10,24 +14,24 @@ var camera: Camera3D = null
 var view_mode: String = "desk" # "desk", "laptop_focus", "drawer", "tactical"
 var tactical_view: bool = false
 
-# 4 Camera Modes — TRUE 3D Spatial Placement!
-var fp_pos: Vector3 = Vector3(0.0, 1.18, 3.52)
-var fp_target: Vector3 = Vector3(0.0, 0.90, 2.55)
+# 4 Camera Modes — True 3D Spatial Placement
+var fp_pos: Vector3 = Vector3(0.0, 1.15, 3.46)
+var fp_target: Vector3 = Vector3(0.0, 0.90, 2.50)
 var fp_fov: float = 52.0
 
-var focus_pos: Vector3 = Vector3(0.0, 0.96, 3.30)
-var focus_target: Vector3 = Vector3(0.0, 0.87, 2.86)
-var focus_fov: float = 40.0
+var focus_pos: Vector3 = Vector3(0.0, 0.935, 3.25)
+var focus_target: Vector3 = Vector3(0.0, 0.872, 2.86)
+var focus_fov: float = 38.0
 
-var drawer_pos: Vector3 = Vector3(0.0, 0.72, 3.60)
-var drawer_target: Vector3 = Vector3(0.02, 0.54, 3.12)
-var drawer_fov: float = 54.0
+var drawer_pos: Vector3 = Vector3(0.0, 0.72, 3.54)
+var drawer_target: Vector3 = Vector3(0.02, 0.54, 3.04)
+var drawer_fov: float = 52.0
 
-var tac_pos: Vector3 = Vector3(0.75, 5.3, 4.55)
-var tac_target: Vector3 = Vector3(0.25, 0.25, -0.45)
-var tac_fov: float = 52.0
+var tac_pos: Vector3 = Vector3(0.65, 5.25, 4.45)
+var tac_target: Vector3 = Vector3(0.20, 0.25, -0.45)
+var tac_fov: float = 50.0
 
-# Smooth WASD camera look / peek / pan offsets
+# Smooth WASD / Right-Drag camera look / peek / pan offsets
 var look_input_enabled: bool = false
 var look_yaw_deg: float = 0.0
 var look_pitch_deg: float = 0.0
@@ -43,14 +47,15 @@ const LAPTOP_SCREEN_H: float = 0.210
 var drawer_phone_3d: Node3D = null
 var phone_screen_mesh: MeshInstance3D = null
 var phone_screen_mat: StandardMaterial3D = null
-const PHONE_SCREEN_W: float = 0.110
-const PHONE_SCREEN_H: float = 0.226
+const PHONE_SCREEN_W: float = 0.104
+const PHONE_SCREEN_H: float = 0.214
 
 var teacher_rig: Node3D = null
 var teacher_left_arm: Node3D = null
 var teacher_right_arm: Node3D = null
 var teacher_left_leg: Node3D = null
 var teacher_right_leg: Node3D = null
+var teacher_head_pivot: Node3D = null
 var teacher_stun_ring: MeshInstance3D = null
 
 var vision_cone_mesh: MeshInstance3D = null
@@ -116,6 +121,10 @@ func set_look_offsets(yaw_deg: float, pitch_deg: float) -> void:
 		look_pitch_deg = clampf(pitch_deg, -42.0, 30.0)
 
 
+func add_mouse_look(delta_px: Vector2) -> void:
+	set_look_offsets(look_yaw_deg + delta_px.x * 0.22, look_pitch_deg - delta_px.y * 0.18)
+
+
 func reset_look() -> void:
 	look_yaw_deg = 0.0
 	look_pitch_deg = 0.0
@@ -160,7 +169,7 @@ func _compute_camera_pose() -> Dictionary:
 		rdf = rdf.rotated(raf, deg_to_rad(look_pitch_deg))
 		return {"pos": focus_pos, "target": focus_pos + rdf * 2.0, "fov": focus_fov}
 	else:
-		var x_lean: float = clampf(look_yaw_deg / 58.0, -1.0, 1.0) * 0.20
+		var x_lean: float = clampf(look_yaw_deg / 58.0, -1.0, 1.0) * 0.22
 		var y_peek: float = clampf(look_pitch_deg / 30.0, 0.0, 1.0) * 0.14
 		var p: Vector3 = fp_pos + Vector3(x_lean, y_peek, 0.0)
 		var bds: Vector3 = (fp_target - fp_pos).normalized()
@@ -213,67 +222,68 @@ func snap_camera_immediate() -> void:
 func _setup_lighting_and_env() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.11, 0.16, 0.22)
+	env.background_color = Color(0.08, 0.12, 0.17)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.84, 0.85, 0.88)
-	env.ambient_light_energy = 0.38
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.ambient_light_color = Color(0.68, 0.75, 0.84)
+	env.ambient_light_energy = 0.28
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 0.88
 
 	var world_env := WorldEnvironment.new()
 	world_env.name = "WorldEnvironment"
 	world_env.environment = env
 	add_child(world_env)
 
-	# Warm classroom sunlight coming from left window side
+	# Warm late-afternoon sunlight angled from left classroom windows with real soft shadows!
 	var sun := DirectionalLight3D.new()
 	sun.name = "ClassroomSun"
-	sun.light_color = Color(1.0, 0.93, 0.82)
-	sun.light_energy = 0.62
-	sun.rotation_degrees = Vector3(-42.0, -52.0, 0.0)
-	sun.shadow_enabled = false
+	sun.light_color = Color(1.0, 0.90, 0.74)
+	sun.light_energy = 1.08
+	sun.rotation_degrees = Vector3(-36.0, -56.0, 0.0)
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.shadow_bias = 0.03
+	sun.shadow_opacity = 0.58
 	add_child(sun)
 
-	# Overhead ceiling fill light so interior never looks dark under gl_compatibility
+	# Gentle neutral-cool sky bounce fill so shaded walls/desks stay rich and readable (never bleached!)
 	var fill := OmniLight3D.new()
 	fill.name = "CeilingFillLight"
-	fill.position = Vector3(0.0, 2.75, -0.2)
-	fill.light_color = Color(0.96, 0.97, 1.0)
-	fill.light_energy = 0.52
-	fill.omni_range = 14.0
+	fill.position = Vector3(0.4, 2.65, 0.4)
+	fill.light_color = Color(0.86, 0.91, 1.0)
+	fill.light_energy = 0.34
+	fill.omni_range = 13.0
 	add_child(fill)
 
-	var fill_back := OmniLight3D.new()
-	fill_back.name = "FrontBoardLight"
-	fill_back.position = Vector3(0.0, 2.55, -2.5)
-	fill_back.light_color = Color(1.0, 0.95, 0.86)
-	fill_back.light_energy = 0.36
-	fill_back.omni_range = 10.0
-	add_child(fill_back)
+	var board_fill := OmniLight3D.new()
+	board_fill.name = "FrontBoardLight"
+	board_fill.position = Vector3(0.0, 2.45, -2.8)
+	board_fill.light_color = Color(0.98, 0.95, 0.88)
+	board_fill.light_energy = 0.24
+	board_fill.omni_range = 9.0
+	add_child(board_fill)
 
 
 func _setup_camera() -> void:
 	camera = Camera3D.new()
 	camera.name = "MainCamera"
-	camera.near = 0.08
+	camera.near = 0.06
 	camera.far = 80.0
 	add_child(camera)
 	snap_camera_immediate()
 
 
 func _load_classroom_model() -> void:
-	# 1. Try standard imported resource if present
 	if ResourceLoader.exists(GLB_PATH):
 		var res: Resource = load(GLB_PATH)
 		if res is PackedScene:
 			var inst: Node = (res as PackedScene).instantiate()
 			inst.name = "ClassroomGLB"
 			add_child(inst)
-			_hide_static_teacher_nodes(inst)
+			_prepare_glb_scene(inst)
 			glb_loaded = true
-			print("CLASSROOM_GLB loaded via ResourceLoader; hidden=%s" % [str(hidden_static_nodes)])
 			return
 
-	# 2. Fallback: load raw .glb directly with GLTFDocument at runtime
 	var abs_path: String = ProjectSettings.globalize_path(GLB_PATH)
 	if FileAccess.file_exists(abs_path):
 		var gltf_doc := GLTFDocument.new()
@@ -284,215 +294,305 @@ func _load_classroom_model() -> void:
 			if gen_root != null:
 				gen_root.name = "ClassroomGLB_Runtime"
 				add_child(gen_root)
-				_hide_static_teacher_nodes(gen_root)
+				_prepare_glb_scene(gen_root)
 				glb_loaded = true
-				print("CLASSROOM_GLB loaded via GLTFDocument; hidden=%s" % [str(hidden_static_nodes)])
 				return
 		else:
 			push_warning("GLTFDocument failed err=%d for %s" % [err, abs_path])
 
-	print("CLASSROOM_GLB fallback to procedural classroom")
 	_build_fallback_classroom()
 
 
-func _hide_static_teacher_nodes(root: Node) -> void:
-	var keywords: Array[String] = ["teacher", "visioncone", "vision_cone", "patrolcone", "patrol_cone", "clipboard", "pointer"]
+func _prepare_glb_scene(root: Node) -> void:
+	# CRITICAL FIX: Strip imported Blender Cycles Watt lights (140W/45W) that blew out the floor to #FFFFFF!
+	if root is Light3D:
+		(root as Light3D).visible = false
+		(root as Light3D).light_energy = 0.0
+		hidden_static_nodes.append(root.name)
+	elif root is Camera3D:
+		(root as Camera3D).current = false
+
 	var lower_name: String = root.name.to_lower()
 	if lower_name.contains("ceiling") or lower_name.contains("roof") or lower_name.contains("lamp") or lower_name.contains("fixture"):
 		if root is Node3D:
 			ceiling_nodes.append(root as Node3D)
-	if lower_name.contains("herolaptop") or lower_name.contains("herophone") or lower_name.contains("herochair") or lower_name.contains("hero_laptop") or lower_name.contains("hero_phone"):
-		if root is Node3D:
-			hero_baked_nodes.append(root as Node3D)
-			(root as Node3D).visible = false
+
+	# Hide ALL baked hero-desk clutter & original under-desk shelf so NOTHING clips our MacBook or Drawer iPhone!
+	var hero_hide_keys: Array[String] = [
+		"herolaptop", "herophone", "herochair", "heropower", "herobrick",
+		"heronotebook", "heropen", "herostrip", "herotape", "herocable",
+		"hero_laptop", "hero_phone", "hero_power", "hero_strip",
+		"desk_0_3_shelf", "hero_shelf", "herodesk_shelf", "shelf_0_3"
+	]
+	for hk: String in hero_hide_keys:
+		if lower_name.contains(hk):
+			if root is Node3D:
+				hero_baked_nodes.append(root as Node3D)
+				(root as Node3D).visible = false
+			break
+
+	# Hide baked static Teacher Boss & Vision Cone meshes (keep TeacherPlatform!)
+	var teacher_keys: Array[String] = ["teacher", "visioncone", "vision_cone", "patrolcone", "patrol_cone", "clipboard", "pointer"]
 	if not lower_name.contains("platform"):
-		for kw: String in keywords:
+		for kw: String in teacher_keys:
 			if lower_name.contains(kw):
 				if root is Node3D:
 					(root as Node3D).visible = false
 					hidden_static_nodes.append(root.name)
 				return
+
+	# Restore rich warm architectural materials lost during Blender procedural->glTF export (eliminates pure #FFFFFF white blow-out!)
+	if root is MeshInstance3D:
+		var mi := root as MeshInstance3D
+		if lower_name.contains("shelf") and mi.global_position.distance_to(Vector3(0.0, 0.58, 3.0)) < 0.85:
+			hero_baked_nodes.append(mi)
+			mi.visible = false
+		elif lower_name.contains("floor"):
+			mi.material_override = _make_oak_plank_material()
+		elif lower_name.contains("platform"):
+			var pmat := StandardMaterial3D.new()
+			pmat.albedo_color = Color("7A5D41")
+			pmat.roughness = 0.78
+			mi.material_override = pmat
+		elif lower_name.contains("top") or lower_name.contains("seat") or lower_name.contains("backrest") or (lower_name.contains("desk") and not lower_name.contains("leg") and not lower_name.contains("frame") and not lower_name.contains("shelf")):
+			var bmat := StandardMaterial3D.new()
+			bmat.albedo_color = Color("B8966B")
+			bmat.roughness = 0.74
+			mi.material_override = bmat
+		elif lower_name.contains("wainscot"):
+			var smat := StandardMaterial3D.new()
+			smat.albedo_color = Color("6D8D8B")
+			smat.roughness = 0.86
+			mi.material_override = smat
+		elif lower_name.contains("wall"):
+			var wmat := StandardMaterial3D.new()
+			wmat.albedo_color = Color("C9C3B4")
+			wmat.roughness = 0.90
+			mi.material_override = wmat
+
 	for child: Node in root.get_children():
-		_hide_static_teacher_nodes(child)
+		_prepare_glb_scene(child)
+
+
+func _make_oak_plank_material() -> StandardMaterial3D:
+	# Procedural crisp oak wood plank texture so the classroom floor has genuine wood warmth & depth!
+	var img := Image.create(256, 256, false, Image.FORMAT_RGB8)
+	for y in range(256):
+		var plank_row: int = y / 32
+		var row_edge: bool = (y % 32 == 0) or (y % 32 == 31)
+		var shift: int = (plank_row * 73) % 128
+		for x in range(256):
+			var seam: bool = ((x + shift) % 128 == 0)
+			var grain: float = sin(float(x) * 0.14 + float(plank_row) * 2.1 + sin(float(y) * 0.45) * 1.4) * 0.045
+			var plank_var: float = sin(float(plank_row * 3 + ((x + shift) / 128)) * 1.9) * 0.05
+			var shade: float = 0.48 + grain + plank_var
+			if row_edge or seam:
+				shade *= 0.62
+			img.set_pixel(x, y, Color(shade * 1.02, shade * 0.76, shade * 0.50))
+	var tex := ImageTexture.create_from_image(img)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = tex
+	mat.uv1_scale = Vector3(7.5, 7.5, 1.0)
+	mat.roughness = 0.76
+	return mat
 
 
 func _build_drawer_and_legs_rig() -> void:
 	drawer_and_legs_rig = Node3D.new()
 	drawer_and_legs_rig.name = "DrawerAndLegsRig"
-	# Centered accurately at the Hero Desk seat (Godot Y-up: X=0.0, Z~3.0)
 	drawer_and_legs_rig.position = Vector3(0.0, 0.0, 3.0)
 	add_child(drawer_and_legs_rig)
 
-	# --- Materials ---
-	var wood_dark := StandardMaterial3D.new()
-	wood_dark.albedo_color = Color(0.28, 0.21, 0.14)
-	wood_dark.roughness = 0.72
+	# Rich realistic materials (matte cloth, walnut drawer, brushed steel)
+	var wood_walnut := StandardMaterial3D.new()
+	wood_walnut.albedo_color = Color(0.24, 0.17, 0.11)
+	wood_walnut.roughness = 0.78
+	var wood_shelf := StandardMaterial3D.new()
+	wood_shelf.albedo_color = Color(0.31, 0.23, 0.15)
+	wood_shelf.roughness = 0.80
 	var steel_mat := StandardMaterial3D.new()
-	steel_mat.albedo_color = Color(0.20, 0.22, 0.26)
-	steel_mat.metallic = 0.55
-	steel_mat.roughness = 0.45
-	var navy_pants := StandardMaterial3D.new()
-	navy_pants.albedo_color = Color("1E293B")
-	navy_pants.roughness = 0.94
-	navy_pants.metallic = 0.0
-	var navy_crease := StandardMaterial3D.new()
-	navy_crease.albedo_color = Color("243146")
-	navy_crease.roughness = 0.94
-	navy_crease.metallic = 0.0
+	steel_mat.albedo_color = Color(0.18, 0.20, 0.24)
+	steel_mat.metallic = 0.50
+	steel_mat.roughness = 0.48
+	# Matte woven cotton trousers — zero plastic glare!
+	var navy_cloth := StandardMaterial3D.new()
+	navy_cloth.albedo_color = Color("162030")
+	navy_cloth.roughness = 0.98
+	navy_cloth.metallic = 0.0
+	navy_cloth.metallic_specular = 0.08
+	var navy_fold := StandardMaterial3D.new()
+	navy_fold.albedo_color = Color("1B273A")
+	navy_fold.roughness = 0.98
+	navy_fold.metallic = 0.0
+	navy_fold.metallic_specular = 0.06
 	var sneaker_mat := StandardMaterial3D.new()
-	sneaker_mat.albedo_color = Color(0.24, 0.26, 0.30)
-	sneaker_mat.roughness = 0.78
+	sneaker_mat.albedo_color = Color(0.20, 0.22, 0.26)
+	sneaker_mat.roughness = 0.86
 	var sole_mat := StandardMaterial3D.new()
-	sole_mat.albedo_color = Color(0.86, 0.87, 0.89)
-	sole_mat.roughness = 0.7
-	var book_cover := StandardMaterial3D.new()
-	book_cover.albedo_color = Color(0.18, 0.36, 0.52)
+	sole_mat.albedo_color = Color(0.80, 0.81, 0.84)
+	sole_mat.roughness = 0.78
+	var book_blue := StandardMaterial3D.new()
+	book_blue.albedo_color = Color(0.15, 0.30, 0.45)
+	book_blue.roughness = 0.74
 	var page_mat := StandardMaterial3D.new()
-	page_mat.albedo_color = Color(0.92, 0.90, 0.84)
-	var note_cover := StandardMaterial3D.new()
-	note_cover.albedo_color = Color(0.68, 0.48, 0.24)
+	page_mat.albedo_color = Color(0.88, 0.85, 0.79)
+	page_mat.roughness = 0.90
+	var note_tan := StandardMaterial3D.new()
+	note_tan.albedo_color = Color(0.58, 0.41, 0.22)
+	note_tan.roughness = 0.78
 	var orange_cable := StandardMaterial3D.new()
-	orange_cable.albedo_color = Color(0.94, 0.48, 0.14)
-	orange_cable.emission_enabled = true
-	orange_cable.emission = Color(0.94, 0.48, 0.14)
-	orange_cable.emission_energy_multiplier = 0.35
+	orange_cable.albedo_color = Color(0.92, 0.44, 0.12)
+	orange_cable.roughness = 0.38
 
-	# --- Under-Desk Open Drawer Cubby (Y ~ 0.54..0.72) ---
+	# --- Under-Desk Open Drawer Cubby (Y ~ 0.53..0.73) ---
 	var drawer := Node3D.new()
 	drawer.name = "UnderDeskDrawer"
 	drawer_and_legs_rig.add_child(drawer)
 
-	# Bottom shelf, left/right steel walls, back plate, front lip rim
-	_add_box_child(drawer, "DrawerTrayBottom", Vector3(0.0, 0.56, -0.02), Vector3(0.84, 0.02, 0.46), wood_dark)
-	_add_box_child(drawer, "DrawerSideL", Vector3(-0.42, 0.635, -0.02), Vector3(0.02, 0.14, 0.46), steel_mat)
-	_add_box_child(drawer, "DrawerSideR", Vector3(0.42, 0.635, -0.02), Vector3(0.02, 0.14, 0.46), steel_mat)
-	_add_box_child(drawer, "DrawerBack", Vector3(0.0, 0.635, -0.24), Vector3(0.84, 0.14, 0.02), steel_mat)
-	_add_box_child(drawer, "DeskLipFront", Vector3(0.0, 0.725, 0.18), Vector3(0.92, 0.04, 0.05), wood_dark)
-	# Desk steel legs framing the open floor & sneakers
-	_add_box_child(drawer, "DeskLegL", Vector3(-0.46, 0.36, -0.18), Vector3(0.04, 0.72, 0.04), steel_mat)
-	_add_box_child(drawer, "DeskLegR", Vector3(0.46, 0.36, -0.18), Vector3(0.04, 0.72, 0.04), steel_mat)
+	_add_box_child(drawer, "DrawerTrayBottom", Vector3(0.0, 0.530, -0.02), Vector3(0.82, 0.018, 0.46), wood_shelf)
+	_add_box_child(drawer, "DrawerSideL", Vector3(-0.41, 0.625, -0.02), Vector3(0.018, 0.18, 0.46), steel_mat)
+	_add_box_child(drawer, "DrawerSideR", Vector3(0.41, 0.625, -0.02), Vector3(0.018, 0.18, 0.46), steel_mat)
+	_add_box_child(drawer, "DrawerBack", Vector3(0.0, 0.625, -0.24), Vector3(0.82, 0.18, 0.018), steel_mat)
+	_add_box_child(drawer, "DeskLipFront", Vector3(0.0, 0.735, 0.19), Vector3(0.90, 0.036, 0.046), wood_walnut)
+	_add_box_child(drawer, "DeskLegL", Vector3(-0.45, 0.36, -0.18), Vector3(0.036, 0.72, 0.036), steel_mat)
+	_add_box_child(drawer, "DeskLegR", Vector3(0.45, 0.36, -0.18), Vector3(0.036, 0.72, 0.036), steel_mat)
 
-	# Tilted school textbook & notebook + pen inside left side of drawer tray
-	var book := _add_box_child(drawer, "Textbook", Vector3(-0.27, 0.59, 0.02), Vector3(0.22, 0.032, 0.29), book_cover)
-	book.rotation_degrees = Vector3(0.0, 14.0, 0.0)
-	var pages := _add_box_child(drawer, "TextbookPages", Vector3(-0.27, 0.59, 0.028), Vector3(0.208, 0.024, 0.28), page_mat)
-	pages.rotation_degrees = Vector3(0.0, 14.0, 0.0)
-	var notebook := _add_box_child(drawer, "Notebook", Vector3(-0.22, 0.612, -0.04), Vector3(0.17, 0.016, 0.23), note_cover)
-	notebook.rotation_degrees = Vector3(0.0, -9.0, 0.0)
-	var pen := _add_box_child(drawer, "Pen", Vector3(0.28, 0.582, 0.05), Vector3(0.012, 0.012, 0.16), steel_mat)
-	pen.rotation_degrees = Vector3(0.0, 26.0, 0.0)
+	# Stacked textbook, notebook & pen neatly tucked left inside the drawer
+	var book := _add_box_child(drawer, "Textbook", Vector3(-0.25, 0.555, 0.01), Vector3(0.21, 0.028, 0.28), book_blue)
+	book.rotation_degrees = Vector3(0.0, 12.0, 0.0)
+	var pages := _add_box_child(drawer, "TextbookPages", Vector3(-0.25, 0.555, 0.018), Vector3(0.198, 0.022, 0.27), page_mat)
+	pages.rotation_degrees = Vector3(0.0, 12.0, 0.0)
+	var notebook := _add_box_child(drawer, "Notebook", Vector3(-0.21, 0.577, -0.03), Vector3(0.16, 0.014, 0.22), note_tan)
+	notebook.rotation_degrees = Vector3(0.0, -8.0, 0.0)
+	var pen := _add_box_child(drawer, "Pen", Vector3(0.26, 0.548, 0.04), Vector3(0.010, 0.010, 0.15), steel_mat)
+	pen.rotation_degrees = Vector3(0.0, 24.0, 0.0)
 
-	# --- Seated Student Thighs, Knees & Lower Legs (StudentLegsRig) ---
+	# --- Realistic Slim Seated Student Thighs, Knees & Sneakers ---
 	var legs := Node3D.new()
 	legs.name = "StudentLegsRig"
 	drawer_and_legs_rig.add_child(legs)
 
 	for side: float in [-1.0, 1.0]:
-		var lx: float = side * 0.22
-		# Smooth CapsuleMesh thigh extending far back behind camera hip point (no flat end cap!)
+		var lx: float = side * 0.205
 		var thigh := MeshInstance3D.new()
 		var t_mesh := CapsuleMesh.new()
-		t_mesh.radius = 0.098
-		t_mesh.height = 0.86
+		t_mesh.radius = 0.078
+		t_mesh.height = 0.84
 		t_mesh.radial_segments = 24
 		t_mesh.rings = 10
 		thigh.mesh = t_mesh
-		thigh.position = Vector3(lx, 0.40, 0.56)
-		thigh.rotation_degrees = Vector3(93.0, -side * 5.0, 0.0)
-		thigh.material_override = navy_pants
+		thigh.position = Vector3(lx, 0.385, 0.54)
+		thigh.rotation_degrees = Vector3(92.0, -side * 4.5, 0.0)
+		thigh.material_override = navy_cloth
 		legs.add_child(thigh)
 
-		# Knee cap (subtle matte cloth shading)
 		var knee := MeshInstance3D.new()
 		var k_mesh := SphereMesh.new()
-		k_mesh.radius = 0.094
-		k_mesh.height = 0.188
+		k_mesh.radius = 0.076
+		k_mesh.height = 0.152
 		knee.mesh = k_mesh
-		knee.position = Vector3(lx + side * 0.014, 0.39, 0.14)
-		knee.material_override = navy_crease
+		knee.position = Vector3(lx + side * 0.010, 0.375, 0.13)
+		knee.material_override = navy_fold
 		legs.add_child(knee)
 
-		# Calf descending cleanly to floor
 		var calf := MeshInstance3D.new()
 		var c_mesh := CapsuleMesh.new()
-		c_mesh.radius = 0.068
-		c_mesh.height = 0.42
+		c_mesh.radius = 0.058
+		c_mesh.height = 0.40
 		calf.mesh = c_mesh
-		calf.position = Vector3(lx + side * 0.016, 0.21, 0.11)
-		calf.rotation_degrees = Vector3(-6.0, 0.0, 0.0)
-		calf.material_override = navy_pants
+		calf.position = Vector3(lx + side * 0.012, 0.20, 0.11)
+		calf.rotation_degrees = Vector3(-5.0, 0.0, 0.0)
+		calf.material_override = navy_cloth
 		legs.add_child(calf)
 
-		# Dark-gray canvas sneaker with white sole resting cleanly at Y=0.0
-		_add_box_child(legs, "ShoeSole", Vector3(lx + side * 0.018, 0.016, 0.04), Vector3(0.115, 0.032, 0.25), sole_mat)
-		_add_box_child(legs, "ShoeBody", Vector3(lx + side * 0.018, 0.056, 0.05), Vector3(0.105, 0.058, 0.22), sneaker_mat)
+		_add_box_child(legs, "ShoeSole", Vector3(lx + side * 0.014, 0.015, 0.04), Vector3(0.105, 0.030, 0.24), sole_mat)
+		_add_box_child(legs, "ShoeBody", Vector3(lx + side * 0.014, 0.052, 0.05), Vector3(0.096, 0.054, 0.21), sneaker_mat)
 
-	# Visible unauthorized orange floor power cable snaking right under desk past right sneaker on REAL oak floor
-	var cable_seg1 := _add_box_child(drawer_and_legs_rig, "HeroCable1", Vector3(0.18, 0.015, -0.18), Vector3(0.024, 0.024, 0.85), orange_cable)
-	cable_seg1.rotation_degrees = Vector3(0.0, 32.0, 0.0)
-	var cable_seg2 := _add_box_child(drawer_and_legs_rig, "HeroCable2", Vector3(-0.08, 0.015, -0.34), Vector3(0.024, 0.024, 0.56), orange_cable)
-	cable_seg2.rotation_degrees = Vector3(0.0, -48.0, 0.0)
+	# Grounded orange power cable snaking cleanly on the oak floor near your right sneaker
+	var cable_seg1 := _add_box_child(drawer_and_legs_rig, "HeroCable1", Vector3(0.18, 0.012, -0.15), Vector3(0.018, 0.016, 0.80), orange_cable)
+	cable_seg1.rotation_degrees = Vector3(0.0, 30.0, 0.0)
+	var cable_seg2 := _add_box_child(drawer_and_legs_rig, "HeroCable2", Vector3(-0.06, 0.012, -0.32), Vector3(0.018, 0.016, 0.52), orange_cable)
+	cable_seg2.rotation_degrees = Vector3(0.0, -46.0, 0.0)
 
-	# Soft subtle warm under-desk fill light (no blown-out white floor!)
+	# Subtle warm under-desk shadow fill (never washes out the oak floor!)
 	under_desk_light = OmniLight3D.new()
 	under_desk_light.name = "UnderDeskFillLight"
-	under_desk_light.position = Vector3(0.0, 0.48, 0.36)
-	under_desk_light.light_color = Color(1.0, 0.93, 0.84)
-	under_desk_light.light_energy = 0.45
-	under_desk_light.omni_range = 2.0
+	under_desk_light.position = Vector3(0.0, 0.50, 0.28)
+	under_desk_light.light_color = Color(1.0, 0.91, 0.78)
+	under_desk_light.light_energy = 0.28
+	under_desk_light.omni_range = 1.8
 	under_desk_light.visible = false
 	drawer_and_legs_rig.add_child(under_desk_light)
 
 
 func _build_hero_macbook_3d() -> void:
-	# Physical 3D MacBook Pro 14" Space Black sitting squarely ON the wooden classroom desk!
+	# Sculpted 3D MacBook Pro 14" Space Black sitting squarely ON the birchwood classroom desk
 	hero_macbook_3d = Node3D.new()
 	hero_macbook_3d.name = "HeroMacBook3D"
-	hero_macbook_3d.position = Vector3(0.0, 0.76, 2.98)
+	hero_macbook_3d.position = Vector3(0.0, 0.752, 2.98)
 	add_child(hero_macbook_3d)
 
 	var space_black := StandardMaterial3D.new()
-	space_black.albedo_color = Color("1D2127")
-	space_black.metallic = 0.72
-	space_black.roughness = 0.34
-	var key_dark := StandardMaterial3D.new()
-	key_dark.albedo_color = Color("0B0D10")
-	key_dark.roughness = 0.65
+	space_black.albedo_color = Color("22262C")
+	space_black.metallic = 0.76
+	space_black.roughness = 0.32
+	var alum_chamfer := StandardMaterial3D.new()
+	alum_chamfer.albedo_color = Color("434A54")
+	alum_chamfer.metallic = 0.84
+	alum_chamfer.roughness = 0.24
+	var key_well := StandardMaterial3D.new()
+	key_well.albedo_color = Color("0B0D10")
+	key_well.roughness = 0.72
+	var keycap_mat := StandardMaterial3D.new()
+	keycap_mat.albedo_color = Color("171A1F")
+	keycap_mat.roughness = 0.58
 	var trackpad_mat := StandardMaterial3D.new()
-	trackpad_mat.albedo_color = Color("16191E")
-	trackpad_mat.metallic = 0.45
-	trackpad_mat.roughness = 0.30
+	trackpad_mat.albedo_color = Color("1A1E24")
+	trackpad_mat.metallic = 0.42
+	trackpad_mat.roughness = 0.26
+	var speaker_mat := StandardMaterial3D.new()
+	speaker_mat.albedo_color = Color("13161B")
+	speaker_mat.roughness = 0.85
 	var cord_mat := StandardMaterial3D.new()
-	cord_mat.albedo_color = Color("2A2E35")
-	cord_mat.roughness = 0.78
+	cord_mat.albedo_color = Color("282D34")
+	cord_mat.roughness = 0.74
 
-	# Base deck
-	_add_box_child(hero_macbook_3d, "BaseDeck", Vector3(0.0, 0.006, 0.01), Vector3(0.35, 0.012, 0.24), space_black)
-	_add_box_child(hero_macbook_3d, "KeyboardWell", Vector3(0.0, 0.0125, -0.025), Vector3(0.30, 0.002, 0.115), key_dark)
-	_add_box_child(hero_macbook_3d, "Trackpad", Vector3(0.0, 0.0125, 0.072), Vector3(0.115, 0.002, 0.074), trackpad_mat)
-	# Subtle thumb scoop on front lip
-	_add_box_child(hero_macbook_3d, "ThumbScoop", Vector3(0.0, 0.007, 0.13), Vector3(0.068, 0.005, 0.006), key_dark)
-	# USB-C power cord leading off left edge
-	_add_box_child(hero_macbook_3d, "MagSafeCord", Vector3(-0.22, 0.005, -0.04), Vector3(0.11, 0.006, 0.008), cord_mat)
+	# Unibody Space Black base deck + top chamfer edge
+	_add_box_child(hero_macbook_3d, "BaseDeck", Vector3(0.0, 0.0055, 0.01), Vector3(0.352, 0.011, 0.242), space_black)
+	_add_box_child(hero_macbook_3d, "BaseRim", Vector3(0.0, 0.0112, 0.01), Vector3(0.350, 0.0008, 0.240), alum_chamfer)
+	# Keyboard well + 5 sculpted keycap rows + speaker grilles
+	_add_box_child(hero_macbook_3d, "KeyboardWell", Vector3(0.0, 0.0118, -0.024), Vector3(0.284, 0.0014, 0.112), key_well)
+	for row_i in range(5):
+		var kz: float = -0.068 + float(row_i) * 0.021
+		_add_box_child(hero_macbook_3d, "KeyRow_%d" % row_i, Vector3(0.0, 0.0130, kz), Vector3(0.274, 0.0016, 0.015), keycap_mat)
+	_add_box_child(hero_macbook_3d, "SpeakerL", Vector3(-0.158, 0.0118, -0.024), Vector3(0.022, 0.001, 0.108), speaker_mat)
+	_add_box_child(hero_macbook_3d, "SpeakerR", Vector3(0.158, 0.0118, -0.024), Vector3(0.022, 0.001, 0.108), speaker_mat)
+	# Force Touch trackpad & front thumb scoop
+	_add_box_child(hero_macbook_3d, "Trackpad", Vector3(0.0, 0.0119, 0.072), Vector3(0.122, 0.0012, 0.076), trackpad_mat)
+	_add_box_child(hero_macbook_3d, "ThumbScoop", Vector3(0.0, 0.007, 0.130), Vector3(0.068, 0.004, 0.005), key_well)
+	# Dual-clutch hinge barrel + braided MagSafe cord
+	_add_box_child(hero_macbook_3d, "HingeBarrel", Vector3(0.0, 0.012, -0.106), Vector3(0.256, 0.008, 0.012), key_well)
+	_add_box_child(hero_macbook_3d, "MagSafePlug", Vector3(-0.184, 0.006, -0.055), Vector3(0.018, 0.005, 0.012), alum_chamfer)
+	_add_box_child(hero_macbook_3d, "MagSafeCord", Vector3(-0.245, 0.005, -0.055), Vector3(0.110, 0.005, 0.007), cord_mat)
 
-	# Hinged Display Lid angled ~102° open facing the seated student (+Z)
+	# Hinged Display Lid angled naturally toward the seated student
 	var lid_pivot := Node3D.new()
 	lid_pivot.name = "LidPivot"
 	lid_pivot.position = Vector3(0.0, 0.012, -0.108)
-	lid_pivot.rotation_degrees = Vector3(-12.0, 0.0, 0.0)
+	lid_pivot.rotation_degrees = Vector3(-11.0, 0.0, 0.0)
 	hero_macbook_3d.add_child(lid_pivot)
 
-	# Lid aluminum back & black bezel
-	_add_box_child(lid_pivot, "LidShell", Vector3(0.0, 0.116, -0.003), Vector3(0.352, 0.228, 0.006), space_black)
-	_add_box_child(lid_pivot, "Bezel", Vector3(0.0, 0.116, 0.0005), Vector3(0.344, 0.220, 0.002), key_dark)
+	_add_box_child(lid_pivot, "LidShell", Vector3(0.0, 0.116, -0.003), Vector3(0.352, 0.228, 0.005), space_black)
+	_add_box_child(lid_pivot, "LidChamfer", Vector3(0.0, 0.116, -0.0002), Vector3(0.353, 0.229, 0.001), alum_chamfer)
+	_add_box_child(lid_pivot, "Bezel", Vector3(0.0, 0.116, 0.0006), Vector3(0.346, 0.222, 0.0018), key_well)
 
-	# Front-facing emissive QuadMesh screen mapped with live MacOSDesktop ViewportTexture!
+	# High-res 1280x800 MacOSDesktop ViewportTexture QuadMesh!
 	laptop_screen_mesh = MeshInstance3D.new()
 	laptop_screen_mesh.name = "MacBookScreenQuad"
 	var qm := QuadMesh.new()
 	qm.size = Vector2(LAPTOP_SCREEN_W, LAPTOP_SCREEN_H)
 	laptop_screen_mesh.mesh = qm
-	laptop_screen_mesh.position = Vector3(0.0, 0.118, 0.0022)
+	laptop_screen_mesh.position = Vector3(0.0, 0.117, 0.0020)
 	laptop_screen_mat = StandardMaterial3D.new()
 	laptop_screen_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	laptop_screen_mat.albedo_color = Color(1.0, 1.0, 1.0)
@@ -500,49 +600,48 @@ func _build_hero_macbook_3d() -> void:
 	laptop_screen_mesh.material_override = laptop_screen_mat
 	lid_pivot.add_child(laptop_screen_mesh)
 
-	# Centered 3D Camera Notch + green LED right on top edge of screen
-	_add_box_child(lid_pivot, "CameraNotch", Vector3(0.0, 0.219, 0.0032), Vector3(0.042, 0.011, 0.002), key_dark)
+	# Centered 3D Camera Notch + green active LED
+	_add_box_child(lid_pivot, "CameraNotch", Vector3(0.0, 0.2185, 0.0028), Vector3(0.042, 0.010, 0.0016), key_well)
 	var led_mat := StandardMaterial3D.new()
 	led_mat.albedo_color = Color("45D882")
 	led_mat.emission_enabled = true
 	led_mat.emission = Color("45D882")
-	led_mat.emission_energy_multiplier = 2.0
-	_add_box_child(lid_pivot, "CamLED", Vector3(0.011, 0.219, 0.0044), Vector3(0.003, 0.003, 0.001), led_mat)
+	led_mat.emission_energy_multiplier = 1.6
+	_add_box_child(lid_pivot, "CamLED", Vector3(0.011, 0.2185, 0.0038), Vector3(0.0026, 0.0026, 0.0008), led_mat)
 
 
 func _build_drawer_phone_3d() -> void:
-	# Physical 3D iPhone 16 Pro Black Titanium resting cleanly INSIDE the open wooden desk drawer!
+	# Rounded 3D iPhone 16 Pro Black Titanium resting cleanly ON TOP of the wooden drawer tray (zero clipping!)
 	drawer_phone_3d = Node3D.new()
 	drawer_phone_3d.name = "DrawerPhone3D"
-	# Positioned cleanly inside the open drawer mouth beside blue/tan textbooks, 100% visible below desk lip!
-	drawer_phone_3d.position = Vector3(0.02, 0.595, 3.25)
-	drawer_phone_3d.rotation_degrees = Vector3(-42.0, -2.0, 0.0)
-	drawer_phone_3d.scale = Vector3(0.84, 0.84, 0.84)
+	drawer_phone_3d.position = Vector3(0.045, 0.608, 3.12)
+	drawer_phone_3d.rotation_degrees = Vector3(-56.0, -3.0, 0.0)
+	drawer_phone_3d.scale = Vector3(0.92, 0.92, 0.92)
 	add_child(drawer_phone_3d)
 
 	var ti_mat := StandardMaterial3D.new()
-	ti_mat.albedo_color = Color("252930")
-	ti_mat.metallic = 0.78
-	ti_mat.roughness = 0.30
+	ti_mat.albedo_color = Color("262A31")
+	ti_mat.metallic = 0.82
+	ti_mat.roughness = 0.28
 	var glass_dark := StandardMaterial3D.new()
-	glass_dark.albedo_color = Color("040507")
-	glass_dark.roughness = 0.25
+	glass_dark.albedo_color = Color("050608")
+	glass_dark.roughness = 0.18
 
-	# Titanium chassis & thin bezel
-	_add_box_child(drawer_phone_3d, "PhoneBody", Vector3(0.0, 0.0, -0.005), Vector3(0.118, 0.236, 0.010), ti_mat)
-	_add_box_child(drawer_phone_3d, "PhoneBezel", Vector3(0.0, 0.0, 0.0006), Vector3(0.113, 0.230, 0.002), glass_dark)
-	# Side buttons
-	_add_box_child(drawer_phone_3d, "ActionBtn", Vector3(-0.060, 0.065, -0.004), Vector3(0.003, 0.016, 0.004), ti_mat)
-	_add_box_child(drawer_phone_3d, "VolUp", Vector3(-0.060, 0.036, -0.004), Vector3(0.003, 0.022, 0.004), ti_mat)
-	_add_box_child(drawer_phone_3d, "PowerBtn", Vector3(0.060, 0.042, -0.004), Vector3(0.003, 0.028, 0.004), ti_mat)
+	# Slim titanium back chassis (slightly inset so our alpha-masked 1:1 rounded titanium frame defines the outer silhouette!)
+	_add_box_child(drawer_phone_3d, "PhoneCoreBack", Vector3(0.0, 0.0, -0.0045), Vector3(0.104, 0.212, 0.007), ti_mat)
+	# Physical titanium side buttons
+	_add_box_child(drawer_phone_3d, "ActionBtn", Vector3(-0.056, 0.062, -0.003), Vector3(0.003, 0.014, 0.0035), ti_mat)
+	_add_box_child(drawer_phone_3d, "VolUp", Vector3(-0.056, 0.036, -0.003), Vector3(0.003, 0.020, 0.0035), ti_mat)
+	_add_box_child(drawer_phone_3d, "VolDown", Vector3(-0.056, 0.008, -0.003), Vector3(0.003, 0.020, 0.0035), ti_mat)
+	_add_box_child(drawer_phone_3d, "PowerBtn", Vector3(0.056, 0.040, -0.003), Vector3(0.003, 0.026, 0.0035), ti_mat)
 
-	# Front-facing emissive QuadMesh screen mapped with live PhoneNeonSnake ViewportTexture!
+	# Emissive OLED screen QuadMesh mapped with PhoneViewport (iOS 27 status + Signal Snake)
 	phone_screen_mesh = MeshInstance3D.new()
 	phone_screen_mesh.name = "PhoneScreenQuad"
 	var pq := QuadMesh.new()
 	pq.size = Vector2(PHONE_SCREEN_W, PHONE_SCREEN_H)
 	phone_screen_mesh.mesh = pq
-	phone_screen_mesh.position = Vector3(0.0, 0.0, 0.0022)
+	phone_screen_mesh.position = Vector3(0.0, 0.0, 0.0002)
 	phone_screen_mat = StandardMaterial3D.new()
 	phone_screen_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	phone_screen_mat.albedo_color = Color(1.0, 1.0, 1.0)
@@ -550,8 +649,24 @@ func _build_drawer_phone_3d() -> void:
 	phone_screen_mesh.material_override = phone_screen_mat
 	drawer_phone_3d.add_child(phone_screen_mesh)
 
-	# Dynamic Island pill
-	_add_box_child(drawer_phone_3d, "DynamicIsland", Vector3(0.0, 0.100, 0.0032), Vector3(0.032, 0.009, 0.0015), glass_dark)
+	# 1:1 Alpha-masked rounded iPhone 16 Pro Black Titanium bezel overlay (real curved corners + Dynamic Island + antenna bands!)
+	var frame_tex: Texture2D = HudTheme.load_icon_tex("device_phone_frame.png")
+	if frame_tex != null:
+		var bezel_quad := MeshInstance3D.new()
+		bezel_quad.name = "PhoneBezelOverlay"
+		var bq := QuadMesh.new()
+		bq.size = Vector2(PHONE_SCREEN_W * 1.113, PHONE_SCREEN_H * 1.055)
+		bezel_quad.mesh = bq
+		bezel_quad.position = Vector3(0.0, 0.0, 0.0014)
+		var bmat := StandardMaterial3D.new()
+		bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		bmat.albedo_texture = frame_tex
+		bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		bmat.cull_mode = BaseMaterial3D.CULL_BACK
+		bezel_quad.material_override = bmat
+		drawer_phone_3d.add_child(bezel_quad)
+	else:
+		_add_box_child(drawer_phone_3d, "DynamicIsland", Vector3(0.0, 0.095, 0.0014), Vector3(0.030, 0.008, 0.0012), glass_dark)
 
 
 func set_laptop_viewport_tex(tex: Texture2D) -> void:
@@ -575,7 +690,6 @@ func project_laptop_subrect(norm_rect: Rect2) -> Rect2:
 		return Rect2()
 	var hw: float = LAPTOP_SCREEN_W * 0.5
 	var hh: float = LAPTOP_SCREEN_H * 0.5
-	# Convert normalized [0..1] top-left UV rect into QuadMesh local coordinates (+Y up, -X left)
 	var x0: float = -hw + norm_rect.position.x * LAPTOP_SCREEN_W
 	var x1: float = -hw + (norm_rect.position.x + norm_rect.size.x) * LAPTOP_SCREEN_W
 	var y0: float = hh - norm_rect.position.y * LAPTOP_SCREEN_H
@@ -625,96 +739,170 @@ func _build_fallback_classroom() -> void:
 	var room := Node3D.new()
 	room.name = "ProceduralClassroomFallback"
 	add_child(room)
-
-	# Floor
-	var floor_mesh := MeshInstance3D.new()
-	var fbox := BoxMesh.new()
-	fbox.size = Vector3(10.0, 0.1, 10.0)
-	floor_mesh.mesh = fbox
-	floor_mesh.position = Vector3(0.0, -0.05, 0.0)
 	var fmat := StandardMaterial3D.new()
-	fmat.albedo_color = Color(0.56, 0.44, 0.30)
-	floor_mesh.material_override = fmat
-	room.add_child(floor_mesh)
-
-	# Back/front walls
+	fmat.albedo_color = Color(0.46, 0.35, 0.24)
+	fmat.roughness = 0.78
+	_add_box_child(room, "Floor", Vector3(0.0, -0.05, 0.0), Vector3(10.0, 0.1, 10.0), fmat)
 	var wmat := StandardMaterial3D.new()
-	wmat.albedo_color = Color(0.84, 0.83, 0.78)
-
-	var front_wall := MeshInstance3D.new()
-	var fw := BoxMesh.new()
-	fw.size = Vector3(10.0, 3.6, 0.2)
-	front_wall.mesh = fw
-	front_wall.position = Vector3(0.0, 1.8, -4.1)
-	front_wall.material_override = wmat
-	room.add_child(front_wall)
-
-	# Blackboard
-	var board := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(4.8, 1.4, 0.08)
-	board.mesh = bm
-	board.position = Vector3(0.0, 1.75, -3.95)
+	wmat.albedo_color = Color(0.76, 0.75, 0.70)
+	wmat.roughness = 0.88
+	_add_box_child(room, "FrontWall", Vector3(0.0, 1.8, -4.1), Vector3(10.0, 3.6, 0.2), wmat)
 	var bmat := StandardMaterial3D.new()
-	bmat.albedo_color = Color(0.11, 0.24, 0.18)
-	board.material_override = bmat
-	room.add_child(board)
+	bmat.albedo_color = Color(0.11, 0.23, 0.17)
+	bmat.roughness = 0.82
+	_add_box_child(room, "Blackboard", Vector3(0.0, 1.75, -3.95), Vector3(4.8, 1.4, 0.08), bmat)
 
 
 func _build_animated_teacher_boss() -> void:
+	# Sculpted stylized 3D Teacher Boss (smooth CapsuleMesh limbs, sculpted head, glasses, blazer, clipboard & pointer)
 	teacher_rig = Node3D.new()
 	teacher_rig.name = "AnimatedTeacherBoss"
 	teacher_rig.position = Vector3(1.15, 0.0, -1.35)
 	add_child(teacher_rig)
 
 	var blazer_mat := StandardMaterial3D.new()
-	blazer_mat.albedo_color = Color(0.18, 0.28, 0.46)
+	blazer_mat.albedo_color = Color("24344D")
+	blazer_mat.roughness = 0.82
+	var lapel_mat := StandardMaterial3D.new()
+	lapel_mat.albedo_color = Color("1B283C")
+	lapel_mat.roughness = 0.76
 	var shirt_mat := StandardMaterial3D.new()
-	shirt_mat.albedo_color = Color(0.95, 0.96, 0.98)
+	shirt_mat.albedo_color = Color("ECEFF3")
+	shirt_mat.roughness = 0.78
 	var tie_mat := StandardMaterial3D.new()
-	tie_mat.albedo_color = Color(0.86, 0.18, 0.20)
+	tie_mat.albedo_color = Color("B91C26")
+	tie_mat.roughness = 0.65
 	var pants_mat := StandardMaterial3D.new()
-	pants_mat.albedo_color = Color(0.24, 0.26, 0.30)
+	pants_mat.albedo_color = Color("1F242C")
+	pants_mat.roughness = 0.88
+	var shoe_mat := StandardMaterial3D.new()
+	shoe_mat.albedo_color = Color("12151A")
+	shoe_mat.roughness = 0.42
 	var skin_mat := StandardMaterial3D.new()
-	skin_mat.albedo_color = Color(0.90, 0.75, 0.62)
-	var glass_mat := StandardMaterial3D.new()
-	glass_mat.albedo_color = Color(0.08, 0.09, 0.11)
-	var clip_mat := StandardMaterial3D.new()
-	clip_mat.albedo_color = Color(0.82, 0.85, 0.88)
+	skin_mat.albedo_color = Color(0.89, 0.74, 0.62)
+	skin_mat.roughness = 0.76
+	var hair_mat := StandardMaterial3D.new()
+	hair_mat.albedo_color = Color("1D1F24")
+	hair_mat.roughness = 0.80
+	var frame_mat := StandardMaterial3D.new()
+	frame_mat.albedo_color = Color("101318")
+	frame_mat.metallic = 0.65
+	frame_mat.roughness = 0.25
+	var lens_mat := StandardMaterial3D.new()
+	lens_mat.albedo_color = Color(0.18, 0.26, 0.34, 0.65)
+	lens_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	lens_mat.roughness = 0.12
+	var board_mat := StandardMaterial3D.new()
+	board_mat.albedo_color = Color(0.42, 0.28, 0.16)
+	board_mat.roughness = 0.72
+	var paper_mat := StandardMaterial3D.new()
+	paper_mat.albedo_color = Color(0.92, 0.91, 0.87)
+	paper_mat.roughness = 0.86
 
-	# Legs
-	teacher_left_leg = _add_box_pivot(teacher_rig, "LeftLeg", Vector3(-0.12, 0.78, 0.0), Vector3(0.16, 0.78, 0.16), Vector3(0, -0.39, 0), pants_mat)
-	teacher_right_leg = _add_box_pivot(teacher_rig, "RightLeg", Vector3(0.12, 0.78, 0.0), Vector3(0.16, 0.78, 0.16), Vector3(0, -0.39, 0), pants_mat)
+	# Articulated smooth CapsuleMesh legs + dress shoes
+	teacher_left_leg = _add_capsule_pivot(teacher_rig, "LeftLeg", Vector3(-0.11, 0.78, 0.0), 0.072, 0.74, Vector3(0, -0.37, 0), pants_mat)
+	_add_box_child(teacher_left_leg, "ShoeL", Vector3(0.0, -0.74, 0.04), Vector3(0.11, 0.07, 0.22), shoe_mat)
+	teacher_right_leg = _add_capsule_pivot(teacher_rig, "RightLeg", Vector3(0.11, 0.78, 0.0), 0.072, 0.74, Vector3(0, -0.37, 0), pants_mat)
+	_add_box_child(teacher_right_leg, "ShoeR", Vector3(0.0, -0.74, 0.04), Vector3(0.11, 0.07, 0.22), shoe_mat)
 
-	# Torso blazer
-	_add_box_child(teacher_rig, "Torso", Vector3(0.0, 1.12, 0.0), Vector3(0.50, 0.68, 0.26), blazer_mat)
-	_add_box_child(teacher_rig, "ShirtFront", Vector3(0.0, 1.17, 0.132), Vector3(0.18, 0.44, 0.02), shirt_mat)
-	_add_box_child(teacher_rig, "Tie", Vector3(0.0, 1.14, 0.145), Vector3(0.06, 0.38, 0.02), tie_mat)
+	# Tailored torso blazer + shoulder caps + shirt V + crimson tie
+	var torso := MeshInstance3D.new()
+	var tm := CapsuleMesh.new()
+	tm.radius = 0.205
+	tm.height = 0.72
+	torso.mesh = tm
+	torso.scale = Vector3(1.12, 1.0, 0.66)
+	torso.position = Vector3(0.0, 1.12, 0.0)
+	torso.material_override = blazer_mat
+	teacher_rig.add_child(torso)
 
-	# Head + glasses
-	_add_box_child(teacher_rig, "Head", Vector3(0.0, 1.66, 0.0), Vector3(0.32, 0.34, 0.30), skin_mat)
-	_add_box_child(teacher_rig, "Hair", Vector3(0.0, 1.81, -0.01), Vector3(0.34, 0.10, 0.32), glass_mat)
-	_add_box_child(teacher_rig, "Glasses", Vector3(0.0, 1.68, 0.16), Vector3(0.26, 0.07, 0.03), glass_mat)
+	_add_box_child(teacher_rig, "ShirtFront", Vector3(0.0, 1.19, 0.130), Vector3(0.14, 0.36, 0.025), shirt_mat)
+	_add_box_child(teacher_rig, "Tie", Vector3(0.0, 1.16, 0.145), Vector3(0.046, 0.32, 0.016), tie_mat)
+	var lapel_l := _add_box_child(teacher_rig, "LapelL", Vector3(-0.085, 1.24, 0.132), Vector3(0.06, 0.24, 0.022), lapel_mat)
+	lapel_l.rotation_degrees = Vector3(0, 0, -14)
+	var lapel_r := _add_box_child(teacher_rig, "LapelR", Vector3(0.085, 1.24, 0.132), Vector3(0.06, 0.24, 0.022), lapel_mat)
+	lapel_r.rotation_degrees = Vector3(0, 0, 14)
 
-	# Arms with clipboard (right) & pointer (left)
-	teacher_left_arm = _add_box_pivot(teacher_rig, "LeftArm", Vector3(-0.32, 1.38, 0.0), Vector3(0.13, 0.56, 0.13), Vector3(0, -0.24, 0), blazer_mat)
-	teacher_right_arm = _add_box_pivot(teacher_rig, "RightArm", Vector3(0.32, 1.38, 0.0), Vector3(0.13, 0.56, 0.13), Vector3(0, -0.24, 0), blazer_mat)
-	_add_box_child(teacher_right_arm, "Clipboard", Vector3(0.0, -0.45, 0.14), Vector3(0.24, 0.30, 0.03), clip_mat)
-	_add_box_child(teacher_left_arm, "Pointer", Vector3(0.0, -0.46, 0.28), Vector3(0.03, 0.03, 0.56), tie_mat)
+	# Neck & sculpted head pivot (for subtle patrol glance!)
+	teacher_head_pivot = Node3D.new()
+	teacher_head_pivot.name = "HeadPivot"
+	teacher_head_pivot.position = Vector3(0.0, 1.48, 0.0)
+	teacher_rig.add_child(teacher_head_pivot)
 
-	# Stun ring (visible only when stunned)
+	var neck := MeshInstance3D.new()
+	var nm := CylinderMesh.new()
+	nm.top_radius = 0.056
+	nm.bottom_radius = 0.064
+	nm.height = 0.11
+	neck.mesh = nm
+	neck.position = Vector3(0.0, 0.04, 0.0)
+	neck.material_override = skin_mat
+	teacher_head_pivot.add_child(neck)
+
+	var head := MeshInstance3D.new()
+	var hm := SphereMesh.new()
+	hm.radius = 0.145
+	hm.height = 0.31
+	head.mesh = hm
+	head.scale = Vector3(0.94, 1.04, 0.96)
+	head.position = Vector3(0.0, 0.19, 0.0)
+	head.material_override = skin_mat
+	teacher_head_pivot.add_child(head)
+
+	# Swept hair dome + sideburns
+	var hair := MeshInstance3D.new()
+	var hrm := SphereMesh.new()
+	hrm.radius = 0.152
+	hrm.height = 0.22
+	hair.mesh = hrm
+	hair.scale = Vector3(0.98, 0.88, 1.02)
+	hair.position = Vector3(0.0, 0.25, -0.02)
+	hair.material_override = hair_mat
+	teacher_head_pivot.add_child(hair)
+
+	# Twin framed rectangular glasses + stern eyebrows
+	for gs: float in [-1.0, 1.0]:
+		_add_box_child(teacher_head_pivot, "GlassFrame", Vector3(gs * 0.054, 0.20, 0.132), Vector3(0.078, 0.046, 0.012), frame_mat)
+		_add_box_child(teacher_head_pivot, "GlassLens", Vector3(gs * 0.054, 0.20, 0.136), Vector3(0.064, 0.032, 0.006), lens_mat)
+		var brow := _add_box_child(teacher_head_pivot, "Brow", Vector3(gs * 0.052, 0.242, 0.130), Vector3(0.066, 0.014, 0.012), hair_mat)
+		brow.rotation_degrees = Vector3(0, 0, -gs * 8.0)
+	_add_box_child(teacher_head_pivot, "GlassBridge", Vector3(0.0, 0.206, 0.134), Vector3(0.034, 0.010, 0.010), frame_mat)
+
+	# Smooth CapsuleMesh arms holding pointer (left) & clipboard (right)
+	teacher_left_arm = _add_capsule_pivot(teacher_rig, "LeftArm", Vector3(-0.26, 1.38, 0.0), 0.056, 0.54, Vector3(0, -0.24, 0), blazer_mat)
+	var hand_l := MeshInstance3D.new()
+	var hlm := SphereMesh.new()
+	hlm.radius = 0.046
+	hlm.height = 0.092
+	hand_l.mesh = hlm
+	hand_l.position = Vector3(0.0, -0.50, 0.02)
+	hand_l.material_override = skin_mat
+	teacher_left_arm.add_child(hand_l)
+	var ptr_mat := StandardMaterial3D.new()
+	ptr_mat.albedo_color = Color("B91C26")
+	ptr_mat.roughness = 0.45
+	var ptr := _add_box_child(teacher_left_arm, "Pointer", Vector3(0.0, -0.50, 0.26), Vector3(0.018, 0.018, 0.54), ptr_mat)
+	ptr.rotation_degrees = Vector3(14.0, 0.0, 0.0)
+
+	teacher_right_arm = _add_capsule_pivot(teacher_rig, "RightArm", Vector3(0.26, 1.38, 0.0), 0.056, 0.54, Vector3(0, -0.24, 0), blazer_mat)
+	var clip := _add_box_child(teacher_right_arm, "Clipboard", Vector3(-0.02, -0.44, 0.17), Vector3(0.21, 0.28, 0.016), board_mat)
+	clip.rotation_degrees = Vector3(-28.0, -14.0, 0.0)
+	var sheet := _add_box_child(teacher_right_arm, "ClipSheet", Vector3(-0.02, -0.435, 0.180), Vector3(0.18, 0.24, 0.006), paper_mat)
+	sheet.rotation_degrees = Vector3(-28.0, -14.0, 0.0)
+
+	# Stun halo ring (only visible when hit by Overclock Attack)
 	teacher_stun_ring = MeshInstance3D.new()
 	var torus := TorusMesh.new()
-	torus.inner_radius = 0.24
-	torus.outer_radius = 0.32
+	torus.inner_radius = 0.22
+	torus.outer_radius = 0.27
 	teacher_stun_ring.mesh = torus
-	teacher_stun_ring.position = Vector3(0.0, 2.02, 0.0)
-	var stun_mat := StandardMaterial3D.new()
-	stun_mat.albedo_color = Color(0.0, 0.90, 1.0)
-	stun_mat.emission_enabled = true
-	stun_mat.emission = Color(0.0, 0.90, 1.0)
-	stun_mat.emission_energy_multiplier = 2.6
-	teacher_stun_ring.material_override = stun_mat
+	teacher_stun_ring.position = Vector3(0.0, 1.94, 0.0)
+	var smat := StandardMaterial3D.new()
+	smat.albedo_color = Color("FFB41E")
+	smat.emission_enabled = true
+	smat.emission = Color("FFB41E")
+	smat.emission_energy_multiplier = 2.0
+	teacher_stun_ring.material_override = smat
 	teacher_stun_ring.visible = false
 	teacher_rig.add_child(teacher_stun_ring)
 
@@ -722,136 +910,141 @@ func _build_animated_teacher_boss() -> void:
 func _build_dynamic_vision_cone() -> void:
 	vision_cone_mesh = MeshInstance3D.new()
 	vision_cone_mesh.name = "DynamicVisionCone"
+	vision_cone_mesh.position = Vector3(1.15, 0.012, -1.35)
+
 	vision_cone_mat = StandardMaterial3D.new()
-	vision_cone_mat.albedo_color = Color(1.0, 0.55, 0.18, 0.36)
-	vision_cone_mat.emission_enabled = true
-	vision_cone_mat.emission = Color(1.0, 0.50, 0.12)
-	vision_cone_mat.emission_energy_multiplier = 0.9
+	vision_cone_mat.albedo_color = Color(0.88, 0.20, 0.16, 0.24)
 	vision_cone_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	vision_cone_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	vision_cone_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	vision_cone_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	vision_cone_mesh.material_override = vision_cone_mat
-	vision_cone_mesh.position = Vector3(0.0, 0.06, 0.0)
-	teacher_rig.add_child(vision_cone_mesh)
-	_rebuild_cone_geometry(3.2, 28.0)
+	add_child(vision_cone_mesh)
+	_rebuild_vision_cone_geometry(3.4, 28.0)
 
 
-func _rebuild_cone_geometry(range_m: float, half_angle_deg: float) -> void:
+func _rebuild_vision_cone_geometry(cone_range: float, half_angle_deg: float) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segs: int = 18
-	var half_rad: float = deg_to_rad(half_angle_deg)
-	var apex := Vector3.ZERO
+	var segs: int = 20
+	var start_a: float = deg_to_rad(-half_angle_deg)
+	var end_a: float = deg_to_rad(half_angle_deg)
 	for i in range(segs):
-		var a0: float = lerpf(-half_rad, half_rad, float(i) / float(segs))
-		var a1: float = lerpf(-half_rad, half_rad, float(i + 1) / float(segs))
-		var p0 := Vector3(sin(a0) * range_m, 0.0, cos(a0) * range_m)
-		var p1 := Vector3(sin(a1) * range_m, 0.0, cos(a1) * range_m)
-		st.add_vertex(apex)
-		st.add_vertex(p0)
-		st.add_vertex(p1)
+		var a0: float = lerpf(start_a, end_a, float(i) / float(segs))
+		var a1: float = lerpf(start_a, end_a, float(i + 1) / float(segs))
+		st.add_vertex(Vector3.ZERO)
+		st.add_vertex(Vector3(sin(a0) * cone_range, 0.0, cos(a0) * cone_range))
+		st.add_vertex(Vector3(sin(a1) * cone_range, 0.0, cos(a1) * cone_range))
 	vision_cone_mesh.mesh = st.commit()
 
 
 func _build_dynamic_cable_strip() -> void:
+	# Sleek, grounded 1.6cm conduit indicator line along the right aisle (replaces ugly giant floating plank!)
 	cable_strip_bar = MeshInstance3D.new()
-	cable_strip_bar.name = "DynamicFloorCableStrip"
-	var box := BoxMesh.new()
-	box.size = Vector3(0.28, 0.06, 2.35)
-	cable_strip_bar.mesh = box
-	cable_strip_bar.position = Vector3(1.25, 0.05, 1.35)
+	cable_strip_bar.name = "FloorCableStatusLine"
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.022, 0.010, 2.45)
+	cable_strip_bar.mesh = bm
+	cable_strip_bar.position = Vector3(1.18, 0.008, 1.55)
+	cable_strip_bar.rotation_degrees = Vector3(0.0, -20.0, 0.0)
+
 	cable_strip_mat = StandardMaterial3D.new()
-	cable_strip_mat.albedo_color = Color(0.06, 0.85, 0.56)
+	cable_strip_mat.albedo_color = Color("45D882")
 	cable_strip_mat.emission_enabled = true
-	cable_strip_mat.emission = Color(0.06, 0.85, 0.56)
-	cable_strip_mat.emission_energy_multiplier = 1.8
+	cable_strip_mat.emission = Color("45D882")
+	cable_strip_mat.emission_energy_multiplier = 0.75
 	cable_strip_bar.material_override = cable_strip_mat
 	add_child(cable_strip_bar)
 
 	cable_glow_light = OmniLight3D.new()
-	cable_glow_light.position = Vector3(1.25, 0.35, 1.35)
-	cable_glow_light.omni_range = 3.2
-	cable_glow_light.light_energy = 1.1
-	cable_glow_light.light_color = Color(0.06, 0.85, 0.56)
+	cable_glow_light.position = Vector3(1.18, 0.14, 1.55)
+	cable_glow_light.light_color = Color("45D882")
+	cable_glow_light.light_energy = 0.18
+	cable_glow_light.omni_range = 1.6
 	add_child(cable_glow_light)
 
 
 func sync_from_controller(ctrl: RoundController, dt: float) -> void:
 	room_pulse_time += dt
 
-	# Real-time WASD head look / peek / tactical pan when PLAYING
 	if look_input_enabled:
-		apply_wasd_step(
-			dt,
-			Input.is_key_pressed(KEY_W),
-			Input.is_key_pressed(KEY_A),
-			Input.is_key_pressed(KEY_S),
-			Input.is_key_pressed(KEY_D)
-		)
+		var w: bool = Input.is_key_pressed(KEY_W)
+		var a: bool = Input.is_key_pressed(KEY_A)
+		var s: bool = Input.is_key_pressed(KEY_S)
+		var d: bool = Input.is_key_pressed(KEY_D)
+		if w or a or s or d:
+			apply_wasd_step(dt, w, a, s, d)
 
-	# Smooth camera transition across 3 immersion modes
+	if under_desk_light != null:
+		under_desk_light.visible = (view_mode == "drawer") or (view_mode == "desk" and look_pitch_deg < -18.0)
+
 	if camera != null:
 		var pose: Dictionary = _compute_camera_pose()
-		camera.position = camera.position.lerp(Vector3(pose["pos"]), clampf(dt * 8.0, 0.0, 1.0))
-		camera.fov = lerpf(camera.fov, float(pose["fov"]), clampf(dt * 8.0, 0.0, 1.0))
-		camera.look_at(Vector3(pose["target"]), Vector3.UP)
+		var target_pos: Vector3 = Vector3(pose["pos"])
+		var target_look: Vector3 = Vector3(pose["target"])
+		var target_fov: float = float(pose["fov"])
+		var lerp_t: float = clampf(dt * 9.0, 0.0, 1.0)
+		camera.position = camera.position.lerp(target_pos, lerp_t)
+		camera.fov = lerpf(camera.fov, target_fov, lerp_t)
+		var desired_xform: Transform3D = camera.global_transform.looking_at(target_look, Vector3.UP)
+		camera.global_transform = camera.global_transform.interpolate_with(desired_xform, lerp_t)
 
-	# Sync Teacher Boss
-	var t_sim: TeacherAISim = ctrl.teacher_sim
+	var t: TeacherAISim = ctrl.teacher_sim
 	if teacher_rig != null:
-		teacher_rig.position = Vector3(t_sim.pos_xz.x, 0.0, t_sim.pos_xz.y)
-		teacher_rig.rotation.y = t_sim.yaw
-		var swing: float = sin(t_sim.walk_phase) * 0.32 if t_sim.stun_timer <= 0.0 else 0.0
-		teacher_left_leg.rotation.x = swing
-		teacher_right_leg.rotation.x = -swing
-		teacher_left_arm.rotation.x = -swing * 0.65 - 0.15
-		teacher_right_arm.rotation.x = swing * 0.35 - 0.45
-		teacher_stun_ring.visible = t_sim.stun_timer > 0.0
-		if teacher_stun_ring.visible:
-			teacher_stun_ring.rotation.y += dt * 6.0
+		teacher_rig.position = Vector3(t.pos_xz.x, 0.0, t.pos_xz.y)
+		teacher_rig.rotation.y = t.yaw
+		var stride: float = sin(room_pulse_time * 5.8) * 0.42 if (ctrl.state == RoundController.State.PLAYING and t.stun_timer <= 0.0) else 0.0
+		if teacher_left_leg != null:
+			teacher_left_leg.rotation.x = stride
+		if teacher_right_leg != null:
+			teacher_right_leg.rotation.x = -stride
+		if teacher_left_arm != null:
+			teacher_left_arm.rotation.x = -stride * 0.45
+		if teacher_right_arm != null:
+			teacher_right_arm.rotation.x = stride * 0.25 - 0.12
+		if teacher_head_pivot != null:
+			teacher_head_pivot.rotation.y = sin(room_pulse_time * 1.4) * 0.14
+		if teacher_stun_ring != null:
+			teacher_stun_ring.visible = t.stun_timer > 0.0
+			if t.stun_timer > 0.0:
+				teacher_stun_ring.rotation.y += dt * 4.5
 
-		# Update vision cone geometry/color
-		if vision_cone_mesh != null:
-			vision_cone_mesh.visible = t_sim.stun_timer <= 0.0
-			_rebuild_cone_geometry(t_sim.vision_range, t_sim.vision_half_angle_deg)
-			if t_sim.seeing_player or t_sim.suspicion >= 55.0:
-				var pulse: float = 0.45 + 0.18 * sin(room_pulse_time * 12.0)
-				vision_cone_mat.albedo_color = Color(0.98, 0.20, 0.18, pulse)
-				vision_cone_mat.emission = Color(1.0, 0.18, 0.14)
-			elif t_sim.suspicion >= 20.0:
-				vision_cone_mat.albedo_color = Color(1.0, 0.72, 0.14, 0.38)
-				vision_cone_mat.emission = Color(1.0, 0.68, 0.10)
-			else:
-				vision_cone_mat.albedo_color = Color(1.0, 0.56, 0.22, 0.28)
-				vision_cone_mat.emission = Color(1.0, 0.50, 0.16)
+	if vision_cone_mesh != null:
+		vision_cone_mesh.position = Vector3(t.pos_xz.x, 0.012, t.pos_xz.y)
+		vision_cone_mesh.rotation.y = t.yaw
+		_rebuild_vision_cone_geometry(t.vision_range, t.vision_half_angle_deg)
+		var alert_alpha: float = 0.36 if t.seeing_player else 0.19
+		var col: Color = Color(0.92, 0.12, 0.14, alert_alpha) if t.seeing_player else Color(0.94, 0.48, 0.14, alert_alpha)
+		vision_cone_mat.albedo_color = col
 
-	# Sync floor cable strip glow
-	var p_sim: PowerGridSim = ctrl.power_sim
-	if cable_strip_mat != null:
-		var col := Color(0.06, 0.85, 0.56)
-		var energy: float = 1.6
-		if p_sim.tripped or not p_sim.strip_connected:
-			col = Color(0.18, 0.22, 0.26)
-			energy = 0.15
-		elif p_sim.warning:
-			var blink: float = 0.5 + 0.5 * sin(room_pulse_time * 14.0)
-			col = Color(0.98, 0.26, 0.22)
-			energy = 1.2 + blink * 2.4
-		elif p_sim.load_ratio >= 0.62:
-			col = Color(0.98, 0.64, 0.08)
-			energy = 1.9
-		cable_strip_mat.albedo_color = col
-		cable_strip_mat.emission = col
-		cable_strip_mat.emission_energy_multiplier = energy
-		cable_glow_light.light_color = col
-		cable_glow_light.light_energy = energy * 0.55
+	var p: PowerGridSim = ctrl.power_sim
+	if cable_strip_mat != null and cable_glow_light != null:
+		var pulse: float = 0.72 + 0.28 * sin(room_pulse_time * 5.0)
+		var c: Color = Color("2A323C")
+		var e: float = 0.08
+		if p.tripped:
+			c = Color("E2001A")
+			e = 1.6 * pulse
+		elif not p.strip_connected:
+			c = Color("363E4A")
+			e = 0.06
+		elif p.warning:
+			c = Color("FFB41E")
+			e = 1.1 * pulse
+		else:
+			c = Color("45D882")
+			e = 0.65
+		cable_strip_mat.albedo_color = c
+		cable_strip_mat.emission = c
+		cable_strip_mat.emission_energy_multiplier = e
+		cable_glow_light.light_color = c
+		cable_glow_light.light_energy = e * 0.16
 
 
-func _add_box_child(parent: Node3D, node_name: String, pos: Vector3, sz: Vector3, mat: Material) -> MeshInstance3D:
+func _add_box_child(parent: Node3D, node_name: String, pos: Vector3, box_size: Vector3, mat: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = node_name
 	var bm := BoxMesh.new()
-	bm.size = sz
+	bm.size = box_size
 	mi.mesh = bm
 	mi.position = pos
 	mi.material_override = mat
@@ -859,10 +1052,18 @@ func _add_box_child(parent: Node3D, node_name: String, pos: Vector3, sz: Vector3
 	return mi
 
 
-func _add_box_pivot(parent: Node3D, node_name: String, pivot_pos: Vector3, sz: Vector3, mesh_offset: Vector3, mat: Material) -> Node3D:
-	var pivot := Node3D.new()
-	pivot.name = node_name
-	pivot.position = pivot_pos
-	parent.add_child(pivot)
-	_add_box_child(pivot, node_name + "_Mesh", mesh_offset, sz, mat)
-	return pivot
+func _add_capsule_pivot(parent: Node3D, node_name: String, pivot_pos: Vector3, rad: float, h: float, offset: Vector3, mat: Material) -> Node3D:
+	var piv := Node3D.new()
+	piv.name = node_name
+	piv.position = pivot_pos
+	parent.add_child(piv)
+	var mi := MeshInstance3D.new()
+	var cm := CapsuleMesh.new()
+	cm.radius = rad
+	cm.height = h
+	cm.radial_segments = 16
+	mi.mesh = cm
+	mi.position = offset
+	mi.material_override = mat
+	piv.add_child(mi)
+	return piv

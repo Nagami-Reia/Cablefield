@@ -191,23 +191,31 @@ func _draw() -> void:
 		_draw_fake_vocab_card(rect_sz)
 		return
 
-	# Deep OLED titanium-slate phone display (with rounded top clearance for Dynamic Island)
+	# Deep OLED titanium-slate phone display + authentic iOS 27 status bar flanking Dynamic Island
 	draw_rect(Rect2(Vector2.ZERO, rect_sz), Color("050608"))
 
-	# Header bar sitting cleanly BELOW the iPhone 16 Pro Dynamic Island pill
-	var island_clear_y: float = 44.0 if rect_sz.y > 500.0 else (34.0 if rect_sz.y > 360.0 else 28.0)
-	var header_h: float = 24.0 if rect_sz.y > 500.0 else 20.0
-	var hdr_font: int = 12 if rect_sz.y > 500.0 else 10
-	draw_rect(Rect2(Vector2(0.0, island_clear_y), Vector2(rect_sz.x, header_h)), Color(0.04, 0.05, 0.07))
-	_draw_text_safe(Vector2(14.0, island_clear_y + header_h * 0.72), "SNAKE %04d" % game_score, hdr_font, Color("F4F6F8"))
-	# Offline immune pill
-	var pill_w: float = 64.0 if rect_sz.y > 500.0 else 50.0
-	draw_rect(Rect2(Vector2(rect_sz.x - pill_w - 12.0, island_clear_y + 4.0), Vector2(pill_w, header_h - 8.0)), Color(0.09, 0.24, 0.17, 0.95))
-	_draw_text_safe(Vector2(rect_sz.x - pill_w - 6.0, island_clear_y + header_h * 0.70), "OFFLINE", 10 if rect_sz.y > 500.0 else 8, Color("45D882"))
+	if rect_sz.y > 500.0:
+		# iOS 27 Status bar (left: time, right: 5G + battery pill)
+		_draw_text_safe(Vector2(26.0, 28.0), "17:20", 13, Color("F4F6F8"))
+		_draw_text_safe(Vector2(rect_sz.x - 84.0, 28.0), "5G", 11, Color("D0D6DC"))
+		draw_rect(Rect2(Vector2(rect_sz.x - 54.0, 17.0), Vector2(26.0, 12.0)), Color("D0D6DC"), false, 1.5)
+		draw_rect(Rect2(Vector2(rect_sz.x - 27.0, 20.0), Vector2(2.0, 6.0)), Color("D0D6DC"))
+		draw_rect(Rect2(Vector2(rect_sz.x - 52.0, 19.0), Vector2(21.0, 8.0)), Color("45D882"))
 
-	# Playfield rect (spacious large-cell grid in middle, clean clearance for D-pad + Home Indicator below)
-	var pad_x: float = 12.0 if rect_sz.y > 500.0 else 9.0
-	var bottom_reserve: float = 132.0 if rect_sz.y > 500.0 else (96.0 if rect_sz.y > 360.0 else 18.0)
+	# Header bar sitting cleanly BELOW the iPhone 16 Pro Dynamic Island pill
+	var island_clear_y: float = 52.0 if rect_sz.y > 500.0 else (34.0 if rect_sz.y > 360.0 else 28.0)
+	var header_h: float = 28.0 if rect_sz.y > 500.0 else 20.0
+	var hdr_font: int = 14 if rect_sz.y > 500.0 else 10
+	draw_rect(Rect2(Vector2(0.0, island_clear_y), Vector2(rect_sz.x, header_h)), Color(0.06, 0.08, 0.11, 0.90))
+	_draw_text_safe(Vector2(18.0, island_clear_y + header_h * 0.72), "SNAKE %04d" % game_score, hdr_font, Color("F4F6F8"))
+	# Offline immune pill
+	var pill_w: float = 72.0 if rect_sz.y > 500.0 else 50.0
+	draw_rect(Rect2(Vector2(rect_sz.x - pill_w - 16.0, island_clear_y + 5.0), Vector2(pill_w, header_h - 10.0)), Color(0.09, 0.24, 0.17, 0.95))
+	_draw_text_safe(Vector2(rect_sz.x - pill_w - 8.0, island_clear_y + header_h * 0.70), "OFFLINE", 11 if rect_sz.y > 500.0 else 8, Color("45D882"))
+
+	# Playfield rect (spacious large-cell grid in middle, clean clearance for glass D-pad + Home Indicator below)
+	var pad_x: float = 16.0 if rect_sz.y > 500.0 else 9.0
+	var bottom_reserve: float = 152.0 if rect_sz.y > 500.0 else (96.0 if rect_sz.y > 360.0 else 18.0)
 	var field_pos := Vector2(pad_x, island_clear_y + header_h + 8.0)
 	var field_sz := Vector2(rect_sz.x - pad_x * 2.0, maxf(60.0, rect_sz.y - field_pos.y - bottom_reserve))
 	var cell_w: float = field_sz.x / float(GRID_W)
@@ -265,8 +273,32 @@ func _draw() -> void:
 		_draw_text_safe(Vector2(0.0, rect_sz.y * 0.45), "CRASHED", 14, Color("FFB41E"), HORIZONTAL_ALIGNMENT_CENTER, rect_sz.x)
 		_draw_text_safe(Vector2(0.0, rect_sz.y * 0.54), "自动重开 / [Space]", 9, Color("D0D6DC"), HORIZONTAL_ALIGNMENT_CENTER, rect_sz.x)
 
+	if rect_sz.y > 500.0:
+		# Sleek iOS 27 tactile Liquid Glass D-pad rendered directly on the 3D iPhone screen
+		var dpad_y: float = rect_sz.y - 128.0
+		var labels: Array[String] = ["◀", "▲", "▼", "▶"]
+		var bw: float = 68.0
+		var gap: float = 12.0
+		var start_x: float = (rect_sz.x - (bw * 4.0 + gap * 3.0)) * 0.5
+		for bi in range(4):
+			var br := Rect2(Vector2(start_x + float(bi) * (bw + gap), dpad_y), Vector2(bw, 56.0))
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(0.11, 0.14, 0.18, 0.85)
+			sb.border_color = Color(0.64, 0.71, 0.78, 0.35)
+			sb.border_width_left = 1
+			sb.border_width_right = 1
+			sb.border_width_top = 1
+			sb.border_width_bottom = 1
+			sb.corner_radius_top_left = 14
+			sb.corner_radius_top_right = 14
+			sb.corner_radius_bottom_left = 14
+			sb.corner_radius_bottom_right = 14
+			draw_style_box(sb, br)
+			_draw_text_safe(Vector2(br.position.x, br.position.y + 36.0), labels[bi], 20, Color("F4F6F8"), HORIZONTAL_ALIGNMENT_CENTER, bw)
+		_draw_text_safe(Vector2(0.0, rect_sz.y - 46.0), "方向键或点击按键控蛇 · 离线免延迟", 11, Color("767D85"), HORIZONTAL_ALIGNMENT_CENTER, rect_sz.x)
+
 	if is_focused:
-		draw_rect(Rect2(Vector2(1.0, 1.0), rect_sz - Vector2(2.0, 2.0)), Color(0.635, 0.702, 0.753, 0.45), false, 1.2)
+		draw_rect(Rect2(Vector2(1.0, 1.0), rect_sz - Vector2(2.0, 2.0)), Color(0.635, 0.702, 0.753, 0.35), false, 1.2)
 
 
 func _draw_fake_vocab_card(rect_sz: Vector2) -> void:
