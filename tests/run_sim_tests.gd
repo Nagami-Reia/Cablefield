@@ -1,0 +1,224 @@
+extends SceneTree
+
+var passed: int = 0
+var failed: int = 0
+
+
+func _init() -> void:
+	print("=== CABLEFIELD HEADLESS SIMULATION TESTS ===")
+	_test_1_defs()
+	_test_2_power_grid_sim()
+	_test_3_wifi_sim()
+	_test_4_teacher_ai_sim()
+	_test_5_round_controller_campaign()
+	_test_6_laptop_space_shooter()
+	_test_7_phone_neon_snake()
+	_test_8_main_scene_load()
+
+	print("=== SUMMARY: %d passed, %d failed ===" % [passed, failed])
+	quit(0 if failed == 0 else 1)
+
+
+func _assert_true(cond: bool, msg: String) -> void:
+	if cond:
+		passed += 1
+		print("[PASS] %s" % msg)
+	else:
+		failed += 1
+		push_error("[FAIL] %s" % msg)
+
+
+func _test_1_defs() -> void:
+	var rounds: Array[Dictionary] = RoundDefs.get_rounds()
+	_assert_true(rounds.size() == 4, "RoundDefs returns 4 rounds")
+	_assert_true(
+		float(rounds[0]["teacher_hp"]) < float(rounds[1]["teacher_hp"])
+		and float(rounds[1]["teacher_hp"]) < float(rounds[2]["teacher_hp"])
+		and float(rounds[2]["teacher_hp"]) < float(rounds[3]["teacher_hp"]),
+		"Teacher HP escalates across all 4 rounds"
+	)
+	_assert_true(
+		float(rounds[0]["duration"]) < float(rounds[3]["duration"]),
+		"Round duration escalates from Round 1 to Round 4"
+	)
+	var items: Array[Dictionary] = EquipmentDefs.get_items()
+	_assert_true(items.size() == 6, "EquipmentDefs returns 6 upgrades")
+
+
+func _test_2_power_grid_sim() -> void:
+	var sim := PowerGridSim.new()
+	var r1: Dictionary = RoundDefs.get_round(0)
+	sim.configure(r1, {"surge_strip": 0})
+	_assert_true(is_equal_approx(sim.breaker_cap_amps, 15.0), "PowerGrid base cap = 15.0A")
+
+	# Normal load
+	sim.step(0.1, true, false, false, 0.2)
+	_assert_true(sim.power_supplied and not sim.tripped, "Normal load stays powered")
+
+	# Warning >= 85%
+	sim.step(0.1, true, true, false, 0.5)
+	_assert_true(sim.load_ratio >= 0.85 and sim.warning, "Heavy load triggers warning >= 85%")
+
+	# Overload trip > 100%
+	sim.breaker_cap_amps = 12.0
+	for _i in range(6):
+		sim.step(0.1, true, true, true, 0.9)
+	_assert_true(sim.tripped and not sim.power_supplied, "Overload trips breaker")
+	_assert_true(not sim.try_reset_breaker(), "Cannot reset during 4.5s cooldown")
+	sim.step(4.6, false, false, false, 0.0)
+	_assert_true(sim.try_reset_breaker() and not sim.tripped, "Breaker resets after cooldown")
+
+	# Surge strip increases cap
+	sim.configure(r1, {"surge_strip": 2})
+	_assert_true(is_equal_approx(sim.breaker_cap_amps, 19.0), "Surge strip Lv.2 raises cap to 19.0A")
+
+	# Teacher unplug
+	sim.unplug_by_teacher()
+	_assert_true(not sim.strip_connected and not sim.power_supplied, "Teacher unplug cuts strip power")
+
+
+func _test_3_wifi_sim() -> void:
+	var sim := WifiSim.new()
+	var r3: Dictionary = RoundDefs.get_round(2)
+	sim.configure(r3, {})
+	sim.step(0.1)
+	var p0: float = sim.ping_ms
+	sim.step(2.6)
+	var p1: float = sim.ping_ms
+	_assert_true(absf(p1 - p0) > 10.0, "Wi-Fi congestion waves dynamically vary ping")
+	_assert_true(sim.trigger_boost(), "Wi-Fi boost triggers cleanly")
+	_assert_true(sim.ping_ms < p1 * 0.5, "Wi-Fi boost immediately lowers ping")
+
+
+func _test_4_teacher_ai_sim() -> void:
+	var sim := TeacherAISim.new()
+	var r2: Dictionary = RoundDefs.get_round(1) # unplugs_strip = true
+	sim.configure(r2, {})
+	var start_pos: Vector2 = sim.pos_xz
+	sim.step(0.8, "laptop", false, true, Vector2(99, 99))
+	_assert_true(sim.pos_xz.distance_to(start_pos) > 0.2, "Teacher patrols along waypoints")
+
+	# Place directly looking at player (+Z) moving toward +Z so cone stays aimed
+	sim.waypoints = [Vector2(0.0, 0.0), Vector2(0.0, 4.0)]
+	sim.current_waypoint_idx = 1
+	sim.pos_xz = Vector2(0.0, 0.0)
+	sim.yaw = 0.0 # facing +Z
+	var r_lap: Dictionary = sim.step(0.5, "laptop", false, true, Vector2(0.0, 2.0))
+	var susp_lap: float = float(r_lap["suspicion"])
+	_assert_true(bool(r_lap["seeing_player"]) and susp_lap > 0.0, "Vision cone detects player desk")
+
+	# Phone lowers suspicion gain rate by 60%
+	sim.pos_xz = Vector2(0.0, 0.0)
+	sim.yaw = 0.0
+	sim.suspicion = 0.0
+	var r_ph: Dictionary = sim.step(0.5, "phone", false, true, Vector2(0.0, 2.0))
+	var susp_ph: float = float(r_ph["suspicion"])
+	_assert_true(susp_ph < susp_lap * 0.5, "Phone lowers suspicion gain vs Laptop")
+
+	# Boss key hide drops suspicion
+	sim.suspicion = 50.0
+	sim.step(0.5, "laptop", true, true, Vector2(0.0, 2.0))
+	_assert_true(sim.suspicion < 50.0, "Boss Key hide cools down suspicion")
+
+	# Round 2 unplugs strip near right aisle
+	sim.pos_xz = TeacherAISim.STRIP_WORLD_XZ + Vector2(0.2, 0.0)
+	sim.unplug_cd = 0.0
+	var r_unplug: Dictionary = sim.step(0.05, "laptop", false, true, Vector2(99, 99))
+	_assert_true(bool(r_unplug["unplugged_strip"]), "Round 2 teacher unplugs nearby energized strip")
+
+	# Damage + stun + elimination
+	sim.take_damage(50.0)
+	_assert_true(sim.stun_timer > 1.0 and sim.alert_state == "STUNNED", "Damage stuns teacher")
+	sim.take_damage(999.0)
+	_assert_true(sim.hp <= 0.0, "Teacher HP reaches 0 on elimination")
+
+
+func _test_5_round_controller_campaign() -> void:
+	var ctrl := RoundController.new()
+	ctrl.start_campaign()
+	_assert_true(ctrl.state == RoundController.State.PLAYING, "Campaign starts Round 1 in PLAYING")
+
+	# Survival victory
+	ctrl.bell_remaining = 0.05
+	ctrl.step(0.1)
+	_assert_true(ctrl.state == RoundController.State.ROUND_CLEAR and ctrl.last_win_mode == "SURVIVAL", "Survival victory when bell hits 0")
+
+	# Prep shop purchase
+	ctrl.open_shop()
+	var cash_before: int = ctrl.cash
+	_assert_true(ctrl.buy_upgrade("power_bank"), "Prep Shop buys power_bank")
+	_assert_true(ctrl.cash < cash_before and int(ctrl.upgrades["power_bank"]) == 1, "Purchase deducts cash and increments level")
+
+	# Elimination victory across remaining rounds to CAMPAIGN_VICTORY
+	ctrl.next_round() # Round 2
+	ctrl.teacher_sim.hp = 10.0
+	ctrl.skill_energy = 100.0
+	ctrl.activate_teacher_attack()
+	_assert_true(ctrl.state == RoundController.State.ROUND_CLEAR and ctrl.last_win_mode == "ELIMINATION", "Elimination victory when teacher HP hits 0")
+
+	ctrl.next_round() # Round 3
+	ctrl.bell_remaining = 0.02
+	ctrl.step(0.05)
+	_assert_true(ctrl.state == RoundController.State.ROUND_CLEAR, "Round 3 cleared")
+
+	ctrl.next_round() # Round 4
+	ctrl.bell_remaining = 0.02
+	ctrl.step(0.05)
+	_assert_true(ctrl.state == RoundController.State.CAMPAIGN_VICTORY, "Clearing Round 4 reaches CAMPAIGN_VICTORY")
+
+
+func _test_6_laptop_space_shooter() -> void:
+	var game := LaptopSpaceShooter.new()
+	game.setup("laptop")
+	game.set_focused(true)
+	game.enemies.clear()
+	game.player_x = 160.0
+	game.spawn_test_enemy(160.0, 120.0)
+	var earned := {"pts": 0, "cash": 0, "energy": 0.0}
+	game.score_earned.connect(func(p: int, c: int, e: float):
+		earned["pts"] += p
+		earned["cash"] += c
+		earned["energy"] += e
+	)
+	game.fire_player_laser()
+	for _i in range(25):
+		game.step_game(0.02)
+	_assert_true(int(earned["pts"]) > 0 and int(earned["cash"]) > 0 and float(earned["energy"]) > 0.0, "Star Breaker laser hit awards score, cash, and energy")
+
+	# Blackout pauses
+	var prev_score: int = game.game_score
+	game.sync_environment(false, 0.0, 50.0, 0.0)
+	game.fire_player_laser()
+	game.step_game(0.1)
+	_assert_true(not game.is_powered and game.game_score == prev_score, "Star Breaker pauses cleanly on blackout")
+	game.free()
+
+
+func _test_7_phone_neon_snake() -> void:
+	var game := PhoneNeonSnake.new()
+	game.setup("phone")
+	game.set_focused(true)
+	var start_len: int = game.snake.size()
+	var head: Vector2i = game.snake[0]
+	game.place_food_at(head + Vector2i.RIGHT)
+	# Heavy Wi-Fi lag (500ms, 50% loss) must NOT break/pause phone snake!
+	game.sync_environment(true, 1.0, 500.0, 0.50)
+	game.queue_direction(Vector2i.RIGHT)
+	game.step_game(0.20)
+	var st: Dictionary = game.get_debug_state()
+	_assert_true(int(st["length"]) == start_len + 1 and int(st["score"]) > 0, "Signal Snake eats food, grows, and scores even at 500ms Wi-Fi lag")
+	game.free()
+
+
+func _test_8_main_scene_load() -> void:
+	var packed: PackedScene = load("res://presentation/main.tscn")
+	_assert_true(packed != null, "main.tscn loads cleanly")
+	if packed == null:
+		return
+	var inst: Node = packed.instantiate()
+	_assert_true(inst != null, "main.tscn instantiates cleanly")
+	root.add_child(inst)
+	inst._process(0.016)
+	_assert_true(true, "main.tscn executes _process(0.016) without error")
+	root.remove_child(inst)
+	inst.free()

@@ -1,0 +1,5 @@
+.godot/
+BUNDES-v0.6-alpha.1/
+*.tmp
+*.log
+preview_captures/
