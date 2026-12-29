@@ -202,7 +202,8 @@ struct Apps::State {
               f->priority, 64, f->id, seq);
         },
         f->priority, 64, f->id, seq);
-    n.after(tcp.at("rto_us"), [=, this] {
+    T backoff = T(1) << std::min(attempt - 1, 6);
+    n.after(std::min(f->deadline - n.now,tcp.at("rto_us").get<T>() * backoff), [=, this] {
       if (f->finished || !f->outstanding.contains(seq) ||
           f->outstanding.at(seq) != attempt)
         return;
@@ -366,3 +367,4 @@ J Apps::report() const {
           {"mappings", mappings},
           {"subnet", s.cfg.at("ipv4")}};
 }
+
