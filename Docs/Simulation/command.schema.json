@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "command_id",
+    "at_us",
+    "actor_id",
+    "type",
+    "payload"
+  ],
+  "properties": {
+    "command_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "at_us": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "actor_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "enum": [
+        "SetPowerDemand",
+        "SetStripEnabled",
+        "ResetCircuit",
+        "PlaceCable",
+        "RouteCable",
+        "ConnectPort",
+        "DisconnectPort",
+        "RemoveCable",
+        "ActorTraversedZone",
+        "SetClientEnabled",
+        "RequestTraffic",
+        "Fault"
+      ]
+    },
+    "payload": {
+      "type": "object"
+    }
+  }
+}
