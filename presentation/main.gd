@@ -196,16 +196,111 @@ func _setup_godot_wry_webview() -> void:
 		webview.set("transparent", false)
 		webview.set("devtools", false)
 		webview.set("focused_when_created", false)
-		webview.set("forward_input_events", true)
+		webview.set("forward_input_events", false)
 		webview.set("autoplay", true)
 		webview.set("background_color", Color("0A0E14"))
 		webview.visible = false
 		webview.set("url", STRONGHOLD_URL)
+		if webview.has_signal("page_load_finished"):
+			webview.connect("page_load_finished", Callable(self, "_on_webview_page_loaded"))
+		if webview.has_signal("ipc_message"):
+			webview.connect("ipc_message", Callable(self, "_on_webview_ipc_message"))
 		ui_canvas.add_child(webview)
 		if webview.has_method("set_visible"):
 			webview.call("set_visible", false)
 		if webview.has_method("update_visibility"):
 			webview.call("update_visibility")
+
+
+func _on_webview_page_loaded(_url: String = "") -> void:
+	_inject_stronghold_defaults()
+
+
+func _inject_stronghold_defaults() -> void:
+	if webview == null or not webview.has_method("eval"):
+		return
+	var js := """
+	(function() {
+		try {
+			var DEF_NAME = '博士_3B';
+			if (!localStorage.getItem('sp.name')) {
+				localStorage.setItem('sp.name', DEF_NAME);
+			}
+			var applyDefaultName = function() {
+				var target = localStorage.getItem('sp.name') || DEF_NAME;
+				var inp = document.querySelector('.title-screen input, input[type="text"]');
+				if (inp && !inp.value) {
+					var desc = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value');
+					if (desc && desc.set) {
+						desc.set.call(inp, target);
+					} else {
+						inp.value = target;
+					}
+					inp.dispatchEvent(new Event('input', { bubbles: true }));
+					inp.dispatchEvent(new Event('change', { bubbles: true }));
+				}
+			};
+			applyDefaultName();
+			if (!window.__cablefieldNameTimer) {
+				var tries = 0;
+				window.__cablefieldNameTimer = setInterval(function() {
+					applyDefaultName();
+					tries += 1;
+					if (tries >= 16) {
+						clearInterval(window.__cablefieldNameTimer);
+						window.__cablefieldNameTimer = null;
+					}
+				}, 250);
+			}
+			if (!window.__cablefieldKeyHook) {
+				window.__cablefieldKeyHook = true;
+				window.addEventListener('keydown', function(e) {
+					var el = document.activeElement;
+					var typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+					if (e.key === 'Escape') {
+						if (typing && el.blur) el.blur();
+						if (window.ipc && window.ipc.postMessage) window.ipc.postMessage('focus_parent');
+						return;
+					}
+					if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+					var k = (e.key || '').toLowerCase();
+					if (k === 'h' && window.ipc && window.ipc.postMessage) {
+						e.preventDefault();
+						window.ipc.postMessage('boss_key');
+					} else if (k === '1' && window.ipc && window.ipc.postMessage) {
+						window.ipc.postMessage('cam:desk');
+					} else if (k === '2' && window.ipc && window.ipc.postMessage) {
+						window.ipc.postMessage('cam:drawer');
+					} else if (k === 'f' && window.ipc && window.ipc.postMessage) {
+						window.ipc.postMessage('cam:focus');
+					}
+				}, true);
+			}
+		} catch (err) {}
+	})();
+	"""
+	webview.call("eval", js)
+
+
+func _on_webview_ipc_message(msg: String) -> void:
+	match msg:
+		"boss_key":
+			if controller.state == RoundController.State.PLAYING:
+				controller.toggle_hide()
+			if webview != null and webview.has_method("focus_parent"):
+				webview.call("focus_parent")
+		"focus_parent":
+			if webview != null and webview.has_method("focus_parent"):
+				webview.call("focus_parent")
+		"cam:desk":
+			_set_camera_mode("desk")
+		"cam:drawer":
+			_set_camera_mode("drawer")
+		"cam:focus":
+			if classroom_3d != null and classroom_3d.view_mode == "laptop_focus":
+				_set_camera_mode("desk")
+			else:
+				_set_camera_mode("laptop_focus")
 
 
 func _ensure_stronghold_server_running() -> void:
@@ -331,6 +426,8 @@ func _sync_webview_projection() -> void:
 			webview.call("update_visibility")
 		if should_show and webview.has_method("resize"):
 			webview.call("resize")
+		if should_show:
+			_inject_stronghold_defaults()
 
 
 func _set_camera_mode(mode: String) -> void:
@@ -341,6 +438,8 @@ func _set_camera_mode(mode: String) -> void:
 		controller.set_active_device("phone")
 	else:
 		controller.set_active_device("laptop")
+	if mode != "laptop_focus" and webview != null and webview.has_method("focus_parent"):
+		webview.call("focus_parent")
 
 
 func _unhandled_input(event: InputEvent) -> void:
