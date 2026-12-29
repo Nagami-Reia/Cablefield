@@ -53,6 +53,9 @@ var wifi_banner_accum: float = 0.0
 var right_dragging: bool = false
 var server_autostart_attempted: bool = false
 var server_pid_file: String = ""
+var port_probe: StreamPeerTCP = null
+var server_online_confirmed: bool = false
+var webview_reloaded_after_boot: bool = false
 var lan_ip: String = "127.0.0.1"
 var active_stronghold_url: String = STRONGHOLD_URL
 
@@ -462,7 +465,7 @@ func _detect_lan_ip() -> String:
 
 
 func _ensure_stronghold_server_running() -> void:
-	if server_autostart_attempted or _is_port_3000_open():
+	if server_autostart_attempted:
 		return
 	server_autostart_attempted = true
 	server_pid_file = ProjectSettings.globalize_path("user://stronghold_server.pid")
@@ -552,24 +555,49 @@ func _sync_3d_devices(dt: float) -> void:
 			var banner_js := "(function(){try{var id='__cf_wifi_chip';var el=document.getElementById(id);if(!%s){if(el)el.style.display='none';return;}if(!el){el=document.createElement('div');el.id=id;el.style.cssText='position:fixed;top:10px;right:12px;z-index:99999;padding:5px 11px;border-radius:999px;background:rgba(12,15,20,0.88);border:1px solid rgba(255,180,30,0.65);color:#FFB41E;font:600 12px/1.2 system-ui,sans-serif;pointer-events:none;backdrop-filter:blur(8px);';document.body.appendChild(el);}el.textContent='教室 Wi-Fi 波动 %dms · 按 [3] 稳频';el.style.display='block';}catch(e){}})();" % [show_lag, lag_ms]
 			webview.call("eval", banner_js)
 
-	server_check_accum += dt
-	if server_check_accum >= 3.0:
-		server_check_accum = 0.0
+	_poll_local_server_status(dt)
+
+
+func _poll_local_server_status(dt: float) -> void:
+	if not capture_dir.is_empty() or DisplayServer.get_name() == "headless":
 		if macos_desktop != null:
-			macos_desktop.set_server_online(_is_port_3000_open())
+			macos_desktop.set_server_online(true)
+		return
+	if port_probe != null:
+		port_probe.poll()
+		var st: StreamPeerTCP.Status = port_probe.get_status()
+		if st == StreamPeerTCP.STATUS_CONNECTED:
+			var was_offline: bool = not server_online_confirmed
+			server_online_confirmed = true
+			port_probe.disconnect_from_host()
+			port_probe = null
+			if macos_desktop != null:
+				macos_desktop.set_server_online(true)
+			if was_offline and not webview_reloaded_after_boot and webview != null and active_stronghold_url == STRONGHOLD_URL:
+				webview_reloaded_after_boot = true
+				if webview.has_method("load_url"):
+					webview.call("load_url", active_stronghold_url)
+				elif webview.has_method("reload"):
+					webview.call("reload")
+		elif st == StreamPeerTCP.STATUS_ERROR or st == StreamPeerTCP.STATUS_NONE:
+			server_online_confirmed = false
+			port_probe.disconnect_from_host()
+			port_probe = null
+			if macos_desktop != null:
+				macos_desktop.set_server_online(false)
+		return
 
-
-func _is_port_3000_open() -> bool:
-	if not capture_dir.is_empty():
-		return true
-	var tcp := StreamPeerTCP.new()
-	var err: Error = tcp.connect_to_host("127.0.0.1", 3000)
-	if err != OK:
-		return false
-	tcp.poll()
-	var st: StreamPeerTCP.Status = tcp.get_status()
-	tcp.disconnect_from_host()
-	return st == StreamPeerTCP.STATUS_CONNECTED or st == StreamPeerTCP.STATUS_CONNECTING
+	server_check_accum += dt
+	var interval: float = 5.0 if server_online_confirmed else 1.0
+	if server_check_accum >= interval:
+		server_check_accum = 0.0
+		port_probe = StreamPeerTCP.new()
+		var err: Error = port_probe.connect_to_host("127.0.0.1", 3000)
+		if err != OK:
+			port_probe = null
+			server_online_confirmed = false
+			if macos_desktop != null:
+				macos_desktop.set_server_online(false)
 
 
 func _sync_webview_projection() -> void:
