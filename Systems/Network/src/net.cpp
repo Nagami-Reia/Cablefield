@@ -50,7 +50,7 @@ struct Net::Impl {
   J history = J::array();
   int window, limit;
   T slot, overhead;
-  std::function<void(int,int,J,int)> addRadio;
+  std::function<void(int, int, J, int)> addRadio;
   Impl(Net &sim) : n(sim) {
     auto &c = n.cfg;
     window = c.at("window");
@@ -72,7 +72,7 @@ struct Net::Impl {
     };
     for (auto &[id, t] : c.at("nodes").items())
       node(std::stoi(id), t);
-    auto edge = [this,&c](int a, int b, J opt, int client = -1) {
+    auto edge = [this, &c](int a, int b, J opt, int client = -1) {
       if (!nodes.count(a) || !nodes.count(b))
         throw std::invalid_argument("invalid edge");
       auto &l = links[{a, b}];
@@ -127,7 +127,7 @@ struct Net::Impl {
       edge(e[0], e[1], opt);
       edge(e[1], e[0], opt);
     }
-    addRadio=edge;
+    addRadio = edge;
     auto &aps = c.at("aps");
     for (int i = 0; i < c.at("clients").get<int>(); ++i) {
       int id = c.at("first_client").get<int>() + i, ap = aps[i % aps.size()];
@@ -290,34 +290,48 @@ Net::Net(J c, unsigned seed)
       traffic(seed ^ 789), p(std::make_unique<Impl>(*this)) {}
 Net::~Net() = default;
 size_t Net::pending() const { return p->heap.size(); }
-void Net::roam(int id,int ap){
- auto& client=p->nodes.at(id);
- auto& target=p->nodes.at(ap);
- if(client.type!="Client" || target.type!="AP" || !client.associated)
-   throw std::invalid_argument("association");
- int old=client.edges.front();
- if(old==ap)return;
- auto count=std::count_if(target.edges.begin(),target.edges.end(),[&](int i){return p->nodes.at(i).type=="Client"&&p->nodes.at(i).associated;});
- if(count>=cfg.at("max_clients").get<int>())throw std::invalid_argument("capacity");
- std::erase(p->nodes.at(old).edges,id);
- client.edges.clear();
- for(auto [a,b]:{std::pair{id,ap},std::pair{ap,id}}){
-   if(p->links.contains({a,b}))p->nodes.at(a).edges.push_back(b);
-   else p->addRadio(a,b,J::object(),id);
- }
- ++client.epoch;
- p->routes.clear();
+void Net::roam(int id, int ap) {
+  auto &client = p->nodes.at(id);
+  auto &target = p->nodes.at(ap);
+  if (client.type != "Client" || target.type != "AP" || !client.associated)
+    throw std::invalid_argument("association");
+  int old = client.edges.front();
+  if (old == ap)
+    return;
+  auto count =
+      std::count_if(target.edges.begin(), target.edges.end(), [&](int i) {
+        return p->nodes.at(i).type == "Client" && p->nodes.at(i).associated;
+      });
+  if (count >= cfg.at("max_clients").get<int>())
+    throw std::invalid_argument("capacity");
+  std::erase(p->nodes.at(old).edges, id);
+  client.edges.clear();
+  for (auto [a, b] : {std::pair{id, ap}, std::pair{ap, id}}) {
+    if (p->links.contains({a, b}))
+      p->nodes.at(a).edges.push_back(b);
+    else
+      p->addRadio(a, b, J::object(), id);
+  }
+  ++client.epoch;
+  p->routes.clear();
 }
 void Net::cancelClient(int client) { ++generation[client]; }
 void Net::clientTask(int client, Fn fn) {
-  struct Restore { int& scope; int previous; ~Restore(){scope=previous;} } restore{activeClient,activeClient};
-  activeClient=client;
+  struct Restore {
+    int &scope;
+    int previous;
+    ~Restore() { scope = previous; }
+  } restore{activeClient, activeClient};
+  activeClient = client;
   fn();
 }
 Fn Net::guarded(Fn fn) {
-  if(activeClient<0 || !fn) return fn;
-  return [this,id=activeClient,g=generation[activeClient],fn=std::move(fn)]{
-    if(generation.at(id)==g) clientTask(id,fn);
+  if (activeClient < 0 || !fn)
+    return fn;
+  return [this, id = activeClient, g = generation[activeClient],
+          fn = std::move(fn)] {
+    if (generation.at(id) == g)
+      clientTask(id, fn);
   };
 }
 void Net::after(T d, Fn f) {
@@ -373,9 +387,12 @@ void Net::send(int a, int b, int size, std::string proto, Fn done, int priority,
             .dump());
   else
     ++p->index;
-  // Invalidate application continuations only. Shared link pumps must keep running.
-  done=guarded(std::move(done));
-  clientTask(-1,[&]{p->visit(a, std::make_shared<Frame>(Frame{h, done, expired}));});
+  // Invalidate application continuations only. Shared link pumps must keep
+  // running.
+  done = guarded(std::move(done));
+  clientTask(-1, [&] {
+    p->visit(a, std::make_shared<Frame>(Frame{h, done, expired}));
+  });
 }
 void Net::outage(int id, T duration, std::string cause) {
   auto &v = p->nodes.at(id);
@@ -437,5 +454,3 @@ J Net::report() const {
          {"utilization", double(c.air) / std::max<T>(1, now)}});
   return r;
 }
-
-

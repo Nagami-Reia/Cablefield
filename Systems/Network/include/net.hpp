@@ -26,12 +26,14 @@ struct Net {
   ~Net();
   size_t pending() const;
   void clientTask(int client, Fn fn);
-  void roam(int client,int ap);
+  void roam(int client, int ap);
   void cancelClient(int client);
+
 private:
-  std::map<int,T> generation;
-  int activeClient=-1;
+  std::map<int, T> generation;
+  int activeClient = -1;
   Fn guarded(Fn fn);
+
 public:
   void after(T delay, Fn f);
   void run(T until);
@@ -45,5 +47,3 @@ public:
   J report() const;
   void trace(std::ostream *out);
 };
-
-
