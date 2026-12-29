@@ -160,7 +160,13 @@
       left: 0;
       top: 15%;
     }
+    article.compute canvas { inset: 0; height: 100%; pointer-events: none; }
+    article.compute :is(h2, output) {
+      color: rgba(15, 20, 24, .91);
+      text-shadow: 0 0 3px #e6e9e3, 0 0 7px #e6e9e3;
+    }
     article output {
+      z-index: 1;
       position: absolute;
       bottom: 20px;
       font: bold 17px Consolas;
@@ -396,7 +402,7 @@
               Math.sin(x * 0.009 + t + j * 0.09) * 110 * Math.sin(x / 305) +
               Math.cos(x * 0.017 - t) * 30 +
               (j - 14) * 4;
-            c.lineTo(x, y);
+            c.lineTo(x, 180 + (y - 180) * 0.9);
           }
           c.stroke();
         }
