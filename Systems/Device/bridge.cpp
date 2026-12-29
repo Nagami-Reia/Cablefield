@@ -2,18 +2,50 @@
 #include <fstream>
 #include <iostream>
 
-// One long-lived Phase 1 world per session. JSON lines over local pipes.
+#ifdef _WIN32
+#define NOMINMAX
+#include <windows.h>
+
+#include <psapi.h>
+#else
+#include <sys/resource.h>
+#endif
+static double peakKiB(){
+#ifdef _WIN32
+  PROCESS_MEMORY_COUNTERS p{};
+  GetProcessMemoryInfo(GetCurrentProcess(),&p,sizeof p);
+  return p.PeakWorkingSetSize/1024.;
+#else
+  rusage p{};getrusage(RUSAGE_SELF,&p);
+#ifdef __APPLE__
+  return p.ru_maxrss/1024.;
+#else
+  return p.ru_maxrss;
+#endif
+#endif
+}
 int main() {
-  Runtime sim(J::parse(std::ifstream(ROOM)),42);
+  std::unique_ptr<Runtime> sim;
   for(std::string line;std::getline(std::cin,line);){
     try {
       auto input=J::parse(line);
+      if(!sim){
+        auto scene=input.contains("scene")?input.at("scene"):J::parse(std::ifstream(ROOM));
+        auto cfg=config();
+        cfg["clients"]=std::max(cfg.at("clients").get<int>(),int(scene.at("devices").size()));
+        sim=std::make_unique<Runtime>(scene,input.value("seed",42u),cfg);
+      }
+      if(input.value("report",false)){
+        auto report=sim->debug();report["cpp_peak_KiB"]=peakKiB();
+        std::cout<<report.dump()<<std::endl;
+        continue;
+      }
       for(auto& command:input.at("commands")){
-        auto r=sim.submit(command);
+        auto r=sim->submit(command);
         if(!r.accepted) throw std::invalid_argument(r.reason_code);
       }
-      sim.advance_to(tick(input.at("until")));
-      std::cout<<sim.drain_events().dump()<<std::endl;
+      sim->advance_to(tick(input.at("until")));
+      std::cout<<sim->drain_events().dump()<<std::endl;
     } catch(const std::exception& e) {
       std::cout<<J{{"error",e.what()}}.dump()<<std::endl;
       return 1;

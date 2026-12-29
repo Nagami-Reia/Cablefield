@@ -362,7 +362,7 @@
       $('#power').textContent = d.power_state === 'off' ? '开机' : '关机';
       $('#wifi').textContent = d.network_enabled ? '关闭无线' : '开启无线';
       $('#wifi').disabled = !awake;
-      $('#cable').textContent = d.supply_reason === 'disconnected' ? '接线' : '拔线';
+      $('#cable').textContent = !d.attached ? '接线' : '拔线';
       $('#thermal').textContent = hot ? '温度过高 · 性能受限' : 'PERF ' + d.performance.toFixed(1);
       $('#thermal').className = hot ? 'warn' : '';
       for (const b of document.querySelectorAll('button:not(#pause),input'))

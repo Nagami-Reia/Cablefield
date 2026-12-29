@@ -4,7 +4,8 @@ import { Device } from './device.mjs';
 import { requireThat as check } from './catalog.mjs';
 
 export class Phase1 {
-  constructor(path) {
+  constructor(path,options={}) {
+    this.init=options;
     this.child = spawn(path, [], { windowsHide: true, stdio: ['pipe', 'pipe', 'inherit'] });
     this.lines = createInterface({ input: this.child.stdout })[Symbol.asyncIterator]();
     this.child.on('error', (e) => {
@@ -13,12 +14,17 @@ export class Phase1 {
   }
   async exchange(until, commands) {
     check(!this.error && !this.child.stdin.destroyed, 'bridge');
-    this.child.stdin.write(JSON.stringify({ until, commands }) + '\n');
+    this.child.stdin.write(JSON.stringify({ until, commands,...this.init }) + '\n');
+    this.init=null;
     const { value } = await this.lines.next();
     check(value, 'bridge_exit');
     const reply = JSON.parse(value);
     check(Array.isArray(reply), reply.error);
     return reply;
+  }
+  async report(){
+    this.child.stdin.write('{"report":true}\n')
+    return JSON.parse((await this.lines.next()).value)
   }
   close() {
     this.child.stdin.end();
@@ -101,7 +107,7 @@ export class Fleet {
         external = [];
         for (const d of this.devices.values())
           for (const c of d.out.splice(0)) commands.push({ ...c, at_us: this.now });
-        if (pass && commands.length === 0) break;
+        if (commands.length===0 && (pass || this.now>0)) break;
         check(pass < 5, 'feedback_loop');
         result.push(...(await this.exchange(this.now, commands)));
         for (const d of this.devices.values()) d.settle();
