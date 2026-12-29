@@ -82,6 +82,7 @@ export class Device {
       this.running.clear();
       this.fore = [];
     }
+    this.emit('DeviceVisibilityChanged', this.visibility());
     this.emit(
       state === 'awake'
         ? 'DevicePoweredOn'
@@ -198,7 +199,8 @@ export class Device {
       }
     }
     this.refresh();
-    this.emit('DeviceVisibilityChanged', this.visibility());
+    if (!['PowerOn', 'PowerOff', 'Sleep', 'Wake'].includes(type))
+      this.emit('DeviceVisibilityChanged', this.visibility());
   }
   refresh() {
     const p = this.p,
@@ -310,7 +312,7 @@ export class Device {
         }
       }
   }
-  tick(until) {
+  tick(until, deferDemand = false) {
     check(Number.isSafeInteger(until) && until >= this.now, 'time');
     const p = this.p;
     while (this.now < until) {
@@ -356,7 +358,13 @@ export class Device {
         this.transition(this.power === 'booting' ? 'awake' : 'off');
         this.refresh();
       }
-      this.settle();
+      // Wait for Phase 1 to settle a new demand before deciding a batteryless shutdown.
+      const awaiting =
+        deferDemand &&
+        this.supply > 0 &&
+        this.wh <= p.cutoff_wh &&
+        this.out.some((c) => c.type === 'SetPowerDemand');
+      if (!awaiting) this.settle();
     }
   }
   visibility() {

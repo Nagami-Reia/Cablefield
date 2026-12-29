@@ -35,11 +35,20 @@ export class Fleet {
     this.seen = new Set();
     this.seq = 0;
     this.log = [];
-    this.external = [];
+    this.collect('init');
   }
   submit({ command_id, at_us, actor_id, type, payload }) {
     try {
-      check(typeof command_id === 'string' && command_id && actor_id && payload, 'command');
+      check(
+        typeof command_id === 'string' &&
+          command_id &&
+          typeof actor_id === 'string' &&
+          actor_id &&
+          payload &&
+          typeof payload === 'object' &&
+          !Array.isArray(payload),
+        'command',
+      );
       check(at_us === this.now, 'time');
       check(!this.seen.has(command_id), 'duplicate');
       check(!this.paused, 'paused');
@@ -55,11 +64,11 @@ export class Fleet {
     }
   }
   collect(cause = 'tick') {
-    for (const d of this.devices.values())
-      for (const e of d.events.splice(0)) {
-        const n = ++this.seq;
-        this.log.push({ ...e, event_id: n, sequence: n, cause_id: cause, schema_version: 1 });
-      }
+    const batch = [...this.devices.values()].flatMap((d) => d.events.splice(0));
+    for (const e of batch.sort((a, b) => a.at_us - b.at_us)) {
+      const n = ++this.seq;
+      this.log.push({ ...e, event_id: n, sequence: n, cause_id: cause, schema_version: 1 });
+    }
   }
   drain() {
     return this.log.splice(0);
@@ -69,14 +78,14 @@ export class Fleet {
     for (const e of events) {
       const d = this.devices.get(e.entity_id);
       if (d) {
-        d.tick(e.at_us);
+        d.tick(e.at_us, true);
         d.receive(e);
       }
       if (e.type === 'CommandFinished' && !e.payload.accepted) {
         for (const device of this.devices.values()) device.receive(e);
       }
     }
-    for (const d of this.devices.values()) d.tick(until);
+    for (const d of this.devices.values()) d.tick(until, true);
     this.now = until;
     this.collect();
     return events;
@@ -88,13 +97,15 @@ export class Fleet {
     do {
       const next = Math.min(until, this.now + 50000);
       for (let pass = 0; pass < 6; pass++) {
-        const commands = external.splice(0);
+        const commands = [...external];
+        external = [];
         for (const d of this.devices.values())
           for (const c of d.out.splice(0)) commands.push({ ...c, at_us: this.now });
         if (pass && commands.length === 0) break;
         check(pass < 5, 'feedback_loop');
         result.push(...(await this.exchange(this.now, commands)));
         for (const d of this.devices.values()) d.settle();
+        this.collect();
       }
       if (next > this.now) result.push(...(await this.exchange(next, [])));
       else break;

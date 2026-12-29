@@ -41,14 +41,12 @@ export async function desktop(path, port = 4176) {
     );
     const failed = events.find((e) => e.type === 'CommandFinished' && !e.payload.accepted);
     if (failed) result = failed.payload;
-    const devices = f
-      .snapshot()
-      .map((s) => ({
-        ...s,
-        name: models.get(s.model_id).model_name,
-        kind: models.get(s.model_id).device_type,
-        split: f.devices.get(s.instance_id).canSplit,
-      }));
+    const devices = f.snapshot().map((s) => ({
+      ...s,
+      name: models.get(s.model_id).model_name,
+      kind: models.get(s.model_id).device_type,
+      split: f.devices.get(s.instance_id).canSplit,
+    }));
     return {
       devices,
       focus: f.focus,

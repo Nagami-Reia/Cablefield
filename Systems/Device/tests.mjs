@@ -164,12 +164,19 @@ const bridge = new Phase1(process.argv[2]);
 try {
   const f = new Fleet(bridge),
     d = f.devices.get('d1');
+  f.devices.set('d3', new Device('d3', 'air', 'player', { capacity_wh: 0 }));
   const cable = (id, type) => command(id, f.now, type, { cable_id: 'c2', end: 1, port_id: 'p1' });
   await f.advance(0, [cable('pull', 'DisconnectPort')]);
   equal(d.supply, 0);
+  ok(f.submit(command('bare-boot', 0, 'PowerOn', {}, 'd3')).accepted);
   ok(f.submit(command('boot', 0, 'PowerOn')).accepted);
   await f.advance(600000, [cable('plug', 'ConnectPort')]);
   ok(d.awake && d.snapshot().charging);
+  ok(f.devices.get('d3').awake, 'batteryless boot must settle against awake demand');
+  await f.advance(f.now, [
+    command('bare-pull', f.now, 'DisconnectPort', { cable_id: 'c4', end: 1 }),
+  ]);
+  equal(f.devices.get('d3').power, 'off');
   const wh = d.wh;
   ok(f.submit(command('launch', f.now, 'LaunchApp', relay)).accepted);
   const result = await f.advance(1500000);
@@ -183,6 +190,8 @@ try {
   ok(d.awake && !d.connected && d.supply === 0);
   await f.advance(4000000, [cable('plug2', 'ConnectPort')]);
   ok(d.connected && d.snapshot().charging && d.running.get('relay').result === 'success');
+  const history = f.drain();
+  ok(history.every((e, i) => !i || e.at_us >= history[i - 1].at_us));
   console.log('D14 Phase 1 cable, charge, real request, AP outage, reconnect');
 } finally {
   bridge.close();

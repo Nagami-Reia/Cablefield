@@ -2,6 +2,7 @@ import { Device } from './device.mjs';
 import { models } from './catalog.mjs';
 import assert from 'node:assert/strict';
 const ids = [...models.keys()];
+let initialHeap;
 for (let seed = 1; seed <= 10; seed++) {
   const start = performance.now();
   let rng = seed,
@@ -62,6 +63,9 @@ for (let seed = 1; seed <= 10; seed++) {
   }
   assert(events < 250000 && requests > 0);
   global.gc?.();
+  const heap = process.memoryUsage().heapUsed;
+  initialHeap ??= heap;
+  if (global.gc) assert(heap - initialHeap < 8 * 1024 * 1024, 'post-GC growth seed ' + seed);
   console.log(
     JSON.stringify({
       seed,
@@ -72,7 +76,7 @@ for (let seed = 1; seed <= 10; seed++) {
       peakApps,
       minWh,
       maxTemp,
-      heap: process.memoryUsage().heapUsed,
+      heap,
       peakKiB: process.resourceUsage().maxRSS,
       wall_ms: performance.now() - start,
     }),
