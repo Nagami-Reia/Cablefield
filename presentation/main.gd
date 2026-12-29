@@ -298,18 +298,29 @@ func _sync_webview_projection() -> void:
 	)
 	if should_show:
 		var proj: Rect2 = classroom_3d.project_laptop_subrect(macos_desktop.get_safari_viewport_norm_rect())
-		proj = proj.intersection(Rect2(Vector2.ZERO, Vector2(1280, 800)))
-		if proj.size.x < 260.0 or proj.size.y < 140.0:
+		# Keep WebView2 strictly clear of the top HUD bar, right tactical rail, and bottom footer capsule
+		var safe_rect := Rect2(Vector2(6.0, 56.0), Vector2(1072.0, 692.0))
+		proj = proj.intersection(safe_rect)
+		if proj.size.x < 240.0 or proj.size.y < 130.0:
 			should_show = false
 		else:
-			if absf(proj.position.x - last_web_rect.position.x) > 1.5 or absf(proj.position.y - last_web_rect.position.y) > 1.5 or absf(proj.size.x - last_web_rect.size.x) > 1.5 or absf(proj.size.y - last_web_rect.size.y) > 1.5:
-				webview.position = proj.position
-				webview.size = proj.size
-				last_web_rect = proj
+			# godot_wry v1.0.2 passes Control global_position/size directly as Win32 physical pixels,
+			# ignoring Godot's canvas_items stretch & aspect="keep" letterboxing transform!
+			# Multiply by viewport.get_screen_transform() so WebView2 aligns 1:1 at ANY window size or DPI.
+			var stf: Transform2D = get_viewport().get_screen_transform()
+			var phys_tl: Vector2 = stf * proj.position
+			var phys_br: Vector2 = stf * (proj.position + proj.size)
+			var phys_rect := Rect2(phys_tl.round(), (phys_br - phys_tl).round())
+			if absf(phys_rect.position.x - last_web_rect.position.x) > 1.0 or absf(phys_rect.position.y - last_web_rect.position.y) > 1.0 or absf(phys_rect.size.x - last_web_rect.size.x) > 1.0 or absf(phys_rect.size.y - last_web_rect.size.y) > 1.0:
+				webview.position = phys_rect.position
+				webview.size = phys_rect.size
+				last_web_rect = phys_rect
 				if webview.has_method("resize"):
 					webview.call("resize")
 				if webview.has_method("zoom"):
-					webview.call("zoom", clampf(proj.size.x / 1080.0, 0.45, 0.90))
+					var dpi_scale: float = maxf(1.0, DisplayServer.screen_get_scale())
+					var css_width: float = phys_rect.size.x / dpi_scale
+					webview.call("zoom", clampf(css_width / 1220.0, 0.55, 1.0))
 
 	if should_show != last_web_visible:
 		last_web_visible = should_show
@@ -318,6 +329,8 @@ func _sync_webview_projection() -> void:
 			webview.call("set_visible", should_show)
 		if webview.has_method("update_visibility"):
 			webview.call("update_visibility")
+		if should_show and webview.has_method("resize"):
+			webview.call("resize")
 
 
 func _set_camera_mode(mode: String) -> void:

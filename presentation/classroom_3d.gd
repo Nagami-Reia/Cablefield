@@ -19,9 +19,9 @@ var fp_pos: Vector3 = Vector3(0.0, 1.15, 3.46)
 var fp_target: Vector3 = Vector3(0.0, 0.90, 2.50)
 var fp_fov: float = 52.0
 
-var focus_pos: Vector3 = Vector3(0.0, 0.935, 3.25)
-var focus_target: Vector3 = Vector3(0.0, 0.872, 2.86)
-var focus_fov: float = 38.0
+var focus_pos: Vector3 = Vector3(0.038, 0.938, 3.28)
+var focus_target: Vector3 = Vector3(0.038, 0.870, 2.86)
+var focus_fov: float = 41.5
 
 var drawer_pos: Vector3 = Vector3(0.0, 0.72, 3.54)
 var drawer_target: Vector3 = Vector3(0.02, 0.54, 3.04)

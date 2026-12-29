@@ -17,8 +17,10 @@ if ($portOpen) {
 $nodeExe = "D:\Cablefield\external\node22\node.exe"
 $serverDir = "D:\Cablefield\external\Stronghold-Protocol"
 if ((Test-Path $nodeExe) -and (Test-Path "$serverDir\server\index.js")) {
+    $env:HOST = "127.0.0.1"
+    $env:PORT = "3000"
     Start-Process -FilePath $nodeExe -ArgumentList "server/index.js" -WorkingDirectory $serverDir -WindowStyle Hidden
-    Write-Output "Started Stronghold Protocol server on http://localhost:3000"
+    Write-Output "Started Stronghold Protocol server on http://127.0.0.1:3000"
 } else {
     Write-Output "Server binaries not found under D:\Cablefield\external\"
     exit 1
