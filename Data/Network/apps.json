@@ -1,0 +1,19 @@
+{
+  "ipv4":{"network":168689664,"gateway":"10.14.0.1","mask":22,"pool_first":10,"pool_size":900},
+  "lease_us":600000000,"renew_us":300000000,"dns_ttl_us":60000000,
+  "service_timeout_us":300000,"port_first":20000,"ports":2000,"mapping_us":30000000,
+  "tcp":{"initial_window":4,"receiver_window":96,"segment":1400,"rto_us":150000,"max_retries":4,"keepalive_us":12000000},
+  "download_start_us":60000000,
+  "rotation":["online_game","video","leaderboard","conference","browser","sync","update","offline"],
+  "applications":{
+    "online_game":{"protocol":"UDP","upload":90,"download":120,"interval_us":400000,"timeout_us":120000,"priority":3,"retry":0},
+    "conference":{"protocol":"UDP","upload":900,"download":1000,"interval_us":1000000,"timeout_us":150000,"priority":3,"retry":0},
+    "leaderboard":{"protocol":"HTTPS","upload":160,"download":320,"interval_us":20000000,"timeout_us":1000000,"priority":2,"retry":1},
+    "browser":{"protocol":"HTTP","upload":300,"download":4600,"interval_us":18000000,"timeout_us":2000000,"priority":2,"retry":1},
+    "video":{"protocol":"HTTPS","upload":120,"download":7200,"interval_us":8000000,"timeout_us":2500000,"priority":1,"retry":2,"segment_us":8000000},
+    "update":{"protocol":"HTTP","upload":200,"download":14000,"interval_us":90000000,"timeout_us":2500000,"priority":0,"retry":2},
+    "sync":{"protocol":"HTTPS","upload":1200,"download":1000,"interval_us":45000000,"timeout_us":1500000,"priority":0,"retry":1},
+    "download":{"protocol":"HTTPS","upload":300,"download":12000000,"interval_us":0,"timeout_us":30000000,"priority":1,"retry":2},
+    "offline":{"protocol":"offline","interval_us":0}
+  }
+}
