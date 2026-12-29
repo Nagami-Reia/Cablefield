@@ -287,10 +287,23 @@ Net::Net(J c, unsigned seed)
     : cfg(std::move(c)), fault(seed ^ 123), wifi(seed ^ 456),
       traffic(seed ^ 789), p(std::make_unique<Impl>(*this)) {}
 Net::~Net() = default;
+size_t Net::pending() const { return p->heap.size(); }
+void Net::cancelClient(int client) { ++generation[client]; }
+void Net::clientTask(int client, Fn fn) {
+  struct Restore { int& scope; int previous; ~Restore(){scope=previous;} } restore{activeClient,activeClient};
+  activeClient=client;
+  fn();
+}
+Fn Net::guarded(Fn fn) {
+  if(activeClient<0 || !fn) return fn;
+  return [this,id=activeClient,g=generation[activeClient],fn=std::move(fn)]{
+    if(generation.at(id)==g) clientTask(id,fn);
+  };
+}
 void Net::after(T d, Fn f) {
   if (d > UINT64_MAX - now)
     throw std::overflow_error("clock");
-  p->heap.push({now + d, ++p->serial, std::move(f)});
+  p->heap.push({now + d, ++p->serial, guarded(std::move(f))});
 }
 void Net::run(T t) {
   if (t < now)
@@ -340,7 +353,9 @@ void Net::send(int a, int b, int size, std::string proto, Fn done, int priority,
             .dump());
   else
     ++p->index;
-  p->visit(a, std::make_shared<Frame>(Frame{h, done, expired}));
+  // Invalidate application continuations only. Shared link pumps must keep running.
+  done=guarded(std::move(done));
+  clientTask(-1,[&]{p->visit(a, std::make_shared<Frame>(Frame{h, done, expired}));});
 }
 void Net::outage(int id, T duration, std::string cause) {
   auto &v = p->nodes.at(id);
@@ -402,3 +417,4 @@ J Net::report() const {
          {"utilization", double(c.air) / std::max<T>(1, now)}});
   return r;
 }
+
