@@ -17,5 +17,9 @@
   "boot_us": 500000,
   "shutdown_us": 250000,
   "traffic_us": 2000000,
-  "timeout_us": 1500000
+  "timeout_us": 1500000,
+  "resume_charge_fraction": 0.98,
+  "low_power_fraction": 0.05,
+  "low_power_scale": 0.6,
+  "disable_seized": 1
 }

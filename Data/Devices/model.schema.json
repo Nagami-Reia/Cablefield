@@ -74,6 +74,14 @@
         "capacity_wh": {
           "type": "number",
           "minimum": 0
+        },
+        "storage_gb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "refresh_hz": {
+          "type": "number",
+          "minimum": 0
         }
       }
     },
@@ -116,7 +124,9 @@
                 "diagonal_in",
                 "width_px",
                 "height_px",
-                "capacity_wh"
+                "capacity_wh",
+                "storage_gb",
+                "refresh_hz"
               ]
             }
           },
@@ -218,6 +228,32 @@
     "notes": {
       "type": "string",
       "minLength": 1
+    },
+    "assets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "asset_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "display_anchor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "connector_anchors": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "animation_profile": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     }
   }
 }

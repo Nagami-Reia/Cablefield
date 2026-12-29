@@ -108,7 +108,9 @@
     "manufacturer": "Lenovo",
     "revision": 1,
     "specs": {
-      "capacity_wh": 80
+      "capacity_wh": 80,
+      "width_mm": 363.4,
+      "depth_mm": 261.75
     },
     "sources": [
       {
@@ -116,7 +118,9 @@
         "variant": "Legion Pro 5 16IRX9 80Wh",
         "accessed": "2026-12-29",
         "fields": [
-          "capacity_wh"
+          "capacity_wh",
+          "width_mm",
+          "depth_mm"
         ],
         "provenance": "manufacturer",
         "confidence": "high"

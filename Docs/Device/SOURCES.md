@@ -4,7 +4,7 @@
 
 - air [MacBook Air M2 2022](https://support.apple.com/en-us/111867) — width_mm, depth_mm, thickness_mm, mass_g, diagonal_in, width_px, height_px, capacity_wh
 - desk [ThinkPad T14 Gen 5 Intel 21ML00DHSG](https://psref.lenovo.com/Detail/ThinkPad_T14_Gen_5_Intel?M=21ML00DHSG) — width_mm, depth_mm, thickness_mm, capacity_wh
-- forge [Legion Pro 5 16IRX9 80Wh](https://psref.lenovo.com/syspool/Sys/PDF/Legion/Legion_Pro_5_16IRX9/Legion_Pro_5_16IRX9_Spec.pdf) — capacity_wh
+- forge [Legion Pro 5 16IRX9 80Wh](https://psref.lenovo.com/syspool/Sys/PDF/Legion/Legion_Pro_5_16IRX9/Legion_Pro_5_16IRX9_Spec.pdf) — capacity_wh, width_mm, depth_mm
 - studio [MacBook Pro 14 M3 Nov 2023](https://support.apple.com/en-us/117735) — width_mm, depth_mm, thickness_mm, diagonal_in, width_px, height_px, capacity_wh
 - mini [iPad mini 6 Wi-Fi](https://support.apple.com/en-us/111886) — width_mm, depth_mm, thickness_mm, mass_g, diagonal_in, width_px, height_px, capacity_wh
 - folio [iPad 10 Wi-Fi](https://support.apple.com/en-us/111840) — width_mm, depth_mm, thickness_mm, mass_g, capacity_wh
