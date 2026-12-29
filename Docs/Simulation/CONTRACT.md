@@ -1,4 +1,4 @@
-# v1 candidate · 等待 Phase 2 对齐后冻结
+# v1 · Phase 1 / Phase 2 集成基线 0426fc9
 ## Actual Baseline
 origin/main 709fcb81d0fcd6e588a2df48ed425a7cab40a2e0，origin/feat/playable-rounds 76b774e70fc194410b92f9e2df7b1a3c9fdfea18 与审计一致。无整支合并。Windows x64 MSVC 19.44 Release CMake 3.31.6 原 Systems/Network/nettests 实测 17/17，71 条断言。Tools/cli.cpp 同步诊断仅限实验。Data/Network 与 Net、Apps 保持权威。原型 simulation/power_grid_sim.gd 的过载累计与冷却映射为抽象 W 和微秒。device_sim.gd 的电池热量留给设备层。wifi_sim.gd 的波动与 8/12 秒规则不移入内核。
 
@@ -25,3 +25,4 @@ auto state=sim.snapshot();
 - 端口归属唯一，每个受电实体至多一个输入。路线最多 256 个中间点。矩形为 [xmin,ymin,xmax,ymax]。crossing 为内部相交，crowded 为线段最小距离不大于 near_m，entangled 为启用规则时的交叉，改线重新判定。步行区风险由 trip_probability 给出，样例取 1 便于复验。遍历命令每条受影响线缆独立抽取，结果不直接操作角色。无效路线、环路及占用在副本上拒绝。
 - 设备按场景 ID 字典序映射到 first_client 起的预分配池，默认 20，场景生命周期内固定。按客户端数字 ID 设置 cfg.radios 的 nic、distance、wall_db 等，增强由宿主调整配置或发 Roam(device_id,ap)。切换后等待 reconnect_us。SetClientEnabled(false) 释放租约并取消该客户端任务，链路上已有帧仍可排空。Fault 指定模拟节点，恢复还需 reconnect_us。同刻多条 Fault 可表达联合故障。连接位表示无线接入，ISP 故障时 LAN 仍可用。
 - 每次 RequestTraffic 附加一次模拟 ECHO 探测，会占用链路。NetworkSample 独立于 RequestFinished 发布。窗口内成功探测平均往返为 rtt_us，loss 为超时探测占比，bps 为成功完成的应用下载字节乘八再除窗口秒数。无对应样本为 null。debug() 含故障时间线、节点、应用计数及快照。禁止在游戏步进调用同步诊断。
+Phase 2 在 RequestTraffic.payload 附加可选 app_instance_id。cause_id 原样回传 command_id，设备按此匹配实例，旧客户端可省略该字段。MockDevice 为无电池示例。有电池 adapter 只根据设备状态提交 SetClientEnabled。mock 网络显式注入结果，不生成随机 RTT。处理完当前时刻的输入再推进硬件，按时间切分步内 SupplyChanged。
