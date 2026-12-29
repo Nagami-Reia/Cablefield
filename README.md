@@ -70,7 +70,9 @@ Free exploration of the school campus may be implemented in the future. This is 
 
 ## Technical Direction
 
-The proposed technology stack is:
+The current experimental framework is built in Godot. Future development will transition to Unreal Engine 5.
+
+The current prototype technology stack is:
 
 - **Godot 4** — Game engine
 - **GDScript** — Primary programming language
