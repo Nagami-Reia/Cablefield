@@ -27,6 +27,7 @@ class Runtime {
   std::mt19937 risk;
   T fraction = 0, seq = 0, window;
   J events = J::array(), power;
+  std::map<Str, Str> overloadCause;
   std::set<Str> seen, retired, tripped;
   std::map<Str, T> deadline, resetAt;
   struct Sample {
@@ -71,8 +72,10 @@ class Runtime {
         continue;
       T wait = tick(c["dwell"]), end = net.now + wait;
       deadline[id] = end;
+      overloadCause[id] = cause;
       net.after(wait, [this, id, end, cause] {
-        if (!deadline.contains(id) || deadline.at(id) != end)
+        if (!deadline.contains(id) || deadline.at(id) != end ||
+            overloadCause.at(id) != cause)
           return;
         tripped.insert(id);
         resetAt[id] = net.now + tick(grid.scene["circuits"][id]["cooldown"]);
@@ -118,15 +121,19 @@ class Runtime {
             {"samples", total},
             {"pending", c.pending.size()}};
   }
+  void fault(int node, T duration, Str cause) {
+    net.outage(node, duration, cause);
+    links(cause);
+    // Net schedules recovery from its own end-of-outage callback.
+    net.after(duration, [this, cause] {
+      net.after(net.cfg.at("reconnect_us"), [this, cause] { links(cause); });
+    });
+  }
   void network(Str type, const J &p, Str cause) {
     if (type == "Fault") {
       auto node = tick(p.at("node")), duration = tick(p.at("duration_us"));
       check(node <= INT_MAX && duration <= 1000000000000ULL, "range");
-      net.outage(int(node), duration, cause);
-      links(cause);
-      net.after(duration, [this, cause] {
-        net.after(net.cfg.at("reconnect_us"), [this, cause] { links(cause); });
-      });
+      fault(int(node), duration, cause);
       return;
     }
     auto id = key(p.at("device_id"));
@@ -138,16 +145,7 @@ class Runtime {
         return;
       net.roam(c.node, int(ap));
       c.ap = int(ap);
-      c.ready = false;
-      links(cause);
-      net.after(net.cfg.at("reconnect_us"),
-                [this, id, g = ++c.generation, cause] {
-                  auto &cl = clients.at(id);
-                  if (g == cl.generation) {
-                    cl.ready = true;
-                    links(cause);
-                  }
-                });
+      fault(c.node, 0, cause);
       return;
     }
     if (type == "SetClientEnabled") {
@@ -376,6 +374,11 @@ public:
     for (auto &[id, c] : clients)
       network[id] = sample(c);
     auto state = power;
+    for (auto &[id, c] : grid.scene.at("circuits").items()) {
+      T dwell = tick(c.at("dwell"));
+      state["overload_us"][id] =
+          deadline.contains(id) ? dwell - (deadline.at(id) - net.now) : 0;
+    }
     state["trip_at_us"] = deadline;
     state["reset_after_us"] = resetAt;
     return {{"schema_version", 1},

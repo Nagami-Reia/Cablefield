@@ -76,6 +76,7 @@ int main(int argc, char **argv) try {
   std::cout << "A02 branch isolation\n";
   r.run("load", 3, "SetPowerDemand", {{"device_id", "d3"}, {"watts", 120}});
   r.advance_to(200002);
+  VERIFY(r.snapshot()["power"]["overload_us"]["grid"] == 199999);
   VERIFY(r.snapshot()["power"]["tripped"].empty());
   r.advance_to(200003);
   VERIFY(has(r.drain_events(), "CircuitTripped", "load"));
@@ -158,6 +159,7 @@ int main(int argc, char **argv) try {
   VERIFY(n.snapshot()["network"]["d1"]["connected"] == true);
   n.run("move", 100100, "Roam", {{"device_id", "d1"}, {"ap", 11}});
   VERIFY(n.snapshot()["network"]["d1"]["connected"] == false);
+  n.run("handover", 100101, "RequestTraffic", traffic, false);
   n.advance_to(200100);
   VERIFY(n.snapshot()["network"]["d1"]["connected"] == true);
   for (int node : {2, 7, 8}) {
