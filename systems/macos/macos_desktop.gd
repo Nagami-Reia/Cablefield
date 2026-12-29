@@ -6,6 +6,7 @@ extends Control
 
 signal safari_reload_requested
 signal focus_zoom_requested
+signal multiplayer_panel_requested
 signal app_changed(app_id: String)
 
 const OS_W: float = 1280.0
@@ -38,6 +39,9 @@ var prev_app_before_boss: String = "safari"
 var boss_key_active: bool = false
 var apple_menu_open: bool = false
 var safari_url_online: bool = true
+var safari_display_url: String = "localhost:3000"
+var coop_status_text: String = "内置联机服就绪"
+var coop_in_room: bool = false
 var keynote_slide_idx: int = 1
 var window_maximized: bool = false
 var hover_dock_idx: int = -1
@@ -144,6 +148,14 @@ func set_boss_key(flag: bool) -> void:
 
 func set_server_online(online: bool) -> void:
 	safari_url_online = online
+	queue_redraw()
+
+
+func set_multiplayer_info(url_label: String, status_text: String, in_room: bool) -> void:
+	if not url_label.is_empty():
+		safari_display_url = url_label
+	coop_status_text = status_text
+	coop_in_room = in_room
 	queue_redraw()
 
 
@@ -291,6 +303,9 @@ func _process_click(p: Vector2) -> void:
 				return
 
 		if active_app == "safari" and p.y >= WIN_Y + TITLEBAR_H and p.y <= WIN_Y + TITLEBAR_H + SAFARI_TOOLBAR_H:
+			if p.x >= WIN_X + WIN_W - 294.0 and p.x <= WIN_X + WIN_W - 204.0:
+				multiplayer_panel_requested.emit()
+				return
 			if p.x >= WIN_X + WIN_W - 196.0 and p.x <= WIN_X + WIN_W - 106.0:
 				safari_reload_requested.emit()
 				return
@@ -460,6 +475,9 @@ func _draw_active_window() -> void:
 
 func _draw_safari_window() -> void:
 	_draw_txt(Vector2(WIN_X + 94, WIN_Y + 23), "Safari — 卫戍协议：盟约", 14, Color("E2E8F0"))
+	# Right-aligned live multiplayer badge inside macOS Safari titlebar
+	var badge_col: Color = Color("45D882") if coop_in_room else Color("A2B3C0")
+	_draw_txt(Vector2(WIN_X + WIN_W - 390, WIN_Y + 23), "● " + coop_status_text, 12, badge_col, HORIZONTAL_ALIGNMENT_RIGHT, 372)
 
 	# Authentic macOS Safari unified glass toolbar
 	var tb_y: float = WIN_Y + TITLEBAR_H
@@ -468,14 +486,19 @@ func _draw_safari_window() -> void:
 
 	_draw_txt(Vector2(WIN_X + 22, tb_y + 27), "‹    ›     ◧", 17, Color("94A3B8"))
 
-	# Centered macOS Safari capsule URL bar
-	var url_r := Rect2(Vector2(WIN_X + 220, tb_y + 7), Vector2(WIN_W - 440, 28))
+	# Centered macOS Safari capsule URL bar (clean room for 联机 / 刷新 / 放大 pills on right)
+	var url_r := Rect2(Vector2(WIN_X + 178, tb_y + 7), Vector2(WIN_W - 486, 28))
 	_draw_round_box(url_r, Color(0.045, 0.062, 0.088, 0.95), 9.0, Color(0.64, 0.72, 0.80, 0.24), 1.0)
 	var lock_c: Color = Color("45D882") if safari_url_online else Color("FFB41E")
 	draw_circle(Vector2(url_r.position.x + 18, tb_y + 21), 4.5, lock_c)
-	_draw_txt(Vector2(url_r.position.x + 30, tb_y + 26), "localhost:3000  —  卫戍协议：盟约 v0.4.2", 14, Color("E2E8F0"), HORIZONTAL_ALIGNMENT_CENTER, url_r.size.x - 48)
+	_draw_txt(Vector2(url_r.position.x + 30, tb_y + 26), safari_display_url + "  —  卫戍协议：盟约 v0.4.2", 13, Color("E2E8F0"), HORIZONTAL_ALIGNMENT_CENTER, url_r.size.x - 44)
 
-	# Reload & Focus Zoom glass pills
+	# Multiplayer LAN/Room, Reload & Focus Zoom glass pills
+	var mp_bg: Color = Color("2A4D3E") if coop_in_room else Color(0.16, 0.21, 0.27, 0.92)
+	var mp_edge: Color = Color("45D882") if coop_in_room else Color("A2B3C0")
+	_draw_round_box(Rect2(Vector2(WIN_X + WIN_W - 294, tb_y + 7), Vector2(90, 28)), mp_bg, 8.0, mp_edge, 1.0)
+	_draw_txt(Vector2(WIN_X + WIN_W - 294, tb_y + 26), "⇄ 联机", 13, Color("F4F6F8"), HORIZONTAL_ALIGNMENT_CENTER, 90)
+
 	_draw_round_box(Rect2(Vector2(WIN_X + WIN_W - 196, tb_y + 7), Vector2(84, 28)), Color(0.16, 0.21, 0.27, 0.92), 8.0, Color(0.64, 0.72, 0.80, 0.26), 1.0)
 	_draw_txt(Vector2(WIN_X + WIN_W - 196, tb_y + 26), "↻ 刷新", 13, Color("F4F6F8"), HORIZONTAL_ALIGNMENT_CENTER, 84)
 

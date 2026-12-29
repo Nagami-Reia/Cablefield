@@ -292,7 +292,14 @@ func _test_10_macos_desktop_and_3d_devices() -> void:
 
 	mac.sync_telemetry(false, 0.0, 35.0, 50.0, 0.0, 0.0, 15.0, {}, 0.016)
 	_assert_true(not mac.is_powered and not mac.is_safari_front(), "Power blackout switches macOS to low-battery screen")
+	mac.set_multiplayer_info("192.168.1.10:3000", "联机房间 #AB12 · 2 人就绪", true)
+	_assert_true(mac.safari_display_url == "192.168.1.10:3000" and mac.coop_in_room, "MacOSDesktop updates Safari multiplayer URL and co-op badge")
 	mac.free()
+
+	var sp_srv_abs: String = ProjectSettings.globalize_path("res://vendor/stronghold-protocol/server/index.js")
+	var sp_pixi_abs: String = ProjectSettings.globalize_path("res://vendor/stronghold-protocol/public/vendor/pixi.min.js")
+	var sp_ws_abs: String = ProjectSettings.globalize_path("res://vendor/stronghold-protocol/node_modules/ws/package.json")
+	_assert_true(FileAccess.file_exists(sp_srv_abs) and FileAccess.file_exists(sp_pixi_abs) and FileAccess.file_exists(sp_ws_abs), "Integrated Stronghold Protocol v0.4.2 runtime exists under vendor/")
 
 	var c3d := Classroom3D.new()
 	c3d.set_view_mode("desk")

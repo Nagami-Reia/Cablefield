@@ -1,6 +1,7 @@
 .godot/
 BUNDES-v0.6-alpha.1/
 external/
+vendor/stronghold-protocol/.cache/
 *.tmp
 *.log
 preview_captures/

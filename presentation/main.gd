@@ -43,14 +43,33 @@ var macos_desktop: MacOSDesktop = null
 var phone_viewport: SubViewport = null
 var phone_game: PhoneNeonSnake = null
 
-# Real godot_wry WebView2 overlay for unmodified Stronghold-Protocol localhost:3000
+# Real godot_wry WebView2 overlay for integrated Stronghold-Protocol v0.4.2
 var webview: Control = null
 var last_web_rect: Rect2 = Rect2()
 var last_web_visible: bool = false
 var server_check_accum: float = 0.0
 var passive_score_accum: float = 0.0
+var wifi_banner_accum: float = 0.0
 var right_dragging: bool = false
 var server_autostart_attempted: bool = false
+var server_pid_file: String = ""
+var lan_ip: String = "127.0.0.1"
+var active_stronghold_url: String = STRONGHOLD_URL
+
+# Live Stronghold Protocol <-> Cablefield multiplayer telemetry
+var sp_route: String = "title"
+var sp_room_code: String = ""
+var sp_in_match: bool = false
+var sp_round_tag: String = ""
+var sp_players_count: int = 1
+
+# Classroom LAN Co-op Modal (opened via Safari '⇄ 联机' or [M])
+var coop_modal: Control = null
+var coop_modal_open: bool = false
+var lbl_coop_lan_url: Label = null
+var lbl_coop_status: Label = null
+var edit_coop_target: LineEdit = null
+var lbl_coop_feedback: Label = null
 
 # Top Liquid Glass strip refs
 var img_top_teacher: TextureRect = null
@@ -154,7 +173,13 @@ func _build_3d_device_viewports() -> void:
 			else:
 				_set_camera_mode("laptop_focus")
 	)
+	macos_desktop.multiplayer_panel_requested.connect(func():
+		_toggle_coop_modal()
+	)
 	macos_viewport.add_child(macos_desktop)
+	lan_ip = _detect_lan_ip()
+	macos_desktop.set_multiplayer_info("localhost:3000", "内置联机服 · LAN %s:3000" % lan_ip, false)
+	macos_desktop.push_terminal_log("[LAN] Classroom co-op URL: http://%s:3000" % lan_ip)
 	classroom_3d.set_laptop_viewport_tex(macos_viewport.get_texture())
 
 	# 2. iPhone 16 Pro Signal Snake SubViewport (360x740 -> mapped to 3D iPhone inside desk drawer)
@@ -226,7 +251,12 @@ func _inject_stronghold_defaults() -> void:
 			if (!localStorage.getItem('sp.name')) {
 				localStorage.setItem('sp.name', DEF_NAME);
 			}
-			var applyDefaultName = function() {
+			// Mark 0.4.2 changelog as seen so players land straight on the game / multiplayer lobby
+			var SEEN_KEY = 'sp.pref.release-seen.0.4.2';
+			if (!localStorage.getItem(SEEN_KEY)) {
+				localStorage.setItem(SEEN_KEY, '1');
+			}
+			var applyUX = function() {
 				var target = localStorage.getItem('sp.name') || DEF_NAME;
 				var inp = document.querySelector('.title-screen input, input[type="text"]');
 				if (inp && !inp.value) {
@@ -239,18 +269,73 @@ func _inject_stronghold_defaults() -> void:
 					inp.dispatchEvent(new Event('input', { bubbles: true }));
 					inp.dispatchEvent(new Event('change', { bubbles: true }));
 				}
+				// Auto-close the initial release-notes overlay once if it appeared before SEEN_KEY took effect
+				if (!window.__cablefieldClosedNotes) {
+					var dialogs = document.querySelectorAll('[role="dialog"], .modal, .dialog');
+					for (var i = 0; i < dialogs.length; i++) {
+						var txt = dialogs[i].textContent || '';
+						if (txt.indexOf('更新说明') !== -1 || txt.indexOf('Release Notes') !== -1) {
+							var btns = dialogs[i].querySelectorAll('button');
+							for (var j = btns.length - 1; j >= 0; j--) {
+								var bt = (btns[j].textContent || '').trim();
+								if (bt === '关闭' || bt === 'Close') {
+									window.__cablefieldClosedNotes = true;
+									btns[j].click();
+									break;
+								}
+							}
+						}
+					}
+				}
 			};
-			applyDefaultName();
+			applyUX();
 			if (!window.__cablefieldNameTimer) {
 				var tries = 0;
 				window.__cablefieldNameTimer = setInterval(function() {
-					applyDefaultName();
+					applyUX();
 					tries += 1;
-					if (tries >= 16) {
+					if (tries >= 20) {
 						clearInterval(window.__cablefieldNameTimer);
 						window.__cablefieldNameTimer = null;
 					}
 				}, 250);
+			}
+			// Bidirectional telemetry observer: report live route, room code, match & round state to Cablefield
+			if (!window.__cablefieldStateTimer) {
+				window.__cablefieldLastSig = '';
+				window.__cablefieldStateTimer = setInterval(function() {
+					try {
+						var route = 'lobby';
+						if (document.querySelector('.title-screen')) route = 'title';
+						else if (document.querySelector('.game-screen, canvas.field-canvas, .match-hud, .battle-hud')) route = 'game';
+						else if (document.querySelector('.room-screen, .room-code, .room-seats')) route = 'room';
+						var roomCode = '';
+						var qs = new URLSearchParams(location.search || '');
+						if (qs.get('room')) roomCode = qs.get('room').toUpperCase();
+						if (!roomCode) {
+							var rcEl = document.querySelector('.room-code, [data-room-code]');
+							if (rcEl) {
+								var m = (rcEl.textContent || '').match(/[A-Z0-9]{4,8}/);
+								if (m) roomCode = m[0];
+							}
+						}
+						var players = 1;
+						var seats = document.querySelectorAll('.room-seat.is-occupied, .player-row, .seat-card.is-filled');
+						if (seats && seats.length > 0) players = seats.length;
+						var roundTag = '';
+						var bodyTxt = (document.body && document.body.innerText) ? document.body.innerText.slice(0, 600) : '';
+						var rm = bodyTxt.match(/第\\s*(\\d+)\\s*回合|Round\\s*(\\d+)|R(\\d+)\\b/i);
+						if (rm) roundTag = 'R' + (rm[1] || rm[2] || rm[3]);
+						var payload = { route: route, roomCode: roomCode, inMatch: route === 'game', players: players, roundTag: roundTag };
+						var sig = JSON.stringify(payload);
+						if (sig !== window.__cablefieldLastSig) {
+							window.__cablefieldLastSig = sig;
+							if (window.ipc && window.ipc.postMessage) {
+								window.ipc.postMessage('state:' + sig);
+							}
+						}
+					} catch (e2) {}
+				}, 1500);
 			}
 			if (!window.__cablefieldKeyHook) {
 				window.__cablefieldKeyHook = true;
@@ -267,6 +352,9 @@ func _inject_stronghold_defaults() -> void:
 					if (k === 'h' && window.ipc && window.ipc.postMessage) {
 						e.preventDefault();
 						window.ipc.postMessage('boss_key');
+					} else if (k === 'm' && window.ipc && window.ipc.postMessage) {
+						e.preventDefault();
+						window.ipc.postMessage('coop_panel');
 					} else if (k === '1' && window.ipc && window.ipc.postMessage) {
 						window.ipc.postMessage('cam:desk');
 					} else if (k === '2' && window.ipc && window.ipc.postMessage) {
@@ -283,12 +371,20 @@ func _inject_stronghold_defaults() -> void:
 
 
 func _on_webview_ipc_message(msg: String) -> void:
+	if msg.begins_with("state:"):
+		var raw_json: String = msg.trim_prefix("state:")
+		var parsed: Variant = JSON.parse_string(raw_json)
+		if parsed is Dictionary:
+			_handle_stronghold_state_update(parsed as Dictionary)
+		return
 	match msg:
 		"boss_key":
 			if controller.state == RoundController.State.PLAYING:
 				controller.toggle_hide()
 			if webview != null and webview.has_method("focus_parent"):
 				webview.call("focus_parent")
+		"coop_panel":
+			_toggle_coop_modal()
 		"focus_parent":
 			if webview != null and webview.has_method("focus_parent"):
 				webview.call("focus_parent")
@@ -303,21 +399,106 @@ func _on_webview_ipc_message(msg: String) -> void:
 				_set_camera_mode("laptop_focus")
 
 
+func _handle_stronghold_state_update(st: Dictionary) -> void:
+	var prev_route: String = sp_route
+	var prev_round: String = sp_round_tag
+	sp_route = String(st.get("route", "lobby"))
+	sp_room_code = String(st.get("roomCode", ""))
+	sp_in_match = bool(st.get("inMatch", false))
+	sp_round_tag = String(st.get("roundTag", ""))
+	sp_players_count = maxi(1, int(st.get("players", 1)))
+
+	# Reward real Cablefield gameplay progression when entering a match or advancing waves!
+	if controller.state == RoundController.State.PLAYING:
+		var coop_mult: float = 1.5 if (not sp_room_code.is_empty() or sp_players_count > 1) else 1.0
+		if sp_in_match and prev_route != "game":
+			controller.add_minigame_score(int(round(45.0 * coop_mult)), int(round(10.0 * coop_mult)), 14.0 * coop_mult)
+			if macos_desktop != null:
+				macos_desktop.push_terminal_log("[Stronghold] 实战开局 · 联机同步已激活")
+		elif sp_in_match and not sp_round_tag.is_empty() and sp_round_tag != prev_round:
+			controller.add_minigame_score(int(round(35.0 * coop_mult)), int(round(8.0 * coop_mult)), 12.0 * coop_mult)
+			if macos_desktop != null:
+				macos_desktop.push_terminal_log("[Stronghold] 推进至 %s (+¥%d / +%d%% 充能)" % [sp_round_tag, int(round(8.0 * coop_mult)), int(round(12.0 * coop_mult))])
+		elif sp_route == "room" and prev_route != "room":
+			if macos_desktop != null:
+				macos_desktop.push_terminal_log("[Stronghold] 已进入联机房间 %s (%d 人)" % [("#" + sp_room_code) if not sp_room_code.is_empty() else "", sp_players_count])
+
+	_refresh_coop_status_ui()
+
+
+func _refresh_coop_status_ui() -> void:
+	var in_coop: bool = (not sp_room_code.is_empty()) or sp_players_count > 1 or sp_route == "room" or sp_in_match
+	var status_txt: String = "内置联机服 · LAN %s:3000" % lan_ip
+	if sp_in_match:
+		var rtag: String = (" · " + sp_round_tag) if not sp_round_tag.is_empty() else ""
+		var rcode: String = (" #" + sp_room_code) if not sp_room_code.is_empty() else ""
+		status_txt = "实战进行中%s%s (%d人)" % [rcode, rtag, sp_players_count]
+	elif sp_route == "room" or not sp_room_code.is_empty():
+		status_txt = "联机房间 #%s · %d 人就绪" % [sp_room_code if not sp_room_code.is_empty() else "LOCAL", sp_players_count]
+	elif sp_route == "lobby":
+		status_txt = "联机大厅在线 · LAN %s:3000" % lan_ip
+
+	var short_url: String = active_stronghold_url.replace("http://", "").replace("https://", "")
+	if macos_desktop != null:
+		macos_desktop.set_multiplayer_info(short_url, status_txt, in_coop)
+	if lbl_coop_lan_url != null:
+		var share_url: String = "http://%s:3000" % lan_ip
+		if not sp_room_code.is_empty():
+			share_url += "/?room=" + sp_room_code
+		lbl_coop_lan_url.text = share_url
+	if lbl_coop_status != null:
+		lbl_coop_status.text = "当前状态：%s  ·  服务器：%s" % [status_txt, active_stronghold_url]
+
+
+func _detect_lan_ip() -> String:
+	for addr: String in IP.get_local_addresses():
+		if addr.find(":") != -1:
+			continue
+		if addr.begins_with("127.") or addr.begins_with("169.254."):
+			continue
+		if addr.begins_with("192.168.") or addr.begins_with("10.") or addr.begins_with("172."):
+			return addr
+	return "127.0.0.1"
+
+
 func _ensure_stronghold_server_running() -> void:
 	if server_autostart_attempted or _is_port_3000_open():
 		return
 	server_autostart_attempted = true
+	server_pid_file = ProjectSettings.globalize_path("user://stronghold_server.pid")
 	var script_abs: String = ProjectSettings.globalize_path("res://tools/start_stronghold.ps1")
 	if FileAccess.file_exists(script_abs):
-		OS.create_process("powershell.exe", PackedStringArray(["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", script_abs]))
+		OS.create_process(
+			"powershell.exe",
+			PackedStringArray([
+				"-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
+				"-File", script_abs, "-PidFile", server_pid_file, "-BindHost", "0.0.0.0", "-Port", "3000"
+			])
+		)
+
+
+func _exit_tree() -> void:
+	if not server_pid_file.is_empty() and FileAccess.file_exists(server_pid_file):
+		var f := FileAccess.open(server_pid_file, FileAccess.READ)
+		if f != null:
+			var pid_str: String = f.get_as_text().strip_edges()
+			f.close()
+			if pid_str.is_valid_int():
+				var pid: int = int(pid_str)
+				if pid > 0:
+					OS.kill(pid)
+		DirAccess.remove_absolute(server_pid_file)
 
 
 func _process(delta: float) -> void:
 	var dt: float = clampf(delta, 0.001, 0.05)
 	controller.step(dt)
 
+	if coop_modal_open and controller.state != RoundController.State.PLAYING:
+		_toggle_coop_modal(false)
+
 	if classroom_3d != null:
-		classroom_3d.set_look_enabled(controller.state == RoundController.State.PLAYING and capture_dir.is_empty())
+		classroom_3d.set_look_enabled(controller.state == RoundController.State.PLAYING and capture_dir.is_empty() and not coop_modal_open)
 		classroom_3d.sync_from_controller(controller, dt)
 
 	_sync_3d_devices(dt)
@@ -354,12 +535,22 @@ func _sync_3d_devices(dt: float) -> void:
 		if controller.state == RoundController.State.PLAYING and in_drawer:
 			phone_game.step_game(dt)
 
-	# Passive Cablefield score/energy trickle while actively playing Safari (Stronghold-Protocol)
+	# Active Cablefield score/energy trickle while playing Stronghold-Protocol (+50% co-op bonus!)
 	if controller.state == RoundController.State.PLAYING and d.laptop_powered and not d.is_hidden and macos_desktop != null and macos_desktop.is_safari_front():
 		passive_score_accum += dt
 		if passive_score_accum >= 2.0:
 			passive_score_accum = 0.0
-			controller.add_minigame_score(12, 2, 3.5)
+			var mult: float = 1.5 if (sp_in_match or not sp_room_code.is_empty() or sp_players_count > 1) else 1.0
+			controller.add_minigame_score(int(round(12.0 * mult)), int(round(2.0 * mult)), 3.5 * mult)
+
+		# Sync classroom Wi-Fi congestion spike into Safari as a sleek non-intrusive status chip
+		wifi_banner_accum += dt
+		if wifi_banner_accum >= 1.2 and webview != null and last_web_visible and webview.has_method("eval"):
+			wifi_banner_accum = 0.0
+			var show_lag: String = "true" if w.ping_ms >= 210.0 else "false"
+			var lag_ms: int = int(round(w.ping_ms))
+			var banner_js := "(function(){try{var id='__cf_wifi_chip';var el=document.getElementById(id);if(!%s){if(el)el.style.display='none';return;}if(!el){el=document.createElement('div');el.id=id;el.style.cssText='position:fixed;top:10px;right:12px;z-index:99999;padding:5px 11px;border-radius:999px;background:rgba(12,15,20,0.88);border:1px solid rgba(255,180,30,0.65);color:#FFB41E;font:600 12px/1.2 system-ui,sans-serif;pointer-events:none;backdrop-filter:blur(8px);';document.body.appendChild(el);}el.textContent='教室 Wi-Fi 波动 %dms · 按 [3] 稳频';el.style.display='block';}catch(e){}})();" % [show_lag, lag_ms]
+			webview.call("eval", banner_js)
 
 	server_check_accum += dt
 	if server_check_accum >= 3.0:
@@ -386,6 +577,7 @@ func _sync_webview_projection() -> void:
 		return
 	var should_show: bool = (
 		controller.state == RoundController.State.PLAYING
+		and not coop_modal_open
 		and not controller.device_sim.is_hidden
 		and controller.device_sim.laptop_powered
 		and macos_desktop.is_safari_front()
@@ -496,6 +688,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_start_campaign()
 		return
 
+	if coop_modal_open:
+		if ke.keycode == KEY_ESCAPE:
+			_toggle_coop_modal(false)
+			get_viewport().set_input_as_handled()
+		return
+
 	# Arrow keys control Signal Snake inside the 3D drawer iPhone
 	if classroom_3d != null and classroom_3d.view_mode == "drawer" and phone_game != null:
 		if phone_game.handle_key_input(ke):
@@ -513,8 +711,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_2:
 			_set_camera_mode("drawer")
 		KEY_ESCAPE:
-			if webview != null and webview.has_method("focus_parent"):
+			if coop_modal_open:
+				_toggle_coop_modal(false)
+			elif webview != null and webview.has_method("focus_parent"):
 				webview.call("focus_parent")
+		KEY_M:
+			_toggle_coop_modal()
 		KEY_Q:
 			if classroom_3d != null:
 				classroom_3d.reset_look()
@@ -571,6 +773,7 @@ func _build_ui() -> void:
 	_build_title_modal(ui_root)
 	_build_shop_modal(ui_root)
 	_build_result_modal(ui_root)
+	_build_coop_modal(ui_root)
 
 
 func _build_top_strip(parent: Control) -> void:
@@ -1130,6 +1333,170 @@ func _build_result_modal(parent: Control) -> void:
 	btn_result_primary.add_theme_stylebox_override("normal", HudTheme.make_button_style(HudTheme.C_SLATE, HudTheme.C_SLATE_EDGE, 10, 1))
 	btn_result_primary.pressed.connect(_on_result_primary_pressed)
 	btns.add_child(btn_result_primary)
+
+
+func _build_coop_modal(parent: Control) -> void:
+	coop_modal = Control.new()
+	coop_modal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	coop_modal.visible = false
+	parent.add_child(coop_modal)
+
+	var dim := ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.02, 0.03, 0.045, 0.56)
+	coop_modal.add_child(dim)
+
+	var glass := HudTheme.make_glass_panel(Vector2(280, 165), Vector2(720, 440), 22.0, 7.0, Color(0.047, 0.059, 0.078, 0.84), 0.010)
+	coop_modal.add_child(glass)
+
+	var vb := VBoxContainer.new()
+	vb.position = Vector2(316, 192)
+	vb.size = Vector2(648, 386)
+	vb.add_theme_constant_override("separation", 14)
+	coop_modal.add_child(vb)
+
+	var hdr := HBoxContainer.new()
+	var title := Label.new()
+	title.text = "教室联机中心  ·  卫戍协议：盟约 v0.4.2"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", 20)
+	title.add_theme_color_override("font_color", HudTheme.C_WHITE)
+	hdr.add_child(title)
+
+	var btn_close := Button.new()
+	btn_close.text = "返回电脑  [Esc]"
+	btn_close.custom_minimum_size = Vector2(124, 32)
+	btn_close.add_theme_stylebox_override("normal", HudTheme.make_button_style(Color(0.08, 0.10, 0.13), HudTheme.C_TILE_EDGE, 8, 1))
+	btn_close.pressed.connect(func(): _toggle_coop_modal(false))
+	hdr.add_child(btn_close)
+	vb.add_child(hdr)
+
+	lbl_coop_status = _make_mono_label("当前状态：内置联机服就绪", 12, HudTheme.C_CAL_GREEN)
+	vb.add_child(lbl_coop_status)
+
+	var div1 := ColorRect.new()
+	div1.custom_minimum_size = Vector2(0, 1)
+	div1.color = HudTheme.C_HAIRLINE
+	vb.add_child(div1)
+
+	# Section 1: Host in your classroom seat (LAN invite link)
+	var host_lbl := Label.new()
+	host_lbl.text = "1. 邀请同教室 / 同局域网队友加入你的战局（支持 1–4 人联机协作）"
+	host_lbl.add_theme_font_size_override("font_size", 13)
+	host_lbl.add_theme_color_override("font_color", HudTheme.C_GRAY)
+	vb.add_child(host_lbl)
+
+	var host_row := HBoxContainer.new()
+	host_row.add_theme_constant_override("separation", 10)
+	var url_box := PanelContainer.new()
+	url_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	url_box.add_theme_stylebox_override("panel", HudTheme.make_panel_style(Color("050608"), HudTheme.C_HAIRLINE, 8, 1))
+	lbl_coop_lan_url = _make_mono_label("http://%s:3000" % lan_ip, 14, HudTheme.C_WHITE)
+	lbl_coop_lan_url.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	url_box.add_child(lbl_coop_lan_url)
+	host_row.add_child(url_box)
+
+	var btn_copy := Button.new()
+	btn_copy.text = "复制联机链接"
+	btn_copy.custom_minimum_size = Vector2(138, 38)
+	btn_copy.add_theme_stylebox_override("normal", HudTheme.make_button_style(HudTheme.C_SLATE, HudTheme.C_SLATE_EDGE, 8, 1))
+	btn_copy.pressed.connect(func():
+		var link: String = lbl_coop_lan_url.text
+		DisplayServer.clipboard_set(link)
+		if lbl_coop_feedback != null:
+			lbl_coop_feedback.text = "已复制联机地址到剪贴板：%s（队友浏览器或 Cablefield 内直连即可）" % link
+			lbl_coop_feedback.add_theme_color_override("font_color", HudTheme.C_CAL_GREEN)
+	)
+	host_row.add_child(btn_copy)
+	vb.add_child(host_row)
+
+	var div2 := ColorRect.new()
+	div2.custom_minimum_size = Vector2(0, 1)
+	div2.color = HudTheme.C_HAIRLINE
+	vb.add_child(div2)
+
+	# Section 2: Join friend's server or room code directly inside the MacBook
+	var join_lbl := Label.new()
+	join_lbl.text = "2. 直连队友电脑或远程房间（可填 192.168.x.x:3000、完整网址，或本机 4 位房间号）"
+	join_lbl.add_theme_font_size_override("font_size", 13)
+	join_lbl.add_theme_color_override("font_color", HudTheme.C_GRAY)
+	vb.add_child(join_lbl)
+
+	var join_row := HBoxContainer.new()
+	join_row.add_theme_constant_override("separation", 10)
+	edit_coop_target = LineEdit.new()
+	edit_coop_target.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	edit_coop_target.custom_minimum_size = Vector2(0, 38)
+	edit_coop_target.placeholder_text = "例如: 192.168.1.25:3000  或  ABCD"
+	edit_coop_target.add_theme_font_size_override("font_size", 14)
+	edit_coop_target.text_submitted.connect(func(txt: String): _connect_coop_target(txt))
+	join_row.add_child(edit_coop_target)
+
+	var btn_join := Button.new()
+	btn_join.text = "立即连接"
+	btn_join.custom_minimum_size = Vector2(116, 38)
+	btn_join.add_theme_stylebox_override("normal", HudTheme.make_button_style(HudTheme.C_SLATE, HudTheme.C_SLATE_EDGE, 8, 1))
+	btn_join.pressed.connect(func(): _connect_coop_target(edit_coop_target.text))
+	join_row.add_child(btn_join)
+
+	var btn_local := Button.new()
+	btn_local.text = "切回本机服"
+	btn_local.custom_minimum_size = Vector2(112, 38)
+	btn_local.add_theme_stylebox_override("normal", HudTheme.make_button_style(Color(0.08, 0.10, 0.13), HudTheme.C_TILE_EDGE, 8, 1))
+	btn_local.pressed.connect(func(): _connect_coop_target(STRONGHOLD_URL))
+	join_row.add_child(btn_local)
+	vb.add_child(join_row)
+
+	lbl_coop_feedback = Label.new()
+	lbl_coop_feedback.text = "提示：联机对战期间按 [H] 切高数课件时，WebSocket 联机会在后台保持不断线；联机协作享 +50% 过载充能。"
+	lbl_coop_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_coop_feedback.add_theme_font_size_override("font_size", 12)
+	lbl_coop_feedback.add_theme_color_override("font_color", HudTheme.C_DIM)
+	vb.add_child(lbl_coop_feedback)
+
+
+func _toggle_coop_modal(force_state: Variant = null) -> void:
+	if controller.state != RoundController.State.PLAYING:
+		return
+	if force_state is bool:
+		coop_modal_open = bool(force_state)
+	else:
+		coop_modal_open = not coop_modal_open
+	if coop_modal != null:
+		coop_modal.visible = coop_modal_open
+	if coop_modal_open:
+		_refresh_coop_status_ui()
+		if webview != null and webview.has_method("focus_parent"):
+			webview.call("focus_parent")
+		if edit_coop_target != null:
+			edit_coop_target.grab_focus()
+	_sync_webview_projection()
+
+
+func _connect_coop_target(raw_input: String) -> void:
+	var s: String = raw_input.strip_edges()
+	if s.is_empty():
+		return
+	var target_url: String = s
+	if not (s.begins_with("http://") or s.begins_with("https://")):
+		if s.find(".") == -1 and s.find(":") == -1 and s.length() <= 10:
+			# Treated as a room code on the local integrated server
+			target_url = STRONGHOLD_URL + "/?room=" + s.to_upper()
+		else:
+			target_url = "http://" + s
+	active_stronghold_url = target_url
+	if webview != null:
+		if webview.has_method("load_url"):
+			webview.call("load_url", target_url)
+		else:
+			webview.set("url", target_url)
+	if macos_desktop != null:
+		macos_desktop.push_terminal_log("[LAN] Connected Safari -> " + target_url)
+	if lbl_coop_feedback != null:
+		lbl_coop_feedback.text = "正在连接：%s" % target_url
+		lbl_coop_feedback.add_theme_color_override("font_color", HudTheme.C_CAL_GREEN)
+	_refresh_coop_status_ui()
+	_toggle_coop_modal(false)
 
 
 func _on_start_campaign() -> void:
