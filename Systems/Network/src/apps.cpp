@@ -243,6 +243,7 @@ struct Apps::State {
     f->threshold = f->limit;
     f->window =
         std::min(double(f->limit), tcp.at("initial_window").get<double>());
+    f->deadline=n.now+app.at("timeout_us").get<T>();
     n.after(app.at("timeout_us"), [this, f] { finish(f, false); });
     auto send_request = [this, f, size = app.at("upload").get<int>(),
                          proto =
@@ -367,4 +368,5 @@ J Apps::report() const {
           {"mappings", mappings},
           {"subnet", s.cfg.at("ipv4")}};
 }
+
 

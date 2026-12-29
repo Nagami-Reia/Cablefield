@@ -26,6 +26,7 @@ struct Net {
   ~Net();
   size_t pending() const;
   void clientTask(int client, Fn fn);
+  void roam(int client,int ap);
   void cancelClient(int client);
 private:
   std::map<int,T> generation;
@@ -44,4 +45,5 @@ public:
   J report() const;
   void trace(std::ostream *out);
 };
+
 
