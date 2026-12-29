@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "event_id",
+    "at_us",
+    "sequence",
+    "type",
+    "entity_id",
+    "cause_id",
+    "payload",
+    "schema_version"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "at_us": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "entity_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cause_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "payload": {
+      "type": "object"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  }
+}

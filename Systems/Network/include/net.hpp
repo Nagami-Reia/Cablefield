@@ -24,6 +24,17 @@ struct Net {
   std::unique_ptr<Impl> p;
   Net(J config, unsigned seed);
   ~Net();
+  size_t pending() const;
+  void clientTask(int client, Fn fn);
+  void roam(int client, int ap);
+  void cancelClient(int client);
+
+private:
+  std::map<int, T> generation;
+  int activeClient = -1;
+  Fn guarded(Fn fn);
+
+public:
   void after(T delay, Fn f);
   void run(T until);
   void log(std::string type, int src, int dst, T packet, std::string mutation,

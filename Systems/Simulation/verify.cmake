@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.20)
+if(NOT DEFINED OUT)
+  set(OUT "${CMAKE_CURRENT_LIST_DIR}/../../../cf-sim-build")
+endif()
+execute_process(COMMAND "${CMAKE_COMMAND}" -S "${CMAKE_CURRENT_LIST_DIR}" -B "${OUT}" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON COMMAND_ERROR_IS_FATAL ANY)
+execute_process(COMMAND "${CMAKE_COMMAND}" --build "${OUT}" --config Release --parallel 5 COMMAND_ERROR_IS_FATAL ANY)
+execute_process(COMMAND "${CMAKE_CTEST_COMMAND}" --test-dir "${OUT}" -C Release -V COMMAND_ERROR_IS_FATAL ANY)

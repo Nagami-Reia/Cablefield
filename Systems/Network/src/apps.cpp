@@ -202,20 +202,22 @@ struct Apps::State {
               f->priority, 64, f->id, seq);
         },
         f->priority, 64, f->id, seq);
-    n.after(tcp.at("rto_us"), [=, this] {
-      if (f->finished || !f->outstanding.contains(seq) ||
-          f->outstanding.at(seq) != attempt)
-        return;
-      counts["tcp_timeout"]++;
-      if (attempt > tcp.at("max_retries").get<int>()) {
-        finish(f, false);
-        return;
-      }
-      f->threshold = std::max(2., f->window / 2);
-      f->window = 1;
-      counts["tcp_retransmit"]++;
-      transmit(f, seq);
-    });
+    T backoff = T(1) << std::min(attempt - 1, 6);
+    n.after(std::min(f->deadline - n.now, tcp.at("rto_us").get<T>() * backoff),
+            [=, this] {
+              if (f->finished || !f->outstanding.contains(seq) ||
+                  f->outstanding.at(seq) != attempt)
+                return;
+              counts["tcp_timeout"]++;
+              if (attempt > tcp.at("max_retries").get<int>()) {
+                finish(f, false);
+                return;
+              }
+              f->threshold = std::max(2., f->window / 2);
+              f->window = 1;
+              counts["tcp_retransmit"]++;
+              transmit(f, seq);
+            });
   }
   void pump(F f) {
     while (!f->finished && f->next < f->total &&
@@ -242,6 +244,7 @@ struct Apps::State {
     f->threshold = f->limit;
     f->window =
         std::min(double(f->limit), tcp.at("initial_window").get<double>());
+    f->deadline = n.now + app.at("timeout_us").get<T>();
     n.after(app.at("timeout_us"), [this, f] { finish(f, false); });
     auto send_request = [this, f, size = app.at("upload").get<int>(),
                          proto =
