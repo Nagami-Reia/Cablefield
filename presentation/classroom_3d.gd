@@ -19,9 +19,10 @@ var fp_pos: Vector3 = Vector3(0.0, 1.15, 3.46)
 var fp_target: Vector3 = Vector3(0.0, 0.90, 2.50)
 var fp_fov: float = 52.0
 
-var focus_pos: Vector3 = Vector3(0.038, 0.938, 3.28)
-var focus_target: Vector3 = Vector3(0.038, 0.870, 2.86)
-var focus_fov: float = 41.5
+# Focus camera aligned 0.0° perpendicular to the MacBook Pro screen normal (zero trapezoid skew!)
+var focus_pos: Vector3 = Vector3(0.036, 0.962, 3.278)
+var focus_target: Vector3 = Vector3(0.036, 0.879, 2.851)
+var focus_fov: float = 40.5
 
 var drawer_pos: Vector3 = Vector3(0.0, 0.72, 3.54)
 var drawer_target: Vector3 = Vector3(0.02, 0.54, 3.04)
@@ -57,6 +58,23 @@ var teacher_left_leg: Node3D = null
 var teacher_right_leg: Node3D = null
 var teacher_head_pivot: Node3D = null
 var teacher_stun_ring: MeshInstance3D = null
+var teacher_stun_ring_2: MeshInstance3D = null
+var teacher_blazer_mat: StandardMaterial3D = null
+var last_seen_attack_seq: int = 0
+
+# 3D Overclock EMP Shockwave VFX
+var emp_vfx_timer: float = 0.0
+var emp_arc_mesh: MeshInstance3D = null
+var emp_arc_mat: StandardMaterial3D = null
+var emp_ring_mesh: MeshInstance3D = null
+var emp_ring_mat: StandardMaterial3D = null
+var emp_flash_light: OmniLight3D = null
+var emp_dmg_label: Label3D = null
+var emp_sparks: Array[MeshInstance3D] = []
+var emp_spark_vels: Array[Vector3] = []
+var emp_impact_pos: Vector3 = Vector3.ZERO
+var camera_shake_timer: float = 0.0
+var camera_settled: bool = true
 
 var vision_cone_mesh: MeshInstance3D = null
 var vision_cone_mat: StandardMaterial3D = null
@@ -83,6 +101,7 @@ func _ready() -> void:
 	_build_hero_macbook_3d()
 	_build_drawer_phone_3d()
 	_build_animated_teacher_boss()
+	_build_overclock_emp_vfx()
 	_build_dynamic_vision_cone()
 	_build_dynamic_cable_strip()
 	_apply_mode_visibility()
@@ -683,7 +702,9 @@ func set_phone_viewport_tex(tex: Texture2D) -> void:
 func is_laptop_facing_camera() -> bool:
 	if view_mode != "desk" and view_mode != "laptop_focus":
 		return false
-	return absf(look_yaw_deg) < 22.0 and absf(look_pitch_deg) < 18.0
+	# Only show flat 2D WebView2 when looking squarely straight-on & camera is settled;
+	# the instant you rotate head (>1.2 deg), 3D MacBook screen renders live texture in true 3D perspective!
+	return absf(look_yaw_deg) < 1.2 and absf(look_pitch_deg) < 1.2 and camera_settled
 
 
 func project_laptop_subrect(norm_rect: Rect2) -> Rect2:
@@ -764,6 +785,7 @@ func _build_animated_teacher_boss() -> void:
 	var blazer_mat := StandardMaterial3D.new()
 	blazer_mat.albedo_color = Color("24344D")
 	blazer_mat.roughness = 0.82
+	teacher_blazer_mat = blazer_mat
 	var lapel_mat := StandardMaterial3D.new()
 	lapel_mat.albedo_color = Color("1B283C")
 	lapel_mat.roughness = 0.76
@@ -891,7 +913,7 @@ func _build_animated_teacher_boss() -> void:
 	var sheet := _add_box_child(teacher_right_arm, "ClipSheet", Vector3(-0.02, -0.435, 0.180), Vector3(0.18, 0.24, 0.006), paper_mat)
 	sheet.rotation_degrees = Vector3(-28.0, -14.0, 0.0)
 
-	# Stun halo ring (only visible when hit by Overclock Attack)
+	# Double counter-rotating electric stun rings (visible when hit by Overclock Attack)
 	teacher_stun_ring = MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.22
@@ -902,10 +924,156 @@ func _build_animated_teacher_boss() -> void:
 	smat.albedo_color = Color("FFB41E")
 	smat.emission_enabled = true
 	smat.emission = Color("FFB41E")
-	smat.emission_energy_multiplier = 2.0
+	smat.emission_energy_multiplier = 2.6
 	teacher_stun_ring.material_override = smat
 	teacher_stun_ring.visible = false
 	teacher_rig.add_child(teacher_stun_ring)
+
+	teacher_stun_ring_2 = MeshInstance3D.new()
+	var torus2 := TorusMesh.new()
+	torus2.inner_radius = 0.30
+	torus2.outer_radius = 0.335
+	teacher_stun_ring_2.mesh = torus2
+	teacher_stun_ring_2.position = Vector3(0.0, 1.92, 0.0)
+	teacher_stun_ring_2.rotation_degrees = Vector3(24.0, 0.0, 18.0)
+	var smat2 := StandardMaterial3D.new()
+	smat2.albedo_color = Color("5CE1FF")
+	smat2.emission_enabled = true
+	smat2.emission = Color("5CE1FF")
+	smat2.emission_energy_multiplier = 2.8
+	teacher_stun_ring_2.material_override = smat2
+	teacher_stun_ring_2.visible = false
+	teacher_rig.add_child(teacher_stun_ring_2)
+
+
+func _build_overclock_emp_vfx() -> void:
+	# 1. Jagged 3D EMP discharge arc from desk/strip to teacher
+	emp_arc_mesh = MeshInstance3D.new()
+	emp_arc_mesh.name = "OverclockEMPArc"
+	emp_arc_mat = StandardMaterial3D.new()
+	emp_arc_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	emp_arc_mat.albedo_color = Color("7CF6FF")
+	emp_arc_mat.emission_enabled = true
+	emp_arc_mat.emission = Color("5CE1FF")
+	emp_arc_mat.emission_energy_multiplier = 4.5
+	emp_arc_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	emp_arc_mesh.material_override = emp_arc_mat
+	emp_arc_mesh.visible = false
+	add_child(emp_arc_mesh)
+
+	# 2. Expanding floor EMP shockwave torus ring
+	emp_ring_mesh = MeshInstance3D.new()
+	emp_ring_mesh.name = "OverclockEMPRing"
+	var rt := TorusMesh.new()
+	rt.inner_radius = 0.88
+	rt.outer_radius = 1.0
+	emp_ring_mesh.mesh = rt
+	emp_ring_mat = StandardMaterial3D.new()
+	emp_ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	emp_ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	emp_ring_mat.albedo_color = Color(0.38, 0.90, 1.0, 0.92)
+	emp_ring_mat.emission_enabled = true
+	emp_ring_mat.emission = Color("FFB41E")
+	emp_ring_mat.emission_energy_multiplier = 3.2
+	emp_ring_mesh.material_override = emp_ring_mat
+	emp_ring_mesh.visible = false
+	add_child(emp_ring_mesh)
+
+	# 3. Impact flash light illuminating the aisle
+	emp_flash_light = OmniLight3D.new()
+	emp_flash_light.name = "OverclockFlashLight"
+	emp_flash_light.light_color = Color("7CF6FF")
+	emp_flash_light.light_energy = 0.0
+	emp_flash_light.omni_range = 6.5
+	emp_flash_light.visible = false
+	add_child(emp_flash_light)
+
+	# 4. 16 exploding glowing 3D electric sparks
+	var spark_mat := StandardMaterial3D.new()
+	spark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	spark_mat.albedo_color = Color("FFE066")
+	spark_mat.emission_enabled = true
+	spark_mat.emission = Color("FFB41E")
+	spark_mat.emission_energy_multiplier = 4.0
+	var sbox := BoxMesh.new()
+	sbox.size = Vector3(0.055, 0.055, 0.14)
+	emp_sparks.clear()
+	emp_spark_vels.clear()
+	for i in range(16):
+		var sp := MeshInstance3D.new()
+		sp.mesh = sbox
+		sp.material_override = spark_mat
+		sp.visible = false
+		add_child(sp)
+		emp_sparks.append(sp)
+		emp_spark_vels.append(Vector3.ZERO)
+
+	# 5. Crisp 3D floating damage + stun popup right above teacher's head
+	emp_dmg_label = Label3D.new()
+	emp_dmg_label.name = "OverclockDamagePopup3D"
+	emp_dmg_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	emp_dmg_label.no_depth_test = true
+	emp_dmg_label.font_size = 56
+	emp_dmg_label.pixel_size = 0.0042
+	emp_dmg_label.modulate = Color("FFB41E")
+	emp_dmg_label.outline_modulate = Color("050608")
+	emp_dmg_label.outline_size = 10
+	emp_dmg_label.visible = false
+	add_child(emp_dmg_label)
+
+
+func trigger_overclock_vfx(teacher_pos_xz: Vector2, dmg: float) -> void:
+	emp_vfx_timer = 1.25
+	camera_shake_timer = 0.30
+	emp_impact_pos = Vector3(teacher_pos_xz.x, 1.18, teacher_pos_xz.y)
+	if emp_ring_mesh != null:
+		emp_ring_mesh.position = Vector3(teacher_pos_xz.x, 0.08, teacher_pos_xz.y)
+		emp_ring_mesh.scale = Vector3(0.25, 1.0, 0.25)
+		emp_ring_mesh.visible = true
+	if emp_flash_light != null:
+		emp_flash_light.position = emp_impact_pos + Vector3(0.0, 0.3, 0.0)
+		emp_flash_light.light_energy = 5.5
+		emp_flash_light.visible = true
+	if emp_dmg_label != null:
+		emp_dmg_label.text = "⚡ -%d HP · 过载眩晕!" % int(round(dmg))
+		emp_dmg_label.position = Vector3(teacher_pos_xz.x, 2.20, teacher_pos_xz.y)
+		emp_dmg_label.visible = true
+	for i in range(emp_sparks.size()):
+		var a: float = (TAU * float(i)) / float(emp_sparks.size()) + 0.17 * float(i % 3)
+		var spd: float = 2.6 + float(i % 4) * 0.85
+		emp_sparks[i].position = emp_impact_pos
+		emp_sparks[i].visible = true
+		emp_spark_vels[i] = Vector3(cos(a) * spd, 1.8 + float(i % 3) * 0.9, sin(a) * spd)
+	_rebuild_emp_arc_mesh(Vector3(0.0, 0.88, 2.86), emp_impact_pos)
+
+
+func _rebuild_emp_arc_mesh(start_p: Vector3, end_p: Vector3) -> void:
+	if emp_arc_mesh == null:
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segs: int = 12
+	var pts: Array[Vector3] = []
+	for i in range(segs + 1):
+		var u: float = float(i) / float(segs)
+		var base_p: Vector3 = start_p.lerp(end_p, u)
+		if i > 0 and i < segs:
+			var jitter: float = 0.14 * sin(u * PI)
+			base_p.x += sin(room_pulse_time * 47.0 + float(i) * 2.3) * jitter
+			base_p.y += cos(room_pulse_time * 53.0 + float(i) * 1.9) * jitter
+		pts.append(base_p)
+	var half_w: float = 0.028
+	for i in range(segs):
+		var p0: Vector3 = pts[i]
+		var p1: Vector3 = pts[i + 1]
+		var up_v := Vector3(0.0, half_w, 0.0)
+		var side_v := Vector3(half_w, 0.0, 0.0)
+		st.add_vertex(p0 - up_v); st.add_vertex(p0 + up_v); st.add_vertex(p1 + up_v)
+		st.add_vertex(p0 - up_v); st.add_vertex(p1 + up_v); st.add_vertex(p1 - up_v)
+		st.add_vertex(p0 - side_v); st.add_vertex(p0 + side_v); st.add_vertex(p1 + side_v)
+		st.add_vertex(p0 - side_v); st.add_vertex(p1 + side_v); st.add_vertex(p1 - side_v)
+	emp_arc_mesh.mesh = st.commit()
+	emp_arc_mesh.visible = true
 
 
 func _build_dynamic_vision_cone() -> void:
@@ -983,31 +1151,136 @@ func sync_from_controller(ctrl: RoundController, dt: float) -> void:
 		var target_pos: Vector3 = Vector3(pose["pos"])
 		var target_look: Vector3 = Vector3(pose["target"])
 		var target_fov: float = float(pose["fov"])
-		var lerp_t: float = clampf(dt * 9.0, 0.0, 1.0)
+		var lerp_t: float = clampf(dt * 11.0, 0.0, 1.0)
 		camera.position = camera.position.lerp(target_pos, lerp_t)
 		camera.fov = lerpf(camera.fov, target_fov, lerp_t)
 		var desired_xform: Transform3D = camera.global_transform.looking_at(target_look, Vector3.UP)
 		camera.global_transform = camera.global_transform.interpolate_with(desired_xform, lerp_t)
 
+		var pos_err: float = camera.position.distance_to(target_pos)
+		var dir_dot: float = (-camera.global_transform.basis.z).dot((-desired_xform.basis.z))
+		camera_settled = (pos_err < 0.015 and dir_dot > 0.9994 and camera_shake_timer <= 0.0)
+
+		if camera_shake_timer > 0.0:
+			camera_shake_timer = maxf(0.0, camera_shake_timer - dt)
+			var amp: float = 0.022 * (camera_shake_timer / 0.30)
+			camera.position += Vector3(
+				sin(room_pulse_time * 68.0) * amp,
+				cos(room_pulse_time * 82.0) * amp * 0.7,
+				0.0
+			)
+
 	var t: TeacherAISim = ctrl.teacher_sim
+	if t.attack_event_seq != last_seen_attack_seq:
+		last_seen_attack_seq = t.attack_event_seq
+		trigger_overclock_vfx(t.pos_xz, t.last_damage_taken)
+
+	# Step 3D EMP shockwave arc, ring, sparks, flash light & floating damage popup
+	if emp_vfx_timer > 0.0:
+		emp_vfx_timer = maxf(0.0, emp_vfx_timer - dt)
+		var u: float = 1.0 - (emp_vfx_timer / 1.25)
+		if emp_arc_mesh != null:
+			if u < 0.42:
+				_rebuild_emp_arc_mesh(Vector3(0.0, 0.88, 2.86), Vector3(t.pos_xz.x, 1.18, t.pos_xz.y))
+			else:
+				emp_arc_mesh.visible = false
+		if emp_ring_mesh != null and emp_ring_mat != null:
+			var ring_u: float = clampf(u * 1.8, 0.0, 1.0)
+			var rad: float = lerpf(0.28, 2.35, ring_u)
+			emp_ring_mesh.scale = Vector3(rad, 1.0, rad)
+			emp_ring_mat.albedo_color = Color(0.38, 0.90, 1.0, maxf(0.0, 0.92 * (1.0 - ring_u)))
+			emp_ring_mesh.visible = ring_u < 0.98
+		if emp_flash_light != null:
+			emp_flash_light.light_energy = maxf(0.0, 5.5 * (1.0 - u * 2.4))
+			emp_flash_light.visible = emp_flash_light.light_energy > 0.05
+		if emp_dmg_label != null:
+			emp_dmg_label.position = Vector3(t.pos_xz.x, 2.15 + u * 0.65, t.pos_xz.y)
+			emp_dmg_label.modulate = Color(1.0, 0.72, 0.14, clampf(1.3 - u, 0.0, 1.0))
+			emp_dmg_label.visible = emp_vfx_timer > 0.05
+		for i in range(emp_sparks.size()):
+			emp_spark_vels[i].y -= 7.8 * dt
+			emp_sparks[i].position += emp_spark_vels[i] * dt
+			emp_sparks[i].rotation += Vector3(7.0, 9.0, 5.0) * dt
+			emp_sparks[i].visible = emp_vfx_timer > 0.35 and emp_sparks[i].position.y > 0.02
+	else:
+		if emp_arc_mesh != null:
+			emp_arc_mesh.visible = false
+		if emp_ring_mesh != null:
+			emp_ring_mesh.visible = false
+		if emp_flash_light != null:
+			emp_flash_light.visible = false
+		if emp_dmg_label != null:
+			emp_dmg_label.visible = false
+		for sp: MeshInstance3D in emp_sparks:
+			sp.visible = false
+
 	if teacher_rig != null:
-		teacher_rig.position = Vector3(t.pos_xz.x, 0.0, t.pos_xz.y)
 		teacher_rig.rotation.y = t.yaw
-		var stride: float = sin(room_pulse_time * 5.8) * 0.42 if (ctrl.state == RoundController.State.PLAYING and t.stun_timer <= 0.0) else 0.0
-		if teacher_left_leg != null:
-			teacher_left_leg.rotation.x = stride
-		if teacher_right_leg != null:
-			teacher_right_leg.rotation.x = -stride
-		if teacher_left_arm != null:
-			teacher_left_arm.rotation.x = -stride * 0.45
-		if teacher_right_arm != null:
-			teacher_right_arm.rotation.x = stride * 0.25 - 0.12
-		if teacher_head_pivot != null:
-			teacher_head_pivot.rotation.y = sin(room_pulse_time * 1.4) * 0.14
+		if teacher_blazer_mat != null:
+			if t.hit_flash_timer > 0.0:
+				var f_pulse: float = 0.5 + 0.5 * sin(room_pulse_time * 42.0)
+				teacher_blazer_mat.emission_enabled = true
+				teacher_blazer_mat.emission = Color("7CF6FF") if f_pulse > 0.5 else Color("FFB41E")
+				teacher_blazer_mat.emission_energy_multiplier = 2.8 * (t.hit_flash_timer / 0.60)
+			else:
+				teacher_blazer_mat.emission_enabled = false
+
+		if t.stun_timer > 0.0:
+			# Dramatic hit-recoil & dizzy stagger pose: leans back, knees buckle, BOTH arms throw up to clutch head!
+			var sway: float = sin(room_pulse_time * 13.0)
+			teacher_rig.position = Vector3(t.pos_xz.x, -0.10 + absf(sway) * 0.03, t.pos_xz.y)
+			teacher_rig.rotation.x = -0.22 + sway * 0.09
+			teacher_rig.rotation.z = sway * 0.14
+			if teacher_left_leg != null:
+				teacher_left_leg.rotation.x = -0.25
+			if teacher_right_leg != null:
+				teacher_right_leg.rotation.x = 0.25
+			if teacher_left_arm != null:
+				teacher_left_arm.rotation.x = -2.15 + sway * 0.25
+			if teacher_right_arm != null:
+				teacher_right_arm.rotation.x = -2.05 - sway * 0.25
+			if teacher_head_pivot != null:
+				teacher_head_pivot.rotation.y = sin(room_pulse_time * 22.0) * 0.52
+		elif t.is_crouching:
+			# Bending down to yank the energized floor power strip!
+			teacher_rig.position = Vector3(t.pos_xz.x, -0.26, t.pos_xz.y)
+			teacher_rig.rotation.x = 0.34
+			teacher_rig.rotation.z = 0.0
+			if teacher_left_leg != null:
+				teacher_left_leg.rotation.x = -0.35
+			if teacher_right_leg != null:
+				teacher_right_leg.rotation.x = 0.35
+			if teacher_left_arm != null:
+				teacher_left_arm.rotation.x = -0.65
+			if teacher_right_arm != null:
+				teacher_right_arm.rotation.x = -1.15 + sin(room_pulse_time * 12.0) * 0.18
+			if teacher_head_pivot != null:
+				teacher_head_pivot.rotation.y = 0.0
+		else:
+			teacher_rig.position = Vector3(t.pos_xz.x, 0.0, t.pos_xz.y)
+			teacher_rig.rotation.x = 0.0
+			teacher_rig.rotation.z = 0.0
+			var stride: float = sin(t.walk_phase) * 0.44 if (ctrl.state == RoundController.State.PLAYING and t.is_moving) else 0.0
+			if teacher_left_leg != null:
+				teacher_left_leg.rotation.x = stride
+			if teacher_right_leg != null:
+				teacher_right_leg.rotation.x = -stride
+			if teacher_left_arm != null:
+				# Gesture with pointer while lecturing!
+				teacher_left_arm.rotation.x = (-0.55 + sin(room_pulse_time * 3.2) * 0.22) if (t.behavior_state == "LECTURE" and not t.is_moving) else (-stride * 0.45)
+			if teacher_right_arm != null:
+				teacher_right_arm.rotation.x = stride * 0.25 - 0.14
+			if teacher_head_pivot != null:
+				teacher_head_pivot.rotation.y = sin(room_pulse_time * 1.4) * (0.28 if t.behavior_state == "LECTURE" else 0.12)
+
 		if teacher_stun_ring != null:
 			teacher_stun_ring.visible = t.stun_timer > 0.0
 			if t.stun_timer > 0.0:
-				teacher_stun_ring.rotation.y += dt * 4.5
+				teacher_stun_ring.rotation.y += dt * 5.8
+		if teacher_stun_ring_2 != null:
+			teacher_stun_ring_2.visible = t.stun_timer > 0.0
+			if t.stun_timer > 0.0:
+				teacher_stun_ring_2.rotation.y -= dt * 7.2
 
 	if vision_cone_mesh != null:
 		vision_cone_mesh.position = Vector3(t.pos_xz.x, 0.012, t.pos_xz.y)

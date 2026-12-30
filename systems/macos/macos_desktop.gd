@@ -46,8 +46,9 @@ var keynote_slide_idx: int = 1
 var window_maximized: bool = false
 var hover_dock_idx: int = -1
 
-# Loaded macOS textures (wallpaper, genuine squircle app icons, apple silhouette)
+# Loaded macOS textures (wallpaper, genuine squircle app icons, apple silhouette, live Safari snapshot)
 var tex_cache: Dictionary = {}
+var safari_live_tex: Texture2D = null
 
 # Live Cablefield telemetry mirrored inside macOS
 var is_powered: bool = true
@@ -98,6 +99,7 @@ func _preload_macos_textures() -> void:
 		"dock_terminal.png",
 		"dock_settings.png",
 		"dock_trash.png",
+		"stronghold_live_fallback.png",
 	]
 	for fn: String in files:
 		var abs_p: String = ProjectSettings.globalize_path("res://assets/macos/" + fn)
@@ -149,6 +151,12 @@ func set_boss_key(flag: bool) -> void:
 func set_server_online(online: bool) -> void:
 	safari_url_online = online
 	queue_redraw()
+
+
+func set_safari_live_texture(tex: Texture2D) -> void:
+	if tex != null:
+		safari_live_tex = tex
+		queue_redraw()
 
 
 func set_multiplayer_info(url_label: String, status_text: String, in_room: bool) -> void:
@@ -505,30 +513,21 @@ func _draw_safari_window() -> void:
 	_draw_round_box(Rect2(Vector2(WIN_X + WIN_W - 102, tb_y + 7), Vector2(86, 28)), Color("4C5E6C"), 8.0, Color("A2B3C0"), 1.0)
 	_draw_txt(Vector2(WIN_X + WIN_W - 102, tb_y + 26), "⤢ 放大", 13, Color("F4F6F8"), HORIZONTAL_ALIGNMENT_CENTER, 86)
 
-	# Fallback viewport backdrop (seen cleanly when turning head >22° away in 3D!)
+	# Real 3D-mapped Stronghold Protocol viewport (shows live captured WebView2 frame in true 3D perspective when turning head!)
 	var vy: float = tb_y + SAFARI_TOOLBAR_H
 	var vh: float = WIN_H - TITLEBAR_H - SAFARI_TOOLBAR_H
-	draw_rect(Rect2(Vector2(WIN_X + 2, vy), Vector2(WIN_W - 4, vh - 4)), Color("0A0E14"))
+	var vp_rect := Rect2(Vector2(WIN_X + 2, vy), Vector2(WIN_W - 4, vh - 4))
+	draw_rect(vp_rect, Color("0A0E14"))
 
-	# Subtle Stronghold Protocol tactical board atmosphere
-	for r in range(6):
-		for c in range(11):
-			var tx: float = WIN_X + 38 + float(c) * 103.0
-			var ty: float = vy + 24 + float(r) * 86.0
-			_draw_round_box(Rect2(Vector2(tx, ty), Vector2(94, 76)), Color(0.08, 0.12, 0.17, 0.55), 6.0, Color(0.28, 0.36, 0.45, 0.22), 1.0)
-
-	var card := Rect2(Vector2(WIN_X + 294, vy + 166), Vector2(620, 232))
-	_draw_round_box(card, Color(0.05, 0.08, 0.12, 0.94), 16.0, Color("A2B3C0") if safari_url_online else Color("FFB41E"), 1.4)
-	var sp_icon: Texture2D = _get_tex("dock_stronghold.png")
-	if sp_icon != null:
-		draw_texture_rect(sp_icon, Rect2(Vector2(card.position.x + 28, card.position.y + 34), Vector2(68, 68)), false)
-	_draw_txt(Vector2(card.position.x + 114, card.position.y + 62), "卫戍协议：盟约 · Stronghold Protocol", 22, Color("F4F6F8"))
-	var st_col: Color = Color("45D882") if safari_url_online else Color("FFB41E")
-	var st_txt: String = "● http://localhost:3000 在线 · WebView2 1:1 原版实机运行" if safari_url_online else "● 正在等待 http://localhost:3000 本地服务..."
-	_draw_txt(Vector2(card.position.x + 114, card.position.y + 94), st_txt, 15, st_col)
-	draw_line(Vector2(card.position.x + 28, card.position.y + 124), Vector2(card.position.x + card.size.x - 28, card.position.y + 124), Color(1, 1, 1, 0.10), 1.0)
-	_draw_txt(Vector2(card.position.x + 28, card.position.y + 162), "正视电脑或按 [F] 凑近屏幕即可用鼠标 1:1 操作原版网页游戏", 15, Color("D0D6DC"))
-	_draw_txt(Vector2(card.position.x + 28, card.position.y + 196), "WASD 转头看教室自动收起网页 · 按 [H] 老板键秒切 Keynote 高数课件", 13, Color("767D85"))
+	var live_tex: Texture2D = safari_live_tex if safari_live_tex != null else _get_tex("stronghold_live_fallback.png")
+	if live_tex != null:
+		draw_texture_rect(live_tex, vp_rect, false)
+	else:
+		# Minimal fallback only if texture asset missing
+		var card := Rect2(Vector2(WIN_X + 340, vy + 200), Vector2(528, 130))
+		_draw_round_box(card, Color(0.05, 0.08, 0.12, 0.94), 14.0, Color("A2B3C0"), 1.2)
+		_draw_txt(Vector2(card.position.x + 24, card.position.y + 54), "卫戍协议：盟约 · Stronghold Protocol v0.4.2", 20, Color("F4F6F8"))
+		_draw_txt(Vector2(card.position.x + 24, card.position.y + 92), "正视屏幕或按 [F] 凑近即可直接交互游玩", 14, Color("767D85"))
 
 
 func _draw_keynote_window() -> void:

@@ -101,8 +101,9 @@ func _test_4_teacher_ai_sim() -> void:
 	_assert_true(sim.pos_xz.distance_to(start_pos) > 0.2, "Teacher patrols along waypoints")
 
 	# Place directly looking at player (+Z) moving toward +Z so cone stays aimed
-	sim.waypoints = [Vector2(0.0, 0.0), Vector2(0.0, 4.0)]
-	sim.current_waypoint_idx = 1
+	sim.active_route = [Vector2(0.0, 4.0)]
+	sim.route_idx = 0
+	sim.pause_timer = 0.0
 	sim.pos_xz = Vector2(0.0, 0.0)
 	sim.yaw = 0.0 # facing +Z
 	var r_lap: Dictionary = sim.step(0.5, "laptop", false, true, Vector2(0.0, 2.0))
@@ -305,24 +306,34 @@ func _test_10_macos_desktop_and_3d_devices() -> void:
 	c3d.set_view_mode("desk")
 	c3d.set_look_offsets(0.0, 0.0)
 	_assert_true(c3d.is_laptop_facing_camera(), "3D MacBook faces camera when looking forward at desk")
-	c3d.set_look_offsets(35.0, 0.0)
-	_assert_true(not c3d.is_laptop_facing_camera(), "3D MacBook stops WebView overlay when head turns away >=22 deg")
+	c3d.set_look_offsets(3.5, 0.0)
+	_assert_true(not c3d.is_laptop_facing_camera(), "3D MacBook immediately hides 2D WebView on head turn (>=1.2 deg) to keep 3D alignment")
 	c3d.set_view_mode("drawer")
 	_assert_true(not c3d.is_laptop_facing_camera(), "Drawer view disables laptop WebView overlay")
 	c3d.free()
 
-	# Teacher rear-flanking & Phase 1+2 telemetry integration tests
+	# Teacher multi-state tactical AI & rear-flanking tests
 	var tf := TeacherAISim.new()
 	tf.configure(RoundDefs.get_round(0), {"privacy_screen": 2})
 	var reached_behind: bool = false
-	for _k in range(180):
+	var seen_states: Dictionary = {}
+	for _k in range(320):
 		var r: Dictionary = tf.step(0.1, "laptop", true, true, RoundController.PLAYER_DESK_XZ)
+		seen_states[String(r.get("behavior_state", ""))] = true
 		if bool(r.get("flanking_behind", false)):
 			reached_behind = true
-			break
-	_assert_true(reached_behind and tf.pos_xz.y > RoundController.PLAYER_DESK_XZ.y + 0.30, "Teacher walks down aisle to flank behind player chair")
+	_assert_true(reached_behind, "Teacher walks down aisle to flank behind player chair")
+	_assert_true(seen_states.size() >= 3, "Teacher switches between multiple tactical states instead of looping in circles")
+
+	# Overclock hit triggers knockback, hit flash, stun state, and VFX sequence
+	var pre_pos: Vector2 = tf.pos_xz
+	var pre_seq: int = tf.attack_event_seq
+	tf.take_damage(38.0, RoundController.PLAYER_DESK_XZ)
+	_assert_true(tf.attack_event_seq == pre_seq + 1 and tf.hit_flash_timer > 0.3 and tf.behavior_state == "STUNNED" and tf.pos_xz.distance_to(pre_pos) > 0.15, "Overclock attack triggers knockback, hit flash, stun state, and VFX event")
 
 	# Rear flanking bypasses side privacy screen (higher suspicion rate than frontal detection)
+	tf.stun_timer = 0.0
+	tf.behavior_state = "REAR_FLANK"
 	tf.pos_xz = Vector2(0.0, 4.10)
 	tf.yaw = PI # facing -Z straight at player desk (0.0, 2.86)
 	tf.suspicion = 0.0

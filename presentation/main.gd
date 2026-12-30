@@ -60,6 +60,10 @@ var phase2_http: HTTPRequest = null
 var phase2_sync_accum: float = 0.0
 var phase2_sync_in_flight: bool = false
 var phase2_need_reset: bool = false
+var frame_grabber_pid: int = -1
+var live_frame_path: String = ""
+var live_frame_mtime: int = 0
+var live_frame_poll_accum: float = 0.0
 var port_probe: StreamPeerTCP = null
 var server_online_confirmed: bool = false
 var webview_reloaded_after_boot: bool = false
@@ -106,11 +110,9 @@ var btn_wifi_boost: Button = null
 var btn_attack: Button = null
 var btn_cam: Button = null
 
-# Footer capsule & rear-flank warning pill
+# Footer capsule
 var lbl_footer_status: Label = null
 var lbl_footer_cal: Label = null
-var flank_alert_pill: PanelContainer = null
-var lbl_flank_alert: Label = null
 
 # Modals
 var hud_layer: Control = null
@@ -248,6 +250,38 @@ func _setup_godot_wry_webview() -> void:
 			webview.call("set_visible", false)
 		if webview.has_method("update_visibility"):
 			webview.call("update_visibility")
+		_start_webview_frame_grabber()
+
+
+func _start_webview_frame_grabber() -> void:
+	if DisplayServer.get_name() == "headless" or not capture_dir.is_empty():
+		return
+	var script_abs: String = ProjectSettings.globalize_path("res://tools/webview_frame_grabber.py")
+	if not FileAccess.file_exists(script_abs):
+		return
+	live_frame_path = ProjectSettings.globalize_path("user://sp_live_frame.png")
+	var py_exe: String = "pythonw.exe"
+	frame_grabber_pid = OS.create_process(
+		py_exe,
+		PackedStringArray([script_abs, str(OS.get_process_id()), live_frame_path])
+	)
+
+
+func _poll_live_safari_frame(dt: float) -> void:
+	if live_frame_path.is_empty() or macos_desktop == null:
+		return
+	live_frame_poll_accum += dt
+	if live_frame_poll_accum < 0.65:
+		return
+	live_frame_poll_accum = 0.0
+	if not FileAccess.file_exists(live_frame_path):
+		return
+	var mt: int = FileAccess.get_modified_time(live_frame_path)
+	if mt > 0 and mt != live_frame_mtime:
+		var img := Image.load_from_file(live_frame_path)
+		if img != null and not img.is_empty():
+			live_frame_mtime = mt
+			macos_desktop.set_safari_live_texture(ImageTexture.create_from_image(img))
 
 
 func _on_webview_page_loaded(_url: String = "") -> void:
@@ -551,6 +585,8 @@ func _on_phase2_http_completed(result: int, response_code: int, _headers: Packed
 
 
 func _exit_tree() -> void:
+	if frame_grabber_pid > 0:
+		OS.kill(frame_grabber_pid)
 	for pf: String in [server_pid_file, phase2_pid_file]:
 		if not pf.is_empty() and FileAccess.file_exists(pf):
 			var f := FileAccess.open(pf, FileAccess.READ)
@@ -577,6 +613,7 @@ func _process(delta: float) -> void:
 
 	_sync_3d_devices(dt)
 	_step_phase2_bridge(dt)
+	_poll_live_safari_frame(dt)
 	_sync_webview_projection()
 	_sync_all_ui(dt)
 
@@ -678,6 +715,7 @@ func _sync_webview_projection() -> void:
 	var should_show: bool = (
 		controller.state == RoundController.State.PLAYING
 		and not coop_modal_open
+		and not right_dragging
 		and not controller.device_sim.is_hidden
 		and controller.device_sim.laptop_powered
 		and macos_desktop.is_safari_front()
@@ -867,7 +905,6 @@ func _build_ui() -> void:
 	ui_root.add_child(hud_layer)
 
 	_build_top_strip(hud_layer)
-	_build_flank_alert_pill(hud_layer)
 	_build_right_rail(hud_layer)
 	_build_footer_capsule(hud_layer)
 
@@ -960,23 +997,6 @@ func _build_top_strip(parent: Control) -> void:
 
 	lbl_top_view = _make_mono_label("桌面视角", 10, HudTheme.C_GRAY)
 	hbox.add_child(lbl_top_view)
-
-
-func _build_flank_alert_pill(parent: Control) -> void:
-	flank_alert_pill = PanelContainer.new()
-	flank_alert_pill.position = Vector2(390, 62)
-	flank_alert_pill.size = Vector2(440, 32)
-	flank_alert_pill.visible = false
-	flank_alert_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	flank_alert_pill.add_theme_stylebox_override("panel", HudTheme.make_panel_style(Color(0.05, 0.06, 0.08, 0.90), HudTheme.C_AMBER, 16, 1))
-	parent.add_child(flank_alert_pill)
-
-	lbl_flank_alert = Label.new()
-	lbl_flank_alert.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_flank_alert.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl_flank_alert.add_theme_font_size_override("font_size", 12)
-	lbl_flank_alert.add_theme_color_override("font_color", HudTheme.C_AMBER)
-	flank_alert_pill.add_child(lbl_flank_alert)
 
 
 func _build_right_rail(parent: Control) -> void:
@@ -1742,21 +1762,6 @@ func _sync_all_ui(_dt: float) -> void:
 	else:
 		lbl_footer_cal.text = "CAL: READY"
 		lbl_footer_cal.add_theme_color_override("font_color", HudTheme.C_CAL_GREEN)
-
-	# Restrained Leica cold-precision rear-flank warning pill (visible ONLY when teacher flanks behind/side aisle!)
-	if flank_alert_pill != null and lbl_flank_alert != null:
-		var show_flank: bool = is_play and (t.is_flanking_behind or not t.rear_side.is_empty())
-		flank_alert_pill.visible = show_flank
-		if show_flank:
-			if t.is_flanking_behind:
-				lbl_flank_alert.text = "⚠ %s 绕到你椅后 · %.1fm · A/D 回头看或 [H] 切课件" % [t.teacher_name, t.rear_proximity_m]
-				lbl_flank_alert.add_theme_color_override("font_color", HudTheme.C_WHITE)
-				flank_alert_pill.add_theme_stylebox_override("panel", HudTheme.make_panel_style(Color(0.24, 0.04, 0.06, 0.92), HudTheme.C_RED, 16, 1))
-			else:
-				var side_cn: String = "◀ 左侧过道绕后中" if t.rear_side == "LEFT" else "▶ 右侧过道绕后中"
-				lbl_flank_alert.text = "%s · %.1fm · 留意后排" % [side_cn, t.rear_proximity_m]
-				lbl_flank_alert.add_theme_color_override("font_color", HudTheme.C_AMBER)
-				flank_alert_pill.add_theme_stylebox_override("panel", HudTheme.make_panel_style(Color(0.06, 0.07, 0.09, 0.90), HudTheme.C_AMBER, 16, 1))
 
 
 func _make_mono_label(txt: String, size_px: int, col: Color) -> Label:

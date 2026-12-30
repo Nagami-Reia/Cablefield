@@ -160,9 +160,9 @@ func activate_teacher_attack() -> bool:
 		return false
 	skill_energy = maxf(0.0, skill_energy - TEACHER_ATTACK_ENERGY_COST)
 	var dmg: float = get_attack_damage()
-	teacher_sim.take_damage(dmg)
+	teacher_sim.take_damage(dmg, PLAYER_DESK_XZ)
 	score += int(round(dmg * 3.0))
-	_set_event("过载冲击命中！造成 %.0f 伤害并晕眩老师" % dmg, 2.2)
+	_set_event("⚡ 过载冲击命中 %s！-%.0f HP 并击退眩晕 2.4s" % [teacher_sim.teacher_name, dmg], 2.4)
 	if teacher_sim.hp <= 0.0:
 		_finish_round_win("ELIMINATION")
 	return true
@@ -215,8 +215,6 @@ func step(dt: float) -> void:
 	if bool(t_res.get("unplugged_strip", false)):
 		power_sim.unplug_by_teacher()
 		_set_event("老师拔掉了过道带电排插！按 [C] 重新插上", 2.8)
-	elif bool(t_res.get("just_started_flank", false)):
-		_set_event("⚠ %s 绕到后排过道！按 A/D 回头或 [H] 切课件" % teacher_sim.teacher_name, 3.0)
 
 	if bool(t_res.get("caught", false)):
 		if teacher_sim.is_flanking_behind:
