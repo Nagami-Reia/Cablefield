@@ -156,8 +156,11 @@ func _ready() -> void:
 
 	_build_3d_device_viewports()
 	_build_ui()
-	_setup_phase2_bridge()
-	_setup_godot_wry_webview()
+	if OS.get_cmdline_user_args().has("--ue"):
+		add_child(load("res://presentation/ue_bridge.gd").new())
+	else:
+		_setup_phase2_bridge()
+		_setup_godot_wry_webview()
 	_sync_all_ui(0.016)
 
 	if not capture_dir.is_empty():
