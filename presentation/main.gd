@@ -29,6 +29,7 @@ const EQUIP_EN_NAMES: Dictionary = {
 }
 
 const STRONGHOLD_URL: String = "http://localhost:3000"
+const PHASE2_BRIDGE_URL: String = "http://127.0.0.1:4177/sync"
 
 var controller: RoundController = RoundController.new()
 var classroom_3d: Classroom3D = null
@@ -53,6 +54,12 @@ var wifi_banner_accum: float = 0.0
 var right_dragging: bool = false
 var server_autostart_attempted: bool = false
 var server_pid_file: String = ""
+var phase2_autostart_attempted: bool = false
+var phase2_pid_file: String = ""
+var phase2_http: HTTPRequest = null
+var phase2_sync_accum: float = 0.0
+var phase2_sync_in_flight: bool = false
+var phase2_need_reset: bool = false
 var port_probe: StreamPeerTCP = null
 var server_online_confirmed: bool = false
 var webview_reloaded_after_boot: bool = false
@@ -99,9 +106,11 @@ var btn_wifi_boost: Button = null
 var btn_attack: Button = null
 var btn_cam: Button = null
 
-# Footer capsule
+# Footer capsule & rear-flank warning pill
 var lbl_footer_status: Label = null
 var lbl_footer_cal: Label = null
+var flank_alert_pill: PanelContainer = null
+var lbl_flank_alert: Label = null
 
 # Modals
 var hud_layer: Control = null
@@ -145,6 +154,7 @@ func _ready() -> void:
 
 	_build_3d_device_viewports()
 	_build_ui()
+	_setup_phase2_bridge()
 	_setup_godot_wry_webview()
 	_sync_all_ui(0.016)
 
@@ -480,17 +490,78 @@ func _ensure_stronghold_server_running() -> void:
 		)
 
 
+func _setup_phase2_bridge() -> void:
+	if DisplayServer.get_name() == "headless" or not capture_dir.is_empty():
+		return
+	phase2_http = HTTPRequest.new()
+	phase2_http.name = "Phase2BridgeHTTP"
+	phase2_http.timeout = 1.5
+	phase2_http.request_completed.connect(_on_phase2_http_completed)
+	add_child(phase2_http)
+	if not phase2_autostart_attempted:
+		phase2_autostart_attempted = true
+		phase2_pid_file = ProjectSettings.globalize_path("user://phase2_bridge.pid")
+		var script_abs: String = ProjectSettings.globalize_path("res://tools/start_phase2_bridge.ps1")
+		if FileAccess.file_exists(script_abs):
+			OS.create_process(
+				"powershell.exe",
+				PackedStringArray([
+					"-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
+					"-File", script_abs, "-PidFile", phase2_pid_file, "-Port", "4177"
+				])
+			)
+
+
+func _step_phase2_bridge(dt: float) -> void:
+	if phase2_http == null or phase2_sync_in_flight:
+		return
+	if controller.state != RoundController.State.PLAYING:
+		return
+	phase2_sync_accum += dt
+	if phase2_sync_accum < 0.28:
+		return
+	var req_dt_ms: int = clampi(int(round(phase2_sync_accum * 1000.0)), 100, 1200)
+	phase2_sync_accum = 0.0
+	var payload := {
+		"dt_ms": req_dt_ms,
+		"active_device": controller.device_sim.active_device,
+		"hidden": controller.device_sim.is_hidden,
+		"strip_connected": controller.power_sim.power_supplied,
+		"reset_round": phase2_need_reset,
+		"time_scale": 16,
+	}
+	phase2_need_reset = false
+	var err: Error = phase2_http.request(
+		PHASE2_BRIDGE_URL,
+		PackedStringArray(["Content-Type: application/json"]),
+		HTTPClient.METHOD_POST,
+		JSON.stringify(payload)
+	)
+	if err == OK:
+		phase2_sync_in_flight = true
+
+
+func _on_phase2_http_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	phase2_sync_in_flight = false
+	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+		return
+	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
+	if parsed is Dictionary:
+		controller.apply_phase2_telemetry(parsed as Dictionary)
+
+
 func _exit_tree() -> void:
-	if not server_pid_file.is_empty() and FileAccess.file_exists(server_pid_file):
-		var f := FileAccess.open(server_pid_file, FileAccess.READ)
-		if f != null:
-			var pid_str: String = f.get_as_text().strip_edges()
-			f.close()
-			if pid_str.is_valid_int():
-				var pid: int = int(pid_str)
-				if pid > 0:
-					OS.kill(pid)
-		DirAccess.remove_absolute(server_pid_file)
+	for pf: String in [server_pid_file, phase2_pid_file]:
+		if not pf.is_empty() and FileAccess.file_exists(pf):
+			var f := FileAccess.open(pf, FileAccess.READ)
+			if f != null:
+				var pid_str: String = f.get_as_text().strip_edges()
+				f.close()
+				if pid_str.is_valid_int():
+					var pid: int = int(pid_str)
+					if pid > 0:
+						OS.kill(pid)
+			DirAccess.remove_absolute(pf)
 
 
 func _process(delta: float) -> void:
@@ -505,6 +576,7 @@ func _process(delta: float) -> void:
 		classroom_3d.sync_from_controller(controller, dt)
 
 	_sync_3d_devices(dt)
+	_step_phase2_bridge(dt)
 	_sync_webview_projection()
 	_sync_all_ui(dt)
 
@@ -795,6 +867,7 @@ func _build_ui() -> void:
 	ui_root.add_child(hud_layer)
 
 	_build_top_strip(hud_layer)
+	_build_flank_alert_pill(hud_layer)
 	_build_right_rail(hud_layer)
 	_build_footer_capsule(hud_layer)
 
@@ -887,6 +960,23 @@ func _build_top_strip(parent: Control) -> void:
 
 	lbl_top_view = _make_mono_label("桌面视角", 10, HudTheme.C_GRAY)
 	hbox.add_child(lbl_top_view)
+
+
+func _build_flank_alert_pill(parent: Control) -> void:
+	flank_alert_pill = PanelContainer.new()
+	flank_alert_pill.position = Vector2(390, 62)
+	flank_alert_pill.size = Vector2(440, 32)
+	flank_alert_pill.visible = false
+	flank_alert_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flank_alert_pill.add_theme_stylebox_override("panel", HudTheme.make_panel_style(Color(0.05, 0.06, 0.08, 0.90), HudTheme.C_AMBER, 16, 1))
+	parent.add_child(flank_alert_pill)
+
+	lbl_flank_alert = Label.new()
+	lbl_flank_alert.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_flank_alert.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl_flank_alert.add_theme_font_size_override("font_size", 12)
+	lbl_flank_alert.add_theme_color_override("font_color", HudTheme.C_AMBER)
+	flank_alert_pill.add_child(lbl_flank_alert)
 
 
 func _build_right_rail(parent: Control) -> void:
@@ -1528,6 +1618,7 @@ func _connect_coop_target(raw_input: String) -> void:
 
 
 func _on_start_campaign() -> void:
+	phase2_need_reset = true
 	controller.start_campaign()
 	if macos_desktop != null:
 		macos_desktop.set_boss_key(false)
@@ -1540,8 +1631,10 @@ func _on_start_campaign() -> void:
 func _on_result_primary_pressed() -> void:
 	match controller.state:
 		RoundController.State.ROUND_CLEAR:
+			phase2_need_reset = true
 			controller.next_round()
 		RoundController.State.GAME_OVER:
+			phase2_need_reset = true
 			controller.restart_current_round()
 		RoundController.State.CAMPAIGN_VICTORY:
 			_on_start_campaign()
@@ -1636,8 +1729,34 @@ func _sync_all_ui(_dt: float) -> void:
 	btn_cam.text = "[TAB] 回课桌" if vm == "tactical" else "[TAB] 战术俯视"
 
 	lbl_footer_status.text = controller.last_event_text
-	lbl_footer_cal.text = "CAL: TRIPPED" if p.tripped else ("CAL: OVERLOAD" if p.warning else "CAL: READY")
-	lbl_footer_cal.add_theme_color_override("font_color", HudTheme.C_RED if p.tripped else (HudTheme.C_AMBER if p.warning else HudTheme.C_CAL_GREEN))
+	if p.tripped:
+		lbl_footer_cal.text = "CAL: TRIPPED"
+		lbl_footer_cal.add_theme_color_override("font_color", HudTheme.C_RED)
+	elif p.warning:
+		lbl_footer_cal.text = "CAL: OVERLOAD"
+		lbl_footer_cal.add_theme_color_override("font_color", HudTheme.C_AMBER)
+	elif controller.phase2_bridge_live:
+		var th_tag: String = " · 降频" if d.laptop_throttled else ""
+		lbl_footer_cal.text = "P1+P2 C++: %.1fW · %.1fWh · %.0f°C%s" % [d.laptop_watts, d.laptop_wh, d.laptop_thermal, th_tag]
+		lbl_footer_cal.add_theme_color_override("font_color", HudTheme.C_AMBER if d.laptop_throttled else HudTheme.C_CAL_GREEN)
+	else:
+		lbl_footer_cal.text = "CAL: READY"
+		lbl_footer_cal.add_theme_color_override("font_color", HudTheme.C_CAL_GREEN)
+
+	# Restrained Leica cold-precision rear-flank warning pill (visible ONLY when teacher flanks behind/side aisle!)
+	if flank_alert_pill != null and lbl_flank_alert != null:
+		var show_flank: bool = is_play and (t.is_flanking_behind or not t.rear_side.is_empty())
+		flank_alert_pill.visible = show_flank
+		if show_flank:
+			if t.is_flanking_behind:
+				lbl_flank_alert.text = "⚠ %s 绕到你椅后 · %.1fm · A/D 回头看或 [H] 切课件" % [t.teacher_name, t.rear_proximity_m]
+				lbl_flank_alert.add_theme_color_override("font_color", HudTheme.C_WHITE)
+				flank_alert_pill.add_theme_stylebox_override("panel", HudTheme.make_panel_style(Color(0.24, 0.04, 0.06, 0.92), HudTheme.C_RED, 16, 1))
+			else:
+				var side_cn: String = "◀ 左侧过道绕后中" if t.rear_side == "LEFT" else "▶ 右侧过道绕后中"
+				lbl_flank_alert.text = "%s · %.1fm · 留意后排" % [side_cn, t.rear_proximity_m]
+				lbl_flank_alert.add_theme_color_override("font_color", HudTheme.C_AMBER)
+				flank_alert_pill.add_theme_stylebox_override("panel", HudTheme.make_panel_style(Color(0.06, 0.07, 0.09, 0.90), HudTheme.C_AMBER, 16, 1))
 
 
 func _make_mono_label(txt: String, size_px: int, col: Color) -> Label:

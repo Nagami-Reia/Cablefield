@@ -117,7 +117,8 @@ func set_look_offsets(yaw_deg: float, pitch_deg: float) -> void:
 		look_yaw_deg = clampf(yaw_deg, -26.0, 26.0)
 		look_pitch_deg = clampf(pitch_deg, -18.0, 18.0)
 	else:
-		look_yaw_deg = clampf(yaw_deg, -58.0, 58.0)
+		# Allow full over-the-shoulder rear check (±148°) so you can catch teachers flanking behind your chair!
+		look_yaw_deg = clampf(yaw_deg, -148.0, 148.0)
 		look_pitch_deg = clampf(pitch_deg, -42.0, 30.0)
 
 
@@ -144,7 +145,7 @@ func apply_wasd_step(dt: float, w: bool, a: bool, s: bool, d: bool) -> void:
 		look_yaw_deg = clampf(look_yaw_deg + ix * 52.0 * dt, -26.0, 26.0)
 		look_pitch_deg = clampf(look_pitch_deg + iy * 44.0 * dt, -18.0, 18.0)
 	else:
-		look_yaw_deg = clampf(look_yaw_deg + ix * 82.0 * dt, -58.0, 58.0)
+		look_yaw_deg = clampf(look_yaw_deg + ix * 145.0 * dt, -148.0, 148.0)
 		look_pitch_deg = clampf(look_pitch_deg + iy * 64.0 * dt, -42.0, 30.0)
 
 
@@ -169,7 +170,7 @@ func _compute_camera_pose() -> Dictionary:
 		rdf = rdf.rotated(raf, deg_to_rad(look_pitch_deg))
 		return {"pos": focus_pos, "target": focus_pos + rdf * 2.0, "fov": focus_fov}
 	else:
-		var x_lean: float = clampf(look_yaw_deg / 58.0, -1.0, 1.0) * 0.22
+		var x_lean: float = clampf(look_yaw_deg / 90.0, -1.0, 1.0) * 0.24
 		var y_peek: float = clampf(look_pitch_deg / 30.0, 0.0, 1.0) * 0.14
 		var p: Vector3 = fp_pos + Vector3(x_lean, y_peek, 0.0)
 		var bds: Vector3 = (fp_target - fp_pos).normalized()

@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Central state machine wiring PowerGridSim, WifiSim, DeviceSim, and TeacherAISim.
 
-const PLAYER_DESK_XZ: Vector2 = Vector2(0.0, 2.35)
+const PLAYER_DESK_XZ: Vector2 = Vector2(0.0, 2.86)
 const TEACHER_ATTACK_ENERGY_COST: float = 40.0
 
 enum State {
@@ -33,6 +33,8 @@ var power_sim: PowerGridSim = PowerGridSim.new()
 var wifi_sim: WifiSim = WifiSim.new()
 var device_sim: DeviceSim = DeviceSim.new()
 var teacher_sim: TeacherAISim = TeacherAISim.new()
+var phase2_bridge_live: bool = false
+var phase2_engine_label: String = "LOCAL"
 
 
 func _init() -> void:
@@ -213,9 +215,14 @@ func step(dt: float) -> void:
 	if bool(t_res.get("unplugged_strip", false)):
 		power_sim.unplug_by_teacher()
 		_set_event("老师拔掉了过道带电排插！按 [C] 重新插上", 2.8)
+	elif bool(t_res.get("just_started_flank", false)):
+		_set_event("⚠ %s 绕到后排过道！按 A/D 回头或 [H] 切课件" % teacher_sim.teacher_name, 3.0)
 
 	if bool(t_res.get("caught", false)):
-		last_fail_reason = "%s 发现你在课上偷玩设备！" % teacher_sim.teacher_name
+		if teacher_sim.is_flanking_behind:
+			last_fail_reason = "%s 从背后绕到你椅后抓了现行！" % teacher_sim.teacher_name
+		else:
+			last_fail_reason = "%s 发现你在课上偷玩设备！" % teacher_sim.teacher_name
 		state = State.GAME_OVER
 		return
 
@@ -244,6 +251,24 @@ func _finish_round_win(mode: String) -> void:
 	else:
 		state = State.ROUND_CLEAR
 		_set_event("本节完成！奖励 ¥%d" % reward, 3.0)
+
+
+func apply_phase2_telemetry(payload: Dictionary) -> void:
+	if not bool(payload.get("ok", false)):
+		return
+	phase2_bridge_live = true
+	phase2_engine_label = String(payload.get("engine", "phase1+phase2-cpp20"))
+	device_sim.apply_phase2_snapshot(payload, power_sim.power_supplied)
+	var net_v: Variant = payload.get("network", null)
+	if net_v is Dictionary:
+		var nd: Dictionary = net_v as Dictionary
+		if nd.get("rtt_ms") != null:
+			var real_rtt: float = float(nd.get("rtt_ms", wifi_sim.ping_ms))
+			if real_rtt > 1.0:
+				wifi_sim.ping_ms = lerpf(wifi_sim.ping_ms, real_rtt, 0.35)
+		if nd.get("loss_rate") != null:
+			var real_loss: float = clampf(float(nd.get("loss_rate", wifi_sim.packet_loss)), 0.0, 0.85)
+			wifi_sim.packet_loss = lerpf(wifi_sim.packet_loss, real_loss, 0.35)
 
 
 func _set_event(text: String, duration: float) -> void:

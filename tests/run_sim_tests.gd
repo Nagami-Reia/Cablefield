@@ -264,11 +264,11 @@ func _test_9_stronghold_protocol_and_wasd_look() -> void:
 	_assert_true(not sp.is_powered, "Stronghold pauses cleanly on blackout")
 	sp.free()
 
-	# Classroom3D WASD look clamping
+	# Classroom3D WASD over-the-shoulder look clamping (±148°)
 	var c3d := Classroom3D.new()
 	c3d.set_view_mode("desk_laptop")
 	c3d.set_look_offsets(999.0, -999.0)
-	_assert_true(c3d.look_yaw_deg <= 58.0 and c3d.look_pitch_deg >= -42.0, "Classroom3D clamps desk WASD look offsets cleanly")
+	_assert_true(c3d.look_yaw_deg <= 148.01 and c3d.look_yaw_deg >= 140.0 and c3d.look_pitch_deg >= -42.0, "Classroom3D supports ±148 deg over-the-shoulder rear look")
 	c3d.set_view_mode("tactical")
 	c3d.apply_wasd_step(10.0, true, false, false, true)
 	_assert_true(c3d.tac_pan_xz.x <= 2.401 and c3d.tac_pan_xz.y >= -2.201, "Classroom3D clamps tactical WASD pan cleanly")
@@ -310,3 +310,39 @@ func _test_10_macos_desktop_and_3d_devices() -> void:
 	c3d.set_view_mode("drawer")
 	_assert_true(not c3d.is_laptop_facing_camera(), "Drawer view disables laptop WebView overlay")
 	c3d.free()
+
+	# Teacher rear-flanking & Phase 1+2 telemetry integration tests
+	var tf := TeacherAISim.new()
+	tf.configure(RoundDefs.get_round(0), {"privacy_screen": 2})
+	var reached_behind: bool = false
+	for _k in range(180):
+		var r: Dictionary = tf.step(0.1, "laptop", true, true, RoundController.PLAYER_DESK_XZ)
+		if bool(r.get("flanking_behind", false)):
+			reached_behind = true
+			break
+	_assert_true(reached_behind and tf.pos_xz.y > RoundController.PLAYER_DESK_XZ.y + 0.30, "Teacher walks down aisle to flank behind player chair")
+
+	# Rear flanking bypasses side privacy screen (higher suspicion rate than frontal detection)
+	tf.pos_xz = Vector2(0.0, 4.10)
+	tf.yaw = PI # facing -Z straight at player desk (0.0, 2.86)
+	tf.suspicion = 0.0
+	tf.step(0.5, "laptop", false, true, RoundController.PLAYER_DESK_XZ)
+	var rear_susp: float = tf.suspicion
+	tf.pos_xz = Vector2(0.0, 1.50)
+	tf.yaw = 0.0 # facing +Z from front
+	tf.suspicion = 0.0
+	tf.step(0.5, "laptop", false, true, RoundController.PLAYER_DESK_XZ)
+	var front_susp: float = tf.suspicion
+	_assert_true(rear_susp > front_susp * 1.5, "Rear flanking bypasses side privacy screen and escalates suspicion faster")
+
+	# RoundController applies Phase 1+2 C++20 Wh & thermal snapshot cleanly
+	var rc := RoundController.new()
+	rc.start_campaign()
+	rc.apply_phase2_telemetry({
+		"ok": true,
+		"engine": "phase1+phase2-cpp20",
+		"laptop": {"model_name": "Aero 13", "capacity_wh": 52.6, "battery_wh": 34.2, "battery_percent": 65.0, "consumption_w": 28.6, "external_supply_w": 58.6, "temperature_c": 66.5, "throttled": true, "performance": 78.0, "powered": true},
+		"phone": {"capacity_wh": 14.0, "battery_wh": 9.1, "battery_percent": 65.0, "consumption_w": 8.0, "temperature_c": 30.0, "powered": true},
+		"network": {"rtt_ms": 48.0, "loss_rate": 0.02}
+	})
+	_assert_true(rc.phase2_bridge_live and absf(rc.device_sim.laptop_wh - 34.2) < 0.01 and rc.device_sim.laptop_throttled, "RoundController syncs real Phase 1+2 Wh, W, and thermal throttle telemetry")
