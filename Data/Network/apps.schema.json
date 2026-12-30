@@ -1,0 +1,194 @@
+{
+  "type": "object",
+  "required": [
+    "lease_us",
+    "renew_us",
+    "dns_ttl_us",
+    "service_timeout_us",
+    "port_first",
+    "ports",
+    "mapping_us",
+    "download_start_us",
+    "tcp",
+    "ipv4",
+    "rotation",
+    "applications"
+  ],
+  "properties": {
+    "lease_us": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "renew_us": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "dns_ttl_us": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "service_timeout_us": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "port_first": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "ports": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "mapping_us": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "download_start_us": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "tcp": {
+      "type": "object",
+      "required": [
+        "initial_window",
+        "receiver_window",
+        "segment",
+        "rto_us",
+        "max_retries",
+        "keepalive_us"
+      ],
+      "properties": {
+        "initial_window": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "receiver_window": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "segment": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rto_us": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_retries": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "keepalive_us": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "ipv4": {
+      "type": "object",
+      "required": [
+        "network",
+        "mask",
+        "pool_first",
+        "pool_size",
+        "gateway"
+      ],
+      "properties": {
+        "network": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "mask": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pool_first": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pool_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "gateway": {
+          "type": "string"
+        }
+      }
+    },
+    "rotation": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "applications": {
+      "type": "object",
+      "required": [
+        "download"
+      ],
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "protocol",
+          "interval_us"
+        ],
+        "properties": {
+          "protocol": {
+            "enum": [
+              "UDP",
+              "HTTP",
+              "HTTPS",
+              "offline"
+            ]
+          },
+          "interval_us": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "if": {
+          "properties": {
+            "protocol": {
+              "not": {
+                "const": "offline"
+              }
+            }
+          }
+        },
+        "then": {
+          "type": "object",
+          "required": [
+            "upload",
+            "download",
+            "priority",
+            "timeout_us",
+            "retry"
+          ],
+          "properties": {
+            "upload": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "download": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "priority": {
+              "type": "integer"
+            },
+            "timeout_us": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "retry": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

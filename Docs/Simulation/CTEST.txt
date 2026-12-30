@@ -1,0 +1,18 @@
+1/3 Test #1: A13 ..............................   Passed   84.88 sec
+2: A01 supply
+2: A02 branch isolation
+2: A03 dwell and cooldown
+2: A04 atomic invalid routes
+2: A05 crossing, entanglement and risk
+2: A06 contention, recovery and NIC
+2: A07 isolated faults and roaming
+2: A08 cancellation
+2: A09 time and FIFO
+2: A10 replay
+2: A11 mock device
+2: A12 prototype switch; run network suite separately
+2/3 Test #2: A01-A12 ..........................   Passed    0.03 sec
+3: All tests passed (71 assertions in 17 test cases)
+3/3 Test #3: network ..........................   Passed    0.33 sec
+100% tests passed, 0 tests failed out of 3
+Total Test time (real) =  85.25 sec

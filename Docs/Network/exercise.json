@@ -1,0 +1,1812 @@
+{
+  "plan": {
+    "apps": {
+      "applications": {
+        "browser": {
+          "download": 4600,
+          "interval_us": 18000000,
+          "priority": 2,
+          "protocol": "HTTP",
+          "retry": 1,
+          "timeout_us": 2000000,
+          "upload": 300
+        },
+        "conference": {
+          "download": 1000,
+          "interval_us": 1000000,
+          "priority": 3,
+          "protocol": "UDP",
+          "retry": 0,
+          "timeout_us": 150000,
+          "upload": 900
+        },
+        "download": {
+          "download": 12000000,
+          "interval_us": 0,
+          "priority": 1,
+          "protocol": "HTTPS",
+          "retry": 2,
+          "timeout_us": 30000000,
+          "upload": 300
+        },
+        "leaderboard": {
+          "download": 320,
+          "interval_us": 20000000,
+          "priority": 2,
+          "protocol": "HTTPS",
+          "retry": 1,
+          "timeout_us": 1000000,
+          "upload": 160
+        },
+        "offline": {
+          "interval_us": 0,
+          "protocol": "offline"
+        },
+        "online_game": {
+          "download": 120,
+          "interval_us": 400000,
+          "priority": 3,
+          "protocol": "UDP",
+          "retry": 0,
+          "timeout_us": 120000,
+          "upload": 90
+        },
+        "sync": {
+          "download": 1000,
+          "interval_us": 45000000,
+          "priority": 0,
+          "protocol": "HTTPS",
+          "retry": 1,
+          "timeout_us": 1500000,
+          "upload": 1200
+        },
+        "update": {
+          "download": 14000,
+          "interval_us": 90000000,
+          "priority": 0,
+          "protocol": "HTTP",
+          "retry": 2,
+          "timeout_us": 2500000,
+          "upload": 200
+        },
+        "video": {
+          "download": 7200,
+          "interval_us": 8000000,
+          "priority": 1,
+          "protocol": "HTTPS",
+          "retry": 2,
+          "segment_us": 8000000,
+          "timeout_us": 2500000,
+          "upload": 120
+        }
+      },
+      "dns_ttl_us": 60000000,
+      "download_start_us": 60000000,
+      "ipv4": {
+        "gateway": "10.14.0.1",
+        "mask": 22,
+        "network": 168689664,
+        "pool_first": 10,
+        "pool_size": 900
+      },
+      "lease_us": 600000000,
+      "mapping_us": 30000000,
+      "port_first": 20000,
+      "ports": 2000,
+      "renew_us": 300000000,
+      "rotation": [
+        "online_game",
+        "video",
+        "leaderboard",
+        "conference",
+        "browser",
+        "sync",
+        "update",
+        "offline"
+      ],
+      "service_timeout_us": 300000,
+      "tcp": {
+        "initial_window": 4,
+        "keepalive_us": 12000000,
+        "max_retries": 4,
+        "receiver_window": 96,
+        "rto_us": 150000,
+        "segment": 1400
+      }
+    },
+    "command": "exercise",
+    "config": {
+      "aps": [
+        10,
+        11
+      ],
+      "clients": 20,
+      "delay_us": 6000,
+      "dhcp": 8,
+      "diagnostics": {
+        "download_window": 150,
+        "probes": 10,
+        "upload_window": 264
+      },
+      "dns": 7,
+      "down_mbps": 80,
+      "down_queue": 67,
+      "duration_us": 2700000000,
+      "exercise": {
+        "duration_us": 25000000,
+        "node": 10,
+        "speedtest_us": 60000000,
+        "start_us": 900000000
+      },
+      "faults": [
+        {
+          "cause": "short",
+          "max_s": 15,
+          "min_s": 5,
+          "node": 10,
+          "probability": 0.03
+        },
+        {
+          "cause": "ap",
+          "max_s": 45,
+          "min_s": 15,
+          "node": 11,
+          "probability": 0.015
+        },
+        {
+          "cause": "isp",
+          "max_s": 120,
+          "min_s": 45,
+          "node": 2,
+          "probability": 0.005
+        }
+      ],
+      "first_client": 100,
+      "frame_us": 22,
+      "interference": 0.01,
+      "lan_mbps": 1000,
+      "links": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          7
+        ],
+        [
+          6,
+          8
+        ],
+        [
+          6,
+          9
+        ],
+        [
+          6,
+          10
+        ],
+        [
+          6,
+          11
+        ]
+      ],
+      "local": 9,
+      "max_clients": 300,
+      "name": "School_WiFi_Default",
+      "nodes": {
+        "1": "Internet",
+        "10": "AP",
+        "11": "AP",
+        "2": "ISP",
+        "3": "Gateway",
+        "4": "Firewall",
+        "5": "Router",
+        "6": "Switch",
+        "7": "DNS",
+        "8": "DHCP",
+        "9": "Server"
+      },
+      "process_us": 3,
+      "prop_us": 30,
+      "queue": 96,
+      "radio": {
+        "band": 5,
+        "channel": 36,
+        "distance": 6,
+        "nic": 433,
+        "power": 20,
+        "standard": "wifi5",
+        "wall_db": 5
+      },
+      "radios": {
+        "11": {
+          "channel": 44
+        }
+      },
+      "reconnect_us": 100000,
+      "retry_limit": 4,
+      "roles": {
+        "100": "player",
+        "102": "teacher",
+        "103": "teacher"
+      },
+      "seed": 42,
+      "server": 1,
+      "slot_us": 9,
+      "standards": {
+        "wifi4": 144,
+        "wifi5": 433,
+        "wifi6": 600,
+        "wifi6e": 1200
+      },
+      "up_mbps": 65,
+      "up_queue": 205,
+      "wan": [
+        2,
+        3
+      ],
+      "wifi_mbps": 433,
+      "window": 8
+    },
+    "manual": []
+  },
+  "result": {
+    "applications": {
+      "clients": {
+        "100": {
+          "address": "10.14.0.14",
+          "buffer_us": 0,
+          "dns_until": 0,
+          "lease_until": 3027480242
+        },
+        "101": {
+          "address": "10.14.0.12",
+          "buffer_us": 4254689,
+          "dns_until": 2748209920,
+          "lease_until": 3032209935
+        },
+        "102": {
+          "address": "10.14.0.16",
+          "buffer_us": 0,
+          "dns_until": 2700524873,
+          "lease_until": 3160524915
+        },
+        "103": {
+          "address": "10.14.0.11",
+          "buffer_us": 0,
+          "dns_until": 0,
+          "lease_until": 3008034278
+        },
+        "104": {
+          "address": "10.14.0.19",
+          "buffer_us": 0,
+          "dns_until": 2725894928,
+          "lease_until": 3067894962
+        },
+        "105": {
+          "address": "10.14.0.24",
+          "buffer_us": 0,
+          "dns_until": 2700271118,
+          "lease_until": 3150271205
+        },
+        "106": {
+          "address": "10.14.0.27",
+          "buffer_us": 0,
+          "dns_until": 2755741722,
+          "lease_until": 3205741764
+        },
+        "108": {
+          "address": "10.14.0.10",
+          "buffer_us": 0,
+          "dns_until": 0,
+          "lease_until": 3027209164
+        },
+        "109": {
+          "address": "10.14.0.18",
+          "buffer_us": 4791515,
+          "dns_until": 2748746660,
+          "lease_until": 3032746603
+        },
+        "110": {
+          "address": "10.14.0.22",
+          "buffer_us": 0,
+          "dns_until": 2711644087,
+          "lease_until": 3171644174
+        },
+        "111": {
+          "address": "10.14.0.17",
+          "buffer_us": 0,
+          "dns_until": 0,
+          "lease_until": 3008626988
+        },
+        "112": {
+          "address": "10.14.0.21",
+          "buffer_us": 0,
+          "dns_until": 2731651644,
+          "lease_until": 3055651659
+        },
+        "113": {
+          "address": "10.14.0.25",
+          "buffer_us": 0,
+          "dns_until": 2713510466,
+          "lease_until": 3163510418
+        },
+        "114": {
+          "address": "10.14.0.26",
+          "buffer_us": 0,
+          "dns_until": 2714133780,
+          "lease_until": 3164133822
+        },
+        "116": {
+          "address": "10.14.0.13",
+          "buffer_us": 0,
+          "dns_until": 0,
+          "lease_until": 3027447775
+        },
+        "117": {
+          "address": "10.14.0.20",
+          "buffer_us": 7088816,
+          "dns_until": 2751043925,
+          "lease_until": 3035043913
+        },
+        "118": {
+          "address": "10.14.0.23",
+          "buffer_us": 0,
+          "dns_until": 2718406241,
+          "lease_until": 3178406274
+        },
+        "119": {
+          "address": "10.14.0.15",
+          "buffer_us": 0,
+          "dns_until": 0,
+          "lease_until": 3008411237
+        }
+      },
+      "counts": {
+        "application_retry": 7,
+        "browser_failure": 3,
+        "browser_success": 297,
+        "cache_hit": 1480,
+        "conference_success": 8100,
+        "dhcp_timeout": 182,
+        "download_success": 1,
+        "leaderboard_failure": 4,
+        "leaderboard_success": 401,
+        "leases": 18,
+        "online_game_failure": 187,
+        "online_game_success": 20063,
+        "peak_inflight": 96,
+        "queries": 427,
+        "renewals": 142,
+        "reuse": 1011,
+        "sync_success": 120,
+        "tcp_bytes": 21755320,
+        "tcp_retransmit": 51,
+        "tcp_timeout": 51,
+        "update_success": 60,
+        "video_success": 1014
+      },
+      "mappings": [
+        {
+          "application": "online_game",
+          "client": 100,
+          "end": 2729879898,
+          "port": 20004
+        },
+        {
+          "application": "video",
+          "client": 101,
+          "end": 2726228637,
+          "port": 20002
+        },
+        {
+          "application": "leaderboard",
+          "client": 102,
+          "end": 2710543422,
+          "port": 20006
+        },
+        {
+          "application": "conference",
+          "client": 103,
+          "end": 2729033889,
+          "port": 20001
+        },
+        {
+          "application": "browser",
+          "client": 104,
+          "end": 2713913385,
+          "port": 20009
+        },
+        {
+          "application": "sync",
+          "client": 105,
+          "end": 2715289891,
+          "port": 20014
+        },
+        {
+          "application": "update",
+          "client": 106,
+          "end": 2725773743,
+          "port": 20015
+        },
+        {
+          "application": "online_game",
+          "client": 108,
+          "end": 2729608738,
+          "port": 20000
+        },
+        {
+          "application": "video",
+          "client": 109,
+          "end": 2726765350,
+          "port": 20008
+        },
+        {
+          "application": "leaderboard",
+          "client": 110,
+          "end": 2721662663,
+          "port": 20012
+        },
+        {
+          "application": "conference",
+          "client": 111,
+          "end": 2729626626,
+          "port": 20007
+        },
+        {
+          "application": "browser",
+          "client": 112,
+          "end": 2719670173,
+          "port": 20011
+        },
+        {
+          "application": "sync",
+          "client": 113,
+          "end": 2728529122,
+          "port": 20016
+        },
+        {
+          "application": "online_game",
+          "client": 116,
+          "end": 2729847476,
+          "port": 20003
+        },
+        {
+          "application": "video",
+          "client": 117,
+          "end": 2729062651,
+          "port": 20010
+        },
+        {
+          "application": "leaderboard",
+          "client": 118,
+          "end": 2728424727,
+          "port": 20013
+        },
+        {
+          "application": "conference",
+          "client": 119,
+          "end": 2729410866,
+          "port": 20005
+        }
+      ],
+      "subnet": {
+        "gateway": "10.14.0.1",
+        "mask": 22,
+        "network": 168689664,
+        "pool_first": 10,
+        "pool_size": 900
+      }
+    },
+    "network": {
+      "bytes": 59253438,
+      "channels": [
+        {
+          "air_us": 2029787,
+          "id": 50036,
+          "utilization": 0.000751772962962963
+        },
+        {
+          "air_us": 1770828,
+          "id": 50044,
+          "utilization": 0.0006558622222222222
+        }
+      ],
+      "drops": 529,
+      "events": 2814833,
+      "faults": [
+        {
+          "cause": "exercise",
+          "node": 10,
+          "state": "OUTAGE",
+          "us": 900000000
+        },
+        {
+          "cause": "exercise",
+          "node": 10,
+          "state": "RECONNECTING",
+          "us": 925000000
+        },
+        {
+          "cause": "exercise",
+          "node": 10,
+          "state": "NORMAL",
+          "us": 925100000
+        }
+      ],
+      "links": [
+        {
+          "bytes": 40835828,
+          "channel": -1,
+          "dst": 2,
+          "error": 0.0,
+          "lost": 0,
+          "mbps": 1000.0,
+          "peak_queue": 4,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 87611,
+          "rssi": 0.0,
+          "src": 1,
+          "utilization": 0.00012749814814814816
+        },
+        {
+          "bytes": 18413818,
+          "channel": -1,
+          "dst": 1,
+          "error": 0.0,
+          "lost": 0,
+          "mbps": 1000.0,
+          "peak_queue": 2,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 1561,
+          "rssi": 0.0,
+          "src": 2,
+          "utilization": 6.518333333333334e-05
+        },
+        {
+          "bytes": 40656728,
+          "channel": -1,
+          "dst": 3,
+          "error": 0.0,
+          "lost": 123,
+          "mbps": 80.0,
+          "peak_queue": 67,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 58539603,
+          "rssi": 0.0,
+          "src": 2,
+          "utilization": 0.0015062651851851852
+        },
+        {
+          "bytes": 18413818,
+          "channel": -1,
+          "dst": 2,
+          "error": 0.0,
+          "lost": 20,
+          "mbps": 65.0,
+          "peak_queue": 205,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 174583678,
+          "rssi": 0.0,
+          "src": 3,
+          "utilization": 0.0008485622222222223
+        },
+        {
+          "bytes": 40656728,
+          "channel": -1,
+          "dst": 4,
+          "error": 0.0,
+          "lost": 0,
+          "mbps": 1000.0,
+          "peak_queue": 2,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 549,
+          "rssi": 0.0,
+          "src": 3,
+          "utilization": 0.00012695444444444444
+        },
+        {
+          "bytes": 18430752,
+          "channel": -1,
+          "dst": 3,
+          "error": 0.0,
+          "lost": 0,
+          "mbps": 1000.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 366,
+          "rssi": 0.0,
+          "src": 4,
+          "utilization": 6.523555555555556e-05
+        },
+        {
+          "bytes": 40656728,
+          "channel": -1,
+          "dst": 5,
+          "error": 0.0,
+          "lost": 0,
+          "mbps": 1000.0,
+          "peak_queue": 3,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 3004,
+          "rssi": 0.0,
+          "src": 4,
+          "utilization": 0.00012695444444444444
+        },
+        {
+          "bytes": 18430752,
+          "channel": -1,
+          "dst": 4,
+          "error": 0.0,
+          "lost": 0,
+          "mbps": 1000.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 222,
+          "rssi": 0.0,
+          "src": 5,
+          "utilization": 6.523555555555556e-05
+        },
+        {
+          "bytes": 40656728,
+          "channel": -1,
+          "dst": 6,
+          "error": 0.0,
+          "lost": 0,
+          "mbps": 1000.0,
+          "peak_queue": 3,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 10109,
+          "rssi": 0.0,
+          "src": 5,
+          "utilization": 0.00012695444444444444
+        },
+        {
+          "bytes": 18430752,
+          "channel": -1,
+          "dst": 5,
+          "error": 0.0,
+          "lost": 0,
+          "mbps": 1000.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 114,
+          "rssi": 0.0,
+          "src": 6,
+          "utilization": 6.523555555555556e-05
+        },
+        {
+          "bytes": 30744,
+          "channel": -1,
+          "dst": 7,
+          "error": 0.0,
+          "lost": 0,
+          "mbps": 1000.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 0,
+          "rssi": 0.0,
+          "src": 6,
+          "utilization": 1.5814814814814816e-07
+        },
+        {
+          "bytes": 48000,
+          "channel": -1,
+          "dst": 8,
+          "error": 0.0,
+          "lost": 0,
+          "mbps": 1000.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 0,
+          "rssi": 0.0,
+          "src": 6,
+          "utilization": 1.777777777777778e-07
+        },
+        {
+          "bytes": 0,
+          "channel": -1,
+          "dst": 9,
+          "error": 0.0,
+          "lost": 0,
+          "mbps": 1000.0,
+          "peak_queue": 0,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 0,
+          "rssi": 0.0,
+          "src": 6,
+          "utilization": 0.0
+        },
+        {
+          "bytes": 13177848,
+          "channel": -1,
+          "dst": 10,
+          "error": 0.0,
+          "lost": 0,
+          "mbps": 1000.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 153,
+          "rssi": 0.0,
+          "src": 6,
+          "utilization": 4.132814814814815e-05
+        },
+        {
+          "bytes": 27583028,
+          "channel": -1,
+          "dst": 11,
+          "error": 0.0,
+          "lost": 0,
+          "mbps": 1000.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 9126,
+          "rssi": 0.0,
+          "src": 6,
+          "utilization": 8.596222222222222e-05
+        },
+        {
+          "bytes": 52948,
+          "channel": -1,
+          "dst": 6,
+          "error": 0.0,
+          "lost": 0,
+          "mbps": 1000.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 0,
+          "rssi": 0.0,
+          "src": 7,
+          "utilization": 1.5814814814814816e-07
+        },
+        {
+          "bytes": 51200,
+          "channel": -1,
+          "dst": 6,
+          "error": 0.0,
+          "lost": 0,
+          "mbps": 1000.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 0,
+          "rssi": 0.0,
+          "src": 8,
+          "utilization": 1.777777777777778e-07
+        },
+        {
+          "bytes": 0,
+          "channel": -1,
+          "dst": 6,
+          "error": 0.0,
+          "lost": 0,
+          "mbps": 1000.0,
+          "peak_queue": 0,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 0,
+          "rssi": 0.0,
+          "src": 9,
+          "utilization": 0.0
+        },
+        {
+          "bytes": 10316236,
+          "channel": -1,
+          "dst": 6,
+          "error": 0.0,
+          "lost": 0,
+          "mbps": 1000.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 0,
+          "rssi": 0.0,
+          "src": 10,
+          "utilization": 3.503481481481481e-05
+        },
+        {
+          "bytes": 9147152,
+          "channel": 50036,
+          "dst": 100,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 9,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 1143191,
+          "rssi": -46.98242509439324,
+          "src": 10,
+          "utilization": 0.0002140625925925926
+        },
+        {
+          "bytes": 56040,
+          "channel": 50036,
+          "dst": 102,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 12636,
+          "rssi": -46.98242509439324,
+          "src": 10,
+          "utilization": 2.928888888888889e-06
+        },
+        {
+          "bytes": 695496,
+          "channel": 50036,
+          "dst": 104,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 2,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 56624,
+          "rssi": -46.98242509439324,
+          "src": 10,
+          "utilization": 1.1597777777777778e-05
+        },
+        {
+          "bytes": 427720,
+          "channel": 50036,
+          "dst": 106,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 2,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 20098,
+          "rssi": -46.98242509439324,
+          "src": 10,
+          "utilization": 6.0844444444444445e-06
+        },
+        {
+          "bytes": 805440,
+          "channel": 50036,
+          "dst": 108,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 276189,
+          "rssi": -46.98242509439324,
+          "src": 10,
+          "utilization": 6.265e-05
+        },
+        {
+          "bytes": 56408,
+          "channel": 50036,
+          "dst": 110,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 12582,
+          "rssi": -46.98242509439324,
+          "src": 10,
+          "utilization": 2.939259259259259e-06
+        },
+        {
+          "bytes": 700144,
+          "channel": 50036,
+          "dst": 112,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 2,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 57362,
+          "rssi": -46.98242509439324,
+          "src": 10,
+          "utilization": 1.178962962962963e-05
+        },
+        {
+          "bytes": 427720,
+          "channel": 50036,
+          "dst": 114,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 19454,
+          "rssi": -46.98242509439324,
+          "src": 10,
+          "utilization": 6.1188888888888886e-06
+        },
+        {
+          "bytes": 805320,
+          "channel": 50036,
+          "dst": 116,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 277312,
+          "rssi": -46.98242509439324,
+          "src": 10,
+          "utilization": 6.251925925925926e-05
+        },
+        {
+          "bytes": 56408,
+          "channel": 50036,
+          "dst": 118,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 12762,
+          "rssi": -46.98242509439324,
+          "src": 10,
+          "utilization": 2.988148148148148e-06
+        },
+        {
+          "bytes": 8193260,
+          "channel": -1,
+          "dst": 6,
+          "error": 0.0,
+          "lost": 0,
+          "mbps": 1000.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 0,
+          "rssi": 0.0,
+          "src": 11,
+          "utilization": 3.053666666666667e-05
+        },
+        {
+          "bytes": 14451708,
+          "channel": 50044,
+          "dst": 101,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 16,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 1259673,
+          "rssi": -46.98242509439324,
+          "src": 11,
+          "utilization": 0.00019742740740740742
+        },
+        {
+          "bytes": 2702880,
+          "channel": 50044,
+          "dst": 103,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 112464,
+          "rssi": -46.98242509439324,
+          "src": 11,
+          "utilization": 4.157925925925926e-05
+        },
+        {
+          "bytes": 69480,
+          "channel": 50044,
+          "dst": 105,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 6426,
+          "rssi": -46.98242509439324,
+          "src": 11,
+          "utilization": 1.8111111111111111e-06
+        },
+        {
+          "bytes": 0,
+          "channel": 50044,
+          "dst": 107,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 0,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 0,
+          "rssi": -46.98242509439324,
+          "src": 11,
+          "utilization": 0.0
+        },
+        {
+          "bytes": 2441860,
+          "channel": 50044,
+          "dst": 109,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 136617,
+          "rssi": -46.98242509439324,
+          "src": 11,
+          "utilization": 3.452666666666667e-05
+        },
+        {
+          "bytes": 2702880,
+          "channel": 50044,
+          "dst": 111,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 113590,
+          "rssi": -46.98242509439324,
+          "src": 11,
+          "utilization": 4.164e-05
+        },
+        {
+          "bytes": 69480,
+          "channel": 50044,
+          "dst": 113,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 6732,
+          "rssi": -46.98242509439324,
+          "src": 11,
+          "utilization": 1.8111111111111111e-06
+        },
+        {
+          "bytes": 0,
+          "channel": 50044,
+          "dst": 115,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 0,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 0,
+          "rssi": -46.98242509439324,
+          "src": 11,
+          "utilization": 0.0
+        },
+        {
+          "bytes": 2441860,
+          "channel": 50044,
+          "dst": 117,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 136012,
+          "rssi": -46.98242509439324,
+          "src": 11,
+          "utilization": 3.436074074074074e-05
+        },
+        {
+          "bytes": 2702880,
+          "channel": 50044,
+          "dst": 119,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 111167,
+          "rssi": -46.98242509439324,
+          "src": 11,
+          "utilization": 4.145777777777778e-05
+        },
+        {
+          "bytes": 8752356,
+          "channel": 50036,
+          "dst": 10,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 13,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 1447567,
+          "rssi": -46.98242509439324,
+          "src": 100,
+          "utilization": 0.00020859148148148147
+        },
+        {
+          "bytes": 471072,
+          "channel": 50044,
+          "dst": 11,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 22,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 2567477,
+          "rssi": -46.98242509439324,
+          "src": 101,
+          "utilization": 9.920407407407407e-05
+        },
+        {
+          "bytes": 43452,
+          "channel": 50036,
+          "dst": 10,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 23607,
+          "rssi": -46.98242509439324,
+          "src": 102,
+          "utilization": 5.07e-06
+        },
+        {
+          "bytes": 2432700,
+          "channel": 50044,
+          "dst": 11,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 111245,
+          "rssi": -46.98242509439324,
+          "src": 103,
+          "utilization": 3.958444444444444e-05
+        },
+        {
+          "bytes": 86540,
+          "channel": 50036,
+          "dst": 10,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 3,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 71701,
+          "rssi": -46.98242509439324,
+          "src": 104,
+          "utilization": 9.798518518518519e-06
+        },
+        {
+          "bytes": 84540,
+          "channel": 50044,
+          "dst": 11,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 12042,
+          "rssi": -46.98242509439324,
+          "src": 105,
+          "utilization": 2.935925925925926e-06
+        },
+        {
+          "bytes": 25120,
+          "channel": 50036,
+          "dst": 10,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 3,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 29118,
+          "rssi": -46.98242509439324,
+          "src": 106,
+          "utilization": 3.7562962962962964e-06
+        },
+        {
+          "bytes": 0,
+          "channel": 50044,
+          "dst": 11,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 0,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 0,
+          "rssi": -46.98242509439324,
+          "src": 107,
+          "utilization": 0.0
+        },
+        {
+          "bytes": 604620,
+          "channel": 50036,
+          "dst": 10,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 274139,
+          "rssi": -46.98242509439324,
+          "src": 108,
+          "utilization": 6.0066666666666665e-05
+        },
+        {
+          "bytes": 127524,
+          "channel": 50044,
+          "dst": 11,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 2,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 153392,
+          "rssi": -46.98242509439324,
+          "src": 109,
+          "utilization": 2.1414074074074072e-05
+        },
+        {
+          "bytes": 43660,
+          "channel": 50036,
+          "dst": 10,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 23499,
+          "rssi": -46.98242509439324,
+          "src": 110,
+          "utilization": 5.086296296296296e-06
+        },
+        {
+          "bytes": 2432700,
+          "channel": 50044,
+          "dst": 11,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 110963,
+          "rssi": -46.98242509439324,
+          "src": 111,
+          "utilization": 3.9425555555555555e-05
+        },
+        {
+          "bytes": 87008,
+          "channel": 50036,
+          "dst": 10,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 3,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 67366,
+          "rssi": -46.98242509439324,
+          "src": 112,
+          "utilization": 9.857777777777778e-06
+        },
+        {
+          "bytes": 84500,
+          "channel": 50044,
+          "dst": 11,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 11205,
+          "rssi": -46.98242509439324,
+          "src": 113,
+          "utilization": 2.884814814814815e-06
+        },
+        {
+          "bytes": 25200,
+          "channel": 50036,
+          "dst": 10,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 3,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 31228,
+          "rssi": -46.98242509439324,
+          "src": 114,
+          "utilization": 3.764814814814815e-06
+        },
+        {
+          "bytes": 0,
+          "channel": 50044,
+          "dst": 11,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 0,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 0,
+          "rssi": -46.98242509439324,
+          "src": 115,
+          "utilization": 0.0
+        },
+        {
+          "bytes": 604620,
+          "channel": 50036,
+          "dst": 10,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 274293,
+          "rssi": -46.98242509439324,
+          "src": 116,
+          "utilization": 6.001333333333333e-05
+        },
+        {
+          "bytes": 127524,
+          "channel": 50044,
+          "dst": 11,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 3,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 155754,
+          "rssi": -46.98242509439324,
+          "src": 117,
+          "utilization": 2.1337407407407407e-05
+        },
+        {
+          "bytes": 43660,
+          "channel": 50036,
+          "dst": 10,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 23850,
+          "rssi": -46.98242509439324,
+          "src": 118,
+          "utilization": 5.13962962962963e-06
+        },
+        {
+          "bytes": 2432700,
+          "channel": 50044,
+          "dst": 11,
+          "error": 0.01,
+          "lost": 0,
+          "mbps": 433.0,
+          "peak_queue": 1,
+          "quality": 1.0,
+          "queue": 0,
+          "queue_us": 111144,
+          "rssi": -46.98242509439324,
+          "src": 119,
+          "utilization": 3.9425555555555555e-05
+        }
+      ],
+      "nodes": [
+        {
+          "faults": [],
+          "id": 1,
+          "role": "infrastructure",
+          "rx": 18413818,
+          "tx": 40656728,
+          "type": "Internet",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 2,
+          "role": "infrastructure",
+          "rx": 0,
+          "tx": 0,
+          "type": "ISP",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 3,
+          "role": "infrastructure",
+          "rx": 0,
+          "tx": 0,
+          "type": "Gateway",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 4,
+          "role": "infrastructure",
+          "rx": 0,
+          "tx": 0,
+          "type": "Firewall",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 5,
+          "role": "infrastructure",
+          "rx": 0,
+          "tx": 0,
+          "type": "Router",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 6,
+          "role": "infrastructure",
+          "rx": 0,
+          "tx": 0,
+          "type": "Switch",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 7,
+          "role": "infrastructure",
+          "rx": 30744,
+          "tx": 52948,
+          "type": "DNS",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 8,
+          "role": "infrastructure",
+          "rx": 48000,
+          "tx": 51200,
+          "type": "DHCP",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 9,
+          "role": "infrastructure",
+          "rx": 0,
+          "tx": 0,
+          "type": "Server",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 10,
+          "role": "infrastructure",
+          "rx": 0,
+          "tx": 0,
+          "type": "AP",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 11,
+          "role": "infrastructure",
+          "rx": 0,
+          "tx": 0,
+          "type": "AP",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 100,
+          "role": "player",
+          "rx": 9147152,
+          "tx": 8735792,
+          "type": "Client",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 101,
+          "role": "student",
+          "rx": 14451708,
+          "tx": 470792,
+          "type": "Client",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 102,
+          "role": "teacher",
+          "rx": 56040,
+          "tx": 43452,
+          "type": "Client",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 103,
+          "role": "teacher",
+          "rx": 2702880,
+          "tx": 2432700,
+          "type": "Client",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 104,
+          "role": "student",
+          "rx": 695496,
+          "tx": 86540,
+          "type": "Client",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 105,
+          "role": "student",
+          "rx": 69480,
+          "tx": 84540,
+          "type": "Client",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 106,
+          "role": "student",
+          "rx": 427720,
+          "tx": 25120,
+          "type": "Client",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 107,
+          "role": "student",
+          "rx": 0,
+          "tx": 0,
+          "type": "Client",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 108,
+          "role": "student",
+          "rx": 805440,
+          "tx": 604620,
+          "type": "Client",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 109,
+          "role": "student",
+          "rx": 2441860,
+          "tx": 127524,
+          "type": "Client",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 110,
+          "role": "student",
+          "rx": 56408,
+          "tx": 43660,
+          "type": "Client",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 111,
+          "role": "student",
+          "rx": 2702880,
+          "tx": 2432700,
+          "type": "Client",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 112,
+          "role": "student",
+          "rx": 700144,
+          "tx": 87008,
+          "type": "Client",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 113,
+          "role": "student",
+          "rx": 69480,
+          "tx": 84500,
+          "type": "Client",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 114,
+          "role": "student",
+          "rx": 427720,
+          "tx": 25200,
+          "type": "Client",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 115,
+          "role": "student",
+          "rx": 0,
+          "tx": 0,
+          "type": "Client",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 116,
+          "role": "student",
+          "rx": 805320,
+          "tx": 604530,
+          "type": "Client",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 117,
+          "role": "student",
+          "rx": 2441860,
+          "tx": 127524,
+          "type": "Client",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 118,
+          "role": "student",
+          "rx": 56408,
+          "tx": 43660,
+          "type": "Client",
+          "up": true
+        },
+        {
+          "faults": [],
+          "id": 119,
+          "role": "student",
+          "rx": 2702880,
+          "tx": 2432700,
+          "type": "Client",
+          "up": true
+        }
+      ],
+      "received": 117300,
+      "retries": 3032,
+      "sent": 117829,
+      "us": 2700000000
+    },
+    "scheduled": [],
+    "speedtest": {
+      "download": {
+        "data_loss": 0.014439773350392926,
+        "data_received": 5392,
+        "data_sent": 5471,
+        "jitter_ms": 1.8712222222222228,
+        "loss": 0.0,
+        "mbps": 70.4736,
+        "payload_bytes": 7047360,
+        "received": 10,
+        "rtt_ms": 21.0728,
+        "samples_ms": [
+          22.23,
+          15.242,
+          14.946,
+          23.151,
+          22.642,
+          22.615,
+          22.275,
+          22.303,
+          22.573,
+          22.751
+        ],
+        "window_us": 800000
+      },
+      "idle": {
+        "jitter_ms": 1.109666666666667,
+        "loss": 0.0,
+        "received": 10,
+        "rtt_ms": 13.417599999999998,
+        "samples_ms": [
+          12.562,
+          15.582,
+          13.183,
+          13.56,
+          13.082,
+          12.571,
+          13.853,
+          12.902,
+          13.584,
+          13.297
+        ]
+      },
+      "upload": {
+        "data_loss": 0.0020920502092049986,
+        "data_received": 5247,
+        "data_sent": 5258,
+        "jitter_ms": 0.24787499999999962,
+        "loss": 0.09999999999999998,
+        "mbps": 62.1792,
+        "payload_bytes": 6217920,
+        "received": 9,
+        "rtt_ms": 48.37566666666666,
+        "samples_ms": [
+          null,
+          47.484,
+          47.404,
+          47.654,
+          48.741,
+          48.874,
+          48.887,
+          48.872,
+          48.914,
+          48.551
+        ],
+        "window_us": 800000
+      }
+    }
+  }
+}

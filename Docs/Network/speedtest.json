@@ -1,0 +1,338 @@
+{
+  "plan": {
+    "apps": {
+      "applications": {
+        "browser": {
+          "download": 4600,
+          "interval_us": 18000000,
+          "priority": 2,
+          "protocol": "HTTP",
+          "retry": 1,
+          "timeout_us": 2000000,
+          "upload": 300
+        },
+        "conference": {
+          "download": 1000,
+          "interval_us": 1000000,
+          "priority": 3,
+          "protocol": "UDP",
+          "retry": 0,
+          "timeout_us": 150000,
+          "upload": 900
+        },
+        "download": {
+          "download": 12000000,
+          "interval_us": 0,
+          "priority": 1,
+          "protocol": "HTTPS",
+          "retry": 2,
+          "timeout_us": 30000000,
+          "upload": 300
+        },
+        "leaderboard": {
+          "download": 320,
+          "interval_us": 20000000,
+          "priority": 2,
+          "protocol": "HTTPS",
+          "retry": 1,
+          "timeout_us": 1000000,
+          "upload": 160
+        },
+        "offline": {
+          "interval_us": 0,
+          "protocol": "offline"
+        },
+        "online_game": {
+          "download": 120,
+          "interval_us": 400000,
+          "priority": 3,
+          "protocol": "UDP",
+          "retry": 0,
+          "timeout_us": 120000,
+          "upload": 90
+        },
+        "sync": {
+          "download": 1000,
+          "interval_us": 45000000,
+          "priority": 0,
+          "protocol": "HTTPS",
+          "retry": 1,
+          "timeout_us": 1500000,
+          "upload": 1200
+        },
+        "update": {
+          "download": 14000,
+          "interval_us": 90000000,
+          "priority": 0,
+          "protocol": "HTTP",
+          "retry": 2,
+          "timeout_us": 2500000,
+          "upload": 200
+        },
+        "video": {
+          "download": 7200,
+          "interval_us": 8000000,
+          "priority": 1,
+          "protocol": "HTTPS",
+          "retry": 2,
+          "segment_us": 8000000,
+          "timeout_us": 2500000,
+          "upload": 120
+        }
+      },
+      "dns_ttl_us": 60000000,
+      "download_start_us": 60000000,
+      "ipv4": {
+        "gateway": "10.14.0.1",
+        "mask": 22,
+        "network": 168689664,
+        "pool_first": 10,
+        "pool_size": 900
+      },
+      "lease_us": 600000000,
+      "mapping_us": 30000000,
+      "port_first": 20000,
+      "ports": 2000,
+      "renew_us": 300000000,
+      "rotation": [
+        "online_game",
+        "video",
+        "leaderboard",
+        "conference",
+        "browser",
+        "sync",
+        "update",
+        "offline"
+      ],
+      "service_timeout_us": 300000,
+      "tcp": {
+        "initial_window": 4,
+        "keepalive_us": 12000000,
+        "max_retries": 4,
+        "receiver_window": 96,
+        "rto_us": 150000,
+        "segment": 1400
+      }
+    },
+    "command": "speedtest",
+    "config": {
+      "aps": [
+        10,
+        11
+      ],
+      "clients": 20,
+      "delay_us": 6000,
+      "dhcp": 8,
+      "diagnostics": {
+        "download_window": 150,
+        "probes": 10,
+        "upload_window": 264
+      },
+      "dns": 7,
+      "down_mbps": 80,
+      "down_queue": 67,
+      "duration_us": 2700000000,
+      "exercise": {
+        "duration_us": 25000000,
+        "node": 10,
+        "speedtest_us": 60000000,
+        "start_us": 900000000
+      },
+      "faults": [
+        {
+          "cause": "short",
+          "max_s": 15,
+          "min_s": 5,
+          "node": 10,
+          "probability": 0.03
+        },
+        {
+          "cause": "ap",
+          "max_s": 45,
+          "min_s": 15,
+          "node": 11,
+          "probability": 0.015
+        },
+        {
+          "cause": "isp",
+          "max_s": 120,
+          "min_s": 45,
+          "node": 2,
+          "probability": 0.005
+        }
+      ],
+      "first_client": 100,
+      "frame_us": 22,
+      "interference": 0.01,
+      "lan_mbps": 1000,
+      "links": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          7
+        ],
+        [
+          6,
+          8
+        ],
+        [
+          6,
+          9
+        ],
+        [
+          6,
+          10
+        ],
+        [
+          6,
+          11
+        ]
+      ],
+      "local": 9,
+      "max_clients": 300,
+      "name": "School_WiFi_Default",
+      "nodes": {
+        "1": "Internet",
+        "10": "AP",
+        "11": "AP",
+        "2": "ISP",
+        "3": "Gateway",
+        "4": "Firewall",
+        "5": "Router",
+        "6": "Switch",
+        "7": "DNS",
+        "8": "DHCP",
+        "9": "Server"
+      },
+      "process_us": 3,
+      "prop_us": 30,
+      "queue": 96,
+      "radio": {
+        "band": 5,
+        "channel": 36,
+        "distance": 6,
+        "nic": 433,
+        "power": 20,
+        "standard": "wifi5",
+        "wall_db": 5
+      },
+      "radios": {
+        "11": {
+          "channel": 44
+        }
+      },
+      "reconnect_us": 100000,
+      "retry_limit": 4,
+      "roles": {
+        "100": "player",
+        "102": "teacher",
+        "103": "teacher"
+      },
+      "seed": 42,
+      "server": 1,
+      "slot_us": 9,
+      "standards": {
+        "wifi4": 144,
+        "wifi5": 433,
+        "wifi6": 600,
+        "wifi6e": 1200
+      },
+      "up_mbps": 65,
+      "up_queue": 205,
+      "wan": [
+        2,
+        3
+      ],
+      "wifi_mbps": 433,
+      "window": 8
+    },
+    "manual": []
+  },
+  "result": {
+    "download": {
+      "data_loss": 0.0,
+      "data_received": 6145,
+      "data_sent": 6145,
+      "jitter_ms": 0.2678888888888886,
+      "loss": 0.0,
+      "mbps": 76.7664,
+      "payload_bytes": 7676640,
+      "received": 10,
+      "rtt_ms": 22.411,
+      "samples_ms": [
+        22.455,
+        22.121,
+        22.483,
+        22.317,
+        22.154,
+        22.535,
+        22.533,
+        22.636,
+        22.804,
+        22.072
+      ],
+      "window_us": 800000
+    },
+    "idle": {
+      "jitter_ms": 0.05700000000000058,
+      "loss": 0.0,
+      "received": 10,
+      "rtt_ms": 12.555699999999998,
+      "samples_ms": [
+        12.544,
+        12.508,
+        12.589,
+        12.508,
+        12.562,
+        12.58,
+        12.517,
+        12.625,
+        12.571,
+        12.553
+      ]
+    },
+    "upload": {
+      "data_loss": 0.0,
+      "data_received": 5258,
+      "data_sent": 5258,
+      "jitter_ms": 0.09555555555555549,
+      "loss": 0.0,
+      "mbps": 62.2512,
+      "payload_bytes": 6225120,
+      "received": 10,
+      "rtt_ms": 48.863,
+      "samples_ms": [
+        48.722,
+        48.817,
+        48.898,
+        48.896,
+        48.813,
+        48.938,
+        48.949,
+        48.745,
+        48.952,
+        48.9
+      ],
+      "window_us": 800000
+    }
+  }
+}

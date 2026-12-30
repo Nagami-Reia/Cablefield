@@ -1,0 +1,54 @@
+[
+  {
+    "app_id": "compute",
+    "name": "Vector",
+    "category": "compute",
+    "requires_network": false,
+    "profile": "",
+    "baseline_workload": {
+      "cpu": 0.5,
+      "gpu": 0.4,
+      "memory_gb": 1,
+      "storage_mbps": 0.5
+    },
+    "peak_workload": {
+      "cpu": 0.95,
+      "gpu": 0.9,
+      "memory_gb": 3,
+      "storage_mbps": 4
+    },
+    "supported_device_types": [
+      "Laptop",
+      "Tablet",
+      "Smartphone"
+    ],
+    "split_view_supported": true,
+    "min_performance": 10
+  },
+  {
+    "app_id": "relay",
+    "name": "Relay",
+    "category": "online",
+    "requires_network": true,
+    "profile": "online_game",
+    "baseline_workload": {
+      "cpu": 0.15,
+      "gpu": 0.08,
+      "memory_gb": 0.5,
+      "storage_mbps": 0.1
+    },
+    "peak_workload": {
+      "cpu": 0.35,
+      "gpu": 0.25,
+      "memory_gb": 1,
+      "storage_mbps": 1
+    },
+    "supported_device_types": [
+      "Laptop",
+      "Tablet",
+      "Smartphone"
+    ],
+    "split_view_supported": true,
+    "min_performance": 10
+  }
+]

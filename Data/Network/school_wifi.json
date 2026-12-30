@@ -1,0 +1,150 @@
+{
+  "seed": 42,
+  "clients": 20,
+  "duration_us": 2700000000,
+  "queue": 96,
+  "wifi_mbps": 433,
+  "interference": 0.01,
+  "down_mbps": 80,
+  "up_mbps": 65,
+  "delay_us": 6000,
+  "aps": [
+    10,
+    11
+  ],
+  "server": 1,
+  "dns": 7,
+  "dhcp": 8,
+  "local": 9,
+  "first_client": 100,
+  "name": "School_WiFi_Default",
+  "max_clients": 300,
+  "process_us": 3,
+  "prop_us": 30,
+  "lan_mbps": 1000,
+  "down_queue": 67,
+  "up_queue": 205,
+  "slot_us": 9,
+  "window": 8,
+  "retry_limit": 4,
+  "frame_us": 22,
+  "reconnect_us": 100000,
+  "radio": {
+    "standard": "wifi5",
+    "band": 5,
+    "power": 20,
+    "distance": 6,
+    "wall_db": 5,
+    "nic": 433,
+    "channel": 36
+  },
+  "standards": {
+    "wifi4": 144,
+    "wifi5": 433,
+    "wifi6": 600,
+    "wifi6e": 1200
+  },
+  "nodes": {
+    "1": "Internet",
+    "2": "ISP",
+    "3": "Gateway",
+    "4": "Firewall",
+    "5": "Router",
+    "6": "Switch",
+    "7": "DNS",
+    "8": "DHCP",
+    "9": "Server",
+    "10": "AP",
+    "11": "AP"
+  },
+  "links": [
+    [
+      1,
+      2
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      5,
+      6
+    ],
+    [
+      6,
+      7
+    ],
+    [
+      6,
+      8
+    ],
+    [
+      6,
+      9
+    ],
+    [
+      6,
+      10
+    ],
+    [
+      6,
+      11
+    ]
+  ],
+  "faults": [
+    {
+      "node": 10,
+      "cause": "short",
+      "probability": 0.03,
+      "min_s": 5,
+      "max_s": 15
+    },
+    {
+      "node": 11,
+      "cause": "ap",
+      "probability": 0.015,
+      "min_s": 15,
+      "max_s": 45
+    },
+    {
+      "node": 2,
+      "cause": "isp",
+      "probability": 0.005,
+      "min_s": 45,
+      "max_s": 120
+    }
+  ],
+  "exercise": {
+    "node": 10,
+    "start_us": 900000000,
+    "duration_us": 25000000,
+    "speedtest_us": 60000000
+  },
+  "roles": {
+    "100": "player",
+    "102": "teacher",
+    "103": "teacher"
+  },
+  "diagnostics": {
+    "probes": 10,
+    "download_window": 150,
+    "upload_window": 264
+  },
+  "wan": [
+    2,
+    3
+  ],
+  "radios": {
+    "11": {
+      "channel": 44
+    }
+  }
+}

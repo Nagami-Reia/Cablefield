@@ -1,0 +1,412 @@
+[
+  {
+    "model_id": "air",
+    "model_name": "Aero 13",
+    "device_type": "Laptop",
+    "manufacturer": "Apple",
+    "revision": 1,
+    "specs": {
+      "width_mm": 304.1,
+      "depth_mm": 215,
+      "thickness_mm": 11.3,
+      "mass_g": 1240,
+      "diagonal_in": 13.6,
+      "width_px": 2560,
+      "height_px": 1664,
+      "capacity_wh": 52.6
+    },
+    "sources": [
+      {
+        "url": "https://support.apple.com/en-us/111867",
+        "variant": "MacBook Air M2 2022",
+        "accessed": "2026-12-29",
+        "fields": [
+          "width_mm",
+          "depth_mm",
+          "thickness_mm",
+          "mass_g",
+          "diagonal_in",
+          "width_px",
+          "height_px",
+          "capacity_wh"
+        ],
+        "provenance": "manufacturer",
+        "confidence": "high"
+      }
+    ],
+    "tuning": {
+      "idle_w": 3,
+      "screen_w": 4,
+      "cpu_peak_w": 14,
+      "gpu_peak_w": 9,
+      "max_charge_w": 30,
+      "ram_gb": 8,
+      "performance_index": 105,
+      "split": true,
+      "thermal_mass_j_per_k": 120,
+      "cooling_w_per_k": 0.4411764705882353,
+      "network_profile_id": "school",
+      "supported_connection_types": [
+        "wifi"
+      ]
+    },
+    "provenance": "gameplay_assumption",
+    "confidence": "low",
+    "notes": "Tuning is synthetic. Omitted specs are unknown."
+  },
+  {
+    "model_id": "desk",
+    "model_name": "Ledger 14",
+    "device_type": "Laptop",
+    "manufacturer": "Lenovo",
+    "revision": 1,
+    "specs": {
+      "width_mm": 315.9,
+      "depth_mm": 223.7,
+      "thickness_mm": 17.7,
+      "capacity_wh": 52.5
+    },
+    "sources": [
+      {
+        "url": "https://psref.lenovo.com/Detail/ThinkPad_T14_Gen_5_Intel?M=21ML00DHSG",
+        "variant": "ThinkPad T14 Gen 5 Intel 21ML00DHSG",
+        "accessed": "2026-12-29",
+        "fields": [
+          "width_mm",
+          "depth_mm",
+          "thickness_mm",
+          "capacity_wh"
+        ],
+        "provenance": "manufacturer",
+        "confidence": "high"
+      }
+    ],
+    "tuning": {
+      "idle_w": 4,
+      "screen_w": 5,
+      "cpu_peak_w": 21,
+      "gpu_peak_w": 10,
+      "max_charge_w": 35,
+      "ram_gb": 16,
+      "performance_index": 115,
+      "split": true,
+      "thermal_mass_j_per_k": 120,
+      "cooling_w_per_k": 0.5882352941176471,
+      "network_profile_id": "school",
+      "supported_connection_types": [
+        "wifi"
+      ]
+    },
+    "provenance": "gameplay_assumption",
+    "confidence": "low",
+    "notes": "Tuning is synthetic. Omitted specs are unknown."
+  },
+  {
+    "model_id": "forge",
+    "model_name": "Forge 16",
+    "device_type": "Laptop",
+    "manufacturer": "Lenovo",
+    "revision": 1,
+    "specs": {
+      "capacity_wh": 80,
+      "width_mm": 363.4,
+      "depth_mm": 261.75
+    },
+    "sources": [
+      {
+        "url": "https://psref.lenovo.com/syspool/Sys/PDF/Legion/Legion_Pro_5_16IRX9/Legion_Pro_5_16IRX9_Spec.pdf",
+        "variant": "Legion Pro 5 16IRX9 80Wh",
+        "accessed": "2026-12-29",
+        "fields": [
+          "capacity_wh",
+          "width_mm",
+          "depth_mm"
+        ],
+        "provenance": "manufacturer",
+        "confidence": "high"
+      }
+    ],
+    "tuning": {
+      "idle_w": 9,
+      "screen_w": 8,
+      "cpu_peak_w": 45,
+      "gpu_peak_w": 75,
+      "max_charge_w": 45,
+      "ram_gb": 32,
+      "performance_index": 220,
+      "split": true,
+      "thermal_mass_j_per_k": 120,
+      "cooling_w_per_k": 2.014705882352941,
+      "network_profile_id": "school",
+      "supported_connection_types": [
+        "wifi"
+      ]
+    },
+    "provenance": "gameplay_assumption",
+    "confidence": "low",
+    "notes": "Tuning is synthetic. Omitted specs are unknown."
+  },
+  {
+    "model_id": "studio",
+    "model_name": "Slate 14",
+    "device_type": "Laptop",
+    "manufacturer": "Apple",
+    "revision": 1,
+    "specs": {
+      "width_mm": 312.6,
+      "depth_mm": 221.2,
+      "thickness_mm": 15.5,
+      "diagonal_in": 14.2,
+      "width_px": 3024,
+      "height_px": 1964,
+      "capacity_wh": 70
+    },
+    "sources": [
+      {
+        "url": "https://support.apple.com/en-us/117735",
+        "variant": "MacBook Pro 14 M3 Nov 2023",
+        "accessed": "2026-12-29",
+        "fields": [
+          "width_mm",
+          "depth_mm",
+          "thickness_mm",
+          "diagonal_in",
+          "width_px",
+          "height_px",
+          "capacity_wh"
+        ],
+        "provenance": "manufacturer",
+        "confidence": "high"
+      }
+    ],
+    "tuning": {
+      "idle_w": 4,
+      "screen_w": 6,
+      "cpu_peak_w": 22,
+      "gpu_peak_w": 18,
+      "max_charge_w": 40,
+      "ram_gb": 16,
+      "performance_index": 145,
+      "split": true,
+      "thermal_mass_j_per_k": 120,
+      "cooling_w_per_k": 0.7352941176470589,
+      "network_profile_id": "school",
+      "supported_connection_types": [
+        "wifi"
+      ]
+    },
+    "provenance": "gameplay_assumption",
+    "confidence": "low",
+    "notes": "Tuning is synthetic. Omitted specs are unknown."
+  },
+  {
+    "model_id": "mini",
+    "model_name": "Folio S",
+    "device_type": "Tablet",
+    "manufacturer": "Apple",
+    "revision": 1,
+    "specs": {
+      "width_mm": 134.8,
+      "depth_mm": 195.4,
+      "thickness_mm": 6.3,
+      "mass_g": 293,
+      "diagonal_in": 8.3,
+      "width_px": 1488,
+      "height_px": 2266,
+      "capacity_wh": 19.3
+    },
+    "sources": [
+      {
+        "url": "https://support.apple.com/en-us/111886",
+        "variant": "iPad mini 6 Wi-Fi",
+        "accessed": "2026-12-29",
+        "fields": [
+          "width_mm",
+          "depth_mm",
+          "thickness_mm",
+          "mass_g",
+          "diagonal_in",
+          "width_px",
+          "height_px",
+          "capacity_wh"
+        ],
+        "provenance": "manufacturer",
+        "confidence": "high"
+      }
+    ],
+    "tuning": {
+      "idle_w": 1,
+      "screen_w": 2,
+      "cpu_peak_w": 5,
+      "gpu_peak_w": 3,
+      "max_charge_w": 12,
+      "ram_gb": 4,
+      "performance_index": 60,
+      "split": true,
+      "thermal_mass_j_per_k": 35,
+      "cooling_w_per_k": 0.16176470588235295,
+      "network_profile_id": "school",
+      "supported_connection_types": [
+        "wifi"
+      ]
+    },
+    "provenance": "gameplay_assumption",
+    "confidence": "low",
+    "notes": "Tuning is synthetic. Omitted specs are unknown."
+  },
+  {
+    "model_id": "folio",
+    "model_name": "Folio L",
+    "device_type": "Tablet",
+    "manufacturer": "Apple",
+    "revision": 1,
+    "specs": {
+      "width_mm": 179.5,
+      "depth_mm": 248.6,
+      "thickness_mm": 7,
+      "mass_g": 477,
+      "capacity_wh": 28.6
+    },
+    "sources": [
+      {
+        "url": "https://support.apple.com/en-us/111840",
+        "variant": "iPad 10 Wi-Fi",
+        "accessed": "2026-12-29",
+        "fields": [
+          "width_mm",
+          "depth_mm",
+          "thickness_mm",
+          "mass_g",
+          "capacity_wh"
+        ],
+        "provenance": "manufacturer",
+        "confidence": "high"
+      }
+    ],
+    "tuning": {
+      "idle_w": 1.2,
+      "screen_w": 3,
+      "cpu_peak_w": 6,
+      "gpu_peak_w": 4,
+      "max_charge_w": 15,
+      "ram_gb": 4,
+      "performance_index": 68,
+      "split": true,
+      "thermal_mass_j_per_k": 35,
+      "cooling_w_per_k": 0.20882352941176469,
+      "network_profile_id": "school",
+      "supported_connection_types": [
+        "wifi"
+      ]
+    },
+    "provenance": "gameplay_assumption",
+    "confidence": "low",
+    "notes": "Tuning is synthetic. Omitted specs are unknown."
+  },
+  {
+    "model_id": "pocket",
+    "model_name": "Pulse S",
+    "device_type": "Smartphone",
+    "manufacturer": "Apple",
+    "revision": 1,
+    "specs": {
+      "width_mm": 71.6,
+      "depth_mm": 147.6,
+      "thickness_mm": 7.8,
+      "mass_g": 171,
+      "diagonal_in": 6.1,
+      "width_px": 1179,
+      "height_px": 2556
+    },
+    "sources": [
+      {
+        "url": "https://support.apple.com/en-us/111831",
+        "variant": "iPhone 15",
+        "accessed": "2026-12-29",
+        "fields": [
+          "width_mm",
+          "depth_mm",
+          "thickness_mm",
+          "mass_g",
+          "diagonal_in",
+          "width_px",
+          "height_px"
+        ],
+        "provenance": "manufacturer",
+        "confidence": "high"
+      }
+    ],
+    "tuning": {
+      "idle_w": 0.6,
+      "screen_w": 1.4,
+      "cpu_peak_w": 4,
+      "gpu_peak_w": 3,
+      "max_charge_w": 12,
+      "ram_gb": 6,
+      "performance_index": 70,
+      "split": false,
+      "thermal_mass_j_per_k": 35,
+      "cooling_w_per_k": 0.1323529411764706,
+      "network_profile_id": "school",
+      "supported_connection_types": [
+        "wifi"
+      ]
+    },
+    "provenance": "gameplay_assumption",
+    "confidence": "low",
+    "notes": "Tuning is synthetic. Omitted specs are unknown."
+  },
+  {
+    "model_id": "plus",
+    "model_name": "Pulse L",
+    "device_type": "Smartphone",
+    "manufacturer": "Apple",
+    "revision": 1,
+    "specs": {
+      "width_mm": 77.8,
+      "depth_mm": 160.9,
+      "thickness_mm": 7.8,
+      "mass_g": 201,
+      "diagonal_in": 6.7,
+      "width_px": 1290,
+      "height_px": 2796
+    },
+    "sources": [
+      {
+        "url": "https://support.apple.com/en-us/111830",
+        "variant": "iPhone 15 Plus",
+        "accessed": "2026-12-29",
+        "fields": [
+          "width_mm",
+          "depth_mm",
+          "thickness_mm",
+          "mass_g",
+          "diagonal_in",
+          "width_px",
+          "height_px"
+        ],
+        "provenance": "manufacturer",
+        "confidence": "high"
+      }
+    ],
+    "tuning": {
+      "idle_w": 0.7,
+      "screen_w": 1.8,
+      "cpu_peak_w": 4,
+      "gpu_peak_w": 3,
+      "max_charge_w": 15,
+      "ram_gb": 6,
+      "performance_index": 72,
+      "split": false,
+      "thermal_mass_j_per_k": 35,
+      "cooling_w_per_k": 0.13970588235294118,
+      "network_profile_id": "school",
+      "supported_connection_types": [
+        "wifi"
+      ]
+    },
+    "provenance": "gameplay_assumption",
+    "confidence": "low",
+    "notes": "Tuning is synthetic. Omitted specs are unknown."
+  }
+]

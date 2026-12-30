@@ -1,0 +1,279 @@
+{
+  "type": "object",
+  "required": [
+    "clients",
+    "duration_us",
+    "queue",
+    "max_clients",
+    "process_us",
+    "window",
+    "slot_us",
+    "first_client",
+    "server",
+    "dns",
+    "dhcp",
+    "down_queue",
+    "up_queue",
+    "seed",
+    "retry_limit",
+    "interference",
+    "aps",
+    "wan",
+    "links",
+    "nodes",
+    "faults",
+    "radio",
+    "standards",
+    "wifi_mbps",
+    "down_mbps",
+    "up_mbps",
+    "lan_mbps",
+    "frame_us",
+    "prop_us",
+    "delay_us",
+    "reconnect_us"
+  ],
+  "properties": {
+    "clients": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "duration_us": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "queue": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "max_clients": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "process_us": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "window": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "slot_us": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "first_client": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "server": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "dns": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "dhcp": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "down_queue": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "up_queue": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "retry_limit": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 12
+    },
+    "interference": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "aps": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "minItems": 1
+    },
+    "wan": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 3,
+        "prefixItems": [
+          {
+            "type": "integer",
+            "minimum": 1
+          },
+          {
+            "type": "integer",
+            "minimum": 1
+          },
+          {
+            "type": "object",
+            "properties": {
+              "queue": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "mbps": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "loss": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
+        ]
+      },
+      "minItems": 1
+    },
+    "nodes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "faults": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "node",
+          "probability",
+          "min_s",
+          "max_s",
+          "cause"
+        ],
+        "properties": {
+          "node": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "probability": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "min_s": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "max_s": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "cause": {
+            "type": "string"
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "radio": {
+      "type": "object",
+      "required": [
+        "band",
+        "distance",
+        "wall_db",
+        "power",
+        "nic",
+        "channel",
+        "standard"
+      ],
+      "properties": {
+        "band": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "distance": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "wall_db": {
+          "type": "number"
+        },
+        "power": {
+          "type": "number"
+        },
+        "nic": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "channel": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "standard": {
+          "type": "string"
+        }
+      }
+    },
+    "standards": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      }
+    },
+    "wifi_mbps": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "down_mbps": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "up_mbps": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "lan_mbps": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "frame_us": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "prop_us": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "delay_us": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "reconnect_us": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

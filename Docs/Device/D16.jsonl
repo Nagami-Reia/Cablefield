@@ -1,0 +1,10 @@
+{"seed":1,"steps":54000,"devices":50,"requests":66200,"events":137009,"peakApps":2,"minWh":0,"maxTemp":66.67218069139489,"heap":5315408,"peakKiB":64988,"wall_ms":716.5927}
+{"seed":2,"steps":54000,"devices":50,"requests":66598,"events":137815,"peakApps":2,"minWh":0,"maxTemp":66.88377715767709,"heap":5295088,"peakKiB":73520,"wall_ms":708.6551}
+{"seed":3,"steps":54000,"devices":50,"requests":65857,"events":136283,"peakApps":2,"minWh":0,"maxTemp":66.99273193217955,"heap":5368144,"peakKiB":73520,"wall_ms":760.461}
+{"seed":4,"steps":54000,"devices":50,"requests":67034,"events":138752,"peakApps":2,"minWh":0,"maxTemp":67.09156176203317,"heap":5359440,"peakKiB":73520,"wall_ms":668.2092000000002}
+{"seed":5,"steps":54000,"devices":50,"requests":66300,"events":137202,"peakApps":2,"minWh":0,"maxTemp":66.69258383122205,"heap":5235480,"peakKiB":80652,"wall_ms":757.2575000000002}
+{"seed":6,"steps":54000,"devices":50,"requests":66607,"events":137855,"peakApps":2,"minWh":0,"maxTemp":66.68976295182027,"heap":5302192,"peakKiB":81492,"wall_ms":677.7295999999997}
+{"seed":7,"steps":54000,"devices":50,"requests":66749,"events":138138,"peakApps":2,"minWh":0,"maxTemp":67.12126394771494,"heap":5383992,"peakKiB":81492,"wall_ms":844.2920000000004}
+{"seed":8,"steps":54000,"devices":50,"requests":65928,"events":136433,"peakApps":2,"minWh":0,"maxTemp":67.08250541906817,"heap":5255408,"peakKiB":82752,"wall_ms":875.6409999999996}
+{"seed":9,"steps":54000,"devices":50,"requests":66600,"events":137839,"peakApps":2,"minWh":0,"maxTemp":66.49700456279231,"heap":5317416,"peakKiB":96940,"wall_ms":871.4484000000002}
+{"seed":10,"steps":54000,"devices":50,"requests":66486,"events":137590,"peakApps":2,"minWh":0,"maxTemp":66.68656715419745,"heap":5363360,"peakKiB":98320,"wall_ms":871.8335999999999}
