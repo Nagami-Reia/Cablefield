@@ -16,6 +16,8 @@ var message=""
 var cap=""
 var frames=[]
 var ready_data=false
+var rig=preload("res://rig.gd").new()
+var notebook
 var angles=0.0
 var orbit=false
 var clock=0.0
@@ -25,6 +27,8 @@ func _ready():
 	Engine.max_fps=90
 	tcp.connect_to_host("127.0.0.1",int(args[0]))
 	add_child(cam)
+	add_child(rig)
+	rig.camera=cam
 	cam.fov=39
 	cam.current=true
 	var world=WorldEnvironment.new()
@@ -39,22 +43,21 @@ func _ready():
 	var sun=DirectionalLight3D.new()
 	add_child(sun)
 	sun.rotation_degrees=Vector3(-52,-35,0)
-	sun.light_energy=1.6
+	sun.light_energy=1.05
 	sun.shadow_enabled=true
 	var rim=OmniLight3D.new()
 	add_child(rim)
 	rim.position=Vector3(3,3,-2)
 	rim.light_color=Color("ffbb84")
-	rim.light_energy=4
+	rim.light_energy=1.4
 	rim.omni_range=7
-	cube(self,Vector3(0,-.12,0),Vector3(12,.24,7),"514944")
+	var table=cube(self,Vector3(0,-.12,0),Vector3(12,.24,7),"514944")
+	table.material_override=rig._make_oak_plank_material()
 	cube(self,Vector3(0,.01,.3),Vector3(7.5,.025,4.2),"29323b")
 	for j in 18:
 		cube(self,Vector3(-5.95+j*.7,.002,-2.62),Vector3(.007,.005,1.7),"302e2e")
-	for i in 3:
-		cube(self,Vector3(-4.3,.07+i*.088,.3-i*.03),Vector3(1,.08,1.6),["b77955","c5b39a","566678"][i])
-	for i in 2:
-		cube(self,Vector3(1.45,.055,1.6+i*.1),Vector3(1.52,.055,.055),["cc8057","d6c3a8"][i])
+	model("WhiteCable",Vector3(2.42,.03,1.34),8.0)
+	model("MagSafe3",Vector3(.88,.03,1.18),8.0)
 	for id in ids:
 		var vp=SubViewport.new()
 		vp.disable_3d=true
@@ -77,14 +80,17 @@ func _ready():
 		var body=cube(mount,Vector3(0,0,-.05),Vector3.ONE,"0d1219")
 		var back=cube(mount,Vector3(0,0,-.086),Vector3.ONE,"686f78")
 		screens[id]={"vp":vp,"ui":ui,"panel":panel,"mount":mount,"body":body,"back":back,"key":""}
-	cube(self,Vector3(-1.68,.083,.81),Vector3(3.12,.108,1.94),"787f87")
-	cube(self,Vector3(-1.68,.141,.56),Vector3(2.84,.01,1.02),"31363b")
-	for row in 6:
-		for col in 15:
-			if row==5 and col in range(5,10):continue
-			cube(self,Vector3(-1.68+(col-7)*.185,.16,.15+row*.16),Vector3(.168,.04,.14),"151a21")
-	cube(self,Vector3(-1.68,.16,.95),Vector3(.91,.04,.14),"151a21")
-	cube(self,Vector3(-1.68,.14,1.42),Vector3(1,.012,.54),"656d78")
+	notebook=model("Notebook",Vector3(-1.68,.026,1.14),8.7)
+	if notebook:
+		notebook.find_child("Display_Hinge",true,false).rotation.x=-PI/2-.19
+	else:
+		rig._build_hero_macbook_3d()
+		rig.hero_macbook_3d.position=Vector3(-1.68,.026,1.07)
+		rig.hero_macbook_3d.scale=Vector3.ONE*8.95
+	rig._build_drawer_phone_3d()
+	rig.drawer_phone_3d.reparent(screens.d3.mount,false)
+	rig.drawer_phone_3d.transform=Transform3D.IDENTITY
+	rig.drawer_phone_3d.scale=Vector3(7.6,8.05,7.6)
 	for x in [1.08,2.7]:
 		cube(self,Vector3(x,.065,.06),Vector3(.82,.08,.75),"646971")
 		cube(self,Vector3(x,.38,-.16),Vector3(.34,.72,.16),"656d78")
@@ -97,6 +103,16 @@ func _ready():
 	hud.add_theme_constant_override("shadow_offset_y",2)
 	camera_pose()
 	if cap!="":capture()
+func model(file,p,k):
+	var doc=GLTFDocument.new()
+	var state=GLTFState.new()
+	var path=ProjectSettings.globalize_path("res://").path_join("../Models/"+file+".glb").simplify_path()
+	if doc.append_from_buffer(FileAccess.get_file_as_bytes(path),"",state)!=OK:return null
+	var root=doc.generate_scene(state)
+	add_child(root)
+	root.position=p
+	root.scale=Vector3.ONE*k
+	return root
 func cube(parent,p,dimensions,color):
 	var m=MeshInstance3D.new()
 	m.mesh=BoxMesh.new()
@@ -113,6 +129,8 @@ func sync(s):
 	var item=screens[id]
 	var key=str(s["size"])
 	item.mount.visible=s.visibility.visible or s.power_state!="awake"
+	if id=="d1" and notebook:notebook.visible=item.mount.visible
+	if id=="d1" and !notebook:rig.hero_macbook_3d.visible=item.mount.visible
 	if item.key!=key:
 		item.key=key
 		var logical=Vector2(s["size"][0],s["size"][1])
@@ -128,13 +146,21 @@ func sync(s):
 		item.back.mesh.size=Vector3(width+.12,dims.y+.12,.04)
 		var index=ids.find(id)
 		item.mount.position=Vector3([-1.68,1.08,2.7][index],dims.y*.5+[.18,.29,.18][index],.05)
+		if id=="d1":
+			item.body.hide()
+			item.back.hide()
+			if notebook:
+				var hinge=notebook.find_child("Display_Hinge",true,false)
+				item.mount.position=hinge.to_global(Vector3(0,.00075,.1303))
+			else:
+				item.mount.position=rig.hero_macbook_3d.get_node("LidPivot").to_global(Vector3(0,.117,.002))
 		camera_pose()
 	item.ui.receive(s)
 	item.panel.material_override.albedo_color=Color.WHITE*(.5+s.visibility.brightness*.67)
 	item.vp.render_target_update_mode=SubViewport.UPDATE_ONCE
 func camera_pose():
 	var target=Vector3(-.12,1.06,.45)
-	var from=Vector3(sin(angles)*6,3.46,6.04*cos(angles))
+	var from=Vector3(sin(angles)*6,3.85,6.80*cos(angles))
 	if focus!="":
 		var mount=screens[focus].mount
 		var dims=screens[focus].panel.mesh.size
@@ -146,6 +172,9 @@ func camera_pose():
 func uv(id,p,outside=false):
 	var panel=screens[id].panel
 	if !panel.is_visible_in_tree():return null
+	if !outside:
+		var mapped=rig._raycast_quad_uv(p,panel,panel.mesh.size.x,panel.mesh.size.y)
+		return null if mapped.x<0 else mapped*Vector2(screens[id].ui.w,screens[id].ui.h)
 	var inv=panel.global_transform.affine_inverse()
 	var o=inv*cam.project_ray_origin(p)
 	var dir=inv.basis*cam.project_ray_normal(p)
