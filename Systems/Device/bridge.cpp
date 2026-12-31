@@ -33,6 +33,18 @@ int main() {
         auto scene=input.contains("scene")?input.at("scene"):J::parse(std::ifstream(ROOM));
         auto cfg=config();
         cfg["clients"]=std::max(cfg.at("clients").get<int>(),int(scene.at("devices").size()));
+        // Optional portable APs never enter the campus auto-association pool.
+        for (const auto& mobile : input.value("mobile", J::array())) {
+          int ap=mobile.at("ap");
+          auto id=std::to_string(ap);
+          if (ap<=0 || ap>=cfg.at("first_client").get<int>() || cfg["nodes"].contains(id)
+              || !scene.at("devices").contains(mobile.at("device_id").get<Str>()))
+            throw std::invalid_argument("mobile_id");
+          cfg["nodes"][id]="AP";
+          cfg["mobile"][id]=mobile.at("device_id");
+          cfg["radios"][id]["channel"]=mobile.at("channel");
+          cfg["links"].push_back({ap,cfg.at("server"),mobile.at("link")});
+        }
         sim=std::make_unique<Runtime>(scene,input.value("seed",42u),cfg);
       }
       if(input.value("report",false)){

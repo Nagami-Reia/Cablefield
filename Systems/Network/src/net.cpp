@@ -17,6 +17,7 @@ struct Frame {
   int tries = 0;
   T entered = 0;
   bool collision = false;
+  T sourceEpoch = 0, targetEpoch = 0;
 };
 using F = std::shared_ptr<Frame>;
 struct Node {
@@ -126,6 +127,7 @@ struct Net::Impl {
       J opt = e.size() > 2 ? e[2] : J::object();
       edge(e[0], e[1], opt);
       edge(e[1], e[0], opt);
+      if (opt.contains("reverse_mbps")) links.at({e[1],e[0]}).mbps=opt.at("reverse_mbps");
     }
     addRadio = edge;
     auto &aps = c.at("aps");
@@ -161,9 +163,13 @@ struct Net::Impl {
     ++n.drops;
     n.log("PacketDropped", a, f->h.dst, f->h.id, "dropped", reason);
   }
+  bool stale(const F& f) const {
+    return n.transferred && (nodes.at(f->h.src).epoch != f->sourceEpoch ||
+                             nodes.at(f->h.dst).epoch != f->targetEpoch);
+  }
   void visit(int a, F f) {
     auto &h = f->h;
-    if (!n.up(a) || !n.up(h.dst))
+    if (stale(f) || !n.up(a) || !n.up(h.dst))
       return drop(f, a, "unreachable");
     auto &v = nodes.at(a);
     if (v.ready > n.now + v.process * v.cap)
@@ -171,7 +177,7 @@ struct Net::Impl {
     v.ready = std::max(n.now, v.ready) + v.process;
     n.after(v.ready - n.now, [this, a, f, epoch = v.epoch] {
       auto &h = f->h;
-      if (!n.up(a) || nodes[a].epoch != epoch)
+      if (stale(f) || !n.up(a) || nodes[a].epoch != epoch)
         return drop(f, a, "node_down");
       if (a == h.dst) {
         ++n.received;
@@ -256,7 +262,7 @@ struct Net::Impl {
     n.log("TransmissionStarted", l.a, l.b, f->h.id, "sending");
     n.after(dur, [this, &l, f, x = nodes[l.a].epoch, y = nodes[l.b].epoch] {
       n.log("TransmissionCompleted", l.a, l.b, f->h.id, "serialized");
-      if (!n.up(l.a) || !n.up(l.b) || nodes[l.a].epoch != x ||
+      if (stale(f) || !n.up(l.a) || !n.up(l.b) || nodes[l.a].epoch != x ||
           nodes[l.b].epoch != y)
         drop(f, l.a, "outage");
       else if (f->collision ||
@@ -273,6 +279,7 @@ struct Net::Impl {
         drop(f, l.a, "link_error");
       } else {
         l.total += f->h.bytes;
+        if (n.transferred) n.transferred(l.a,l.b,f->h);
         n.after(l.prop, [this, f, &l, y] {
           if (nodes[l.b].epoch != y)
             drop(f, l.b, "outage");
@@ -391,7 +398,12 @@ void Net::send(int a, int b, int size, std::string proto, Fn done, int priority,
   // running.
   done = guarded(std::move(done));
   clientTask(-1, [&] {
-    p->visit(a, std::make_shared<Frame>(Frame{h, done, expired}));
+    auto frame = std::make_shared<Frame>(Frame{h, done, expired});
+    if (transferred && p->nodes.contains(a) && p->nodes.contains(b)) {
+      frame->sourceEpoch = p->nodes.at(a).epoch;
+      frame->targetEpoch = p->nodes.at(b).epoch;
+    }
+    p->visit(a, frame);
   });
 }
 void Net::outage(int id, T duration, std::string cause) {

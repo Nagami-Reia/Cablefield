@@ -61,7 +61,10 @@ export class Fleet {
       const d = this.devices.get(payload.device_id);
       check(d, 'device');
       if (type === 'SelectDevice') this.focus = d.id;
-      else d.action(type, payload);
+      else {
+        check(payload.source !== 'school', 'protected_source');
+        d.action(type, payload);
+      }
       this.seen.add(command_id);
       this.collect(command_id);
       return { accepted: true, reason_code: 'OK' };
@@ -70,6 +73,7 @@ export class Fleet {
     }
   }
   collect(cause = 'tick') {
+    this.school?.sync(cause);
     const batch = [...this.devices.values()].flatMap((d) => d.events.splice(0));
     for (const e of batch.sort((a, b) => a.at_us - b.at_us)) {
       const n = ++this.seq;
@@ -86,6 +90,7 @@ export class Fleet {
       if (d) {
         d.tick(e.at_us, true);
         d.receive(e);
+        this.school?.receive(e);
       }
       if (e.type === 'CommandFinished' && !e.payload.accepted) {
         for (const device of this.devices.values()) device.receive(e);
@@ -99,9 +104,10 @@ export class Fleet {
   async advance(until, external = []) {
     check(Number.isSafeInteger(until) && until >= this.now, 'time');
     if (this.paused) return [];
+    if (this.school) check(!external.some(c=>c.type==='SelectNetworkPath'), 'protected_path');
     const result = [];
     do {
-      const next = Math.min(until, this.now + 50000);
+      const next = Math.min(until, this.now + 50000, this.school?.deadline() ?? Infinity);
       for (let pass = 0; pass < 6; pass++) {
         const commands = [...external];
         external = [];

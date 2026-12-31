@@ -22,6 +22,10 @@ export class Device {
     this.orientation = this.model.device_type === 'Laptop' ? 'landscape' : 'portrait';
     this.damage = false;
     this.seized = false;
+    this.custodyLocks = new Set();
+    this.mobileWatts = 0;
+    this.mobileBurst = 0;
+    this.mobileUntil = 0;
     this.radio = true;
     this.connected = false;
     this.summary = {};
@@ -123,7 +127,12 @@ export class Device {
       case 'ApplyDeviceCondition':
       case 'RestoreDeviceCondition':
         check(['damage', 'seized'].includes(p.condition), 'condition');
-        this[p.condition] = type === 'ApplyDeviceCondition';
+        if (p.condition === 'seized') {
+          const source = p.source ?? 'legacy';
+          if (type === 'ApplyDeviceCondition') this.custodyLocks.add(source);
+          else this.custodyLocks.delete(source);
+          this.seized = this.custodyLocks.size > 0;
+        } else this.damage = type === 'ApplyDeviceCondition';
         this.emit('DeviceConditionChanged', { condition: p.condition, enabled: this[p.condition] });
         break;
       case 'HideDevice':
@@ -253,6 +262,7 @@ export class Device {
     this.watts = this.awake
       ? p.idle_w + p.screen_w * screen + scale * (cpu * p.cpu_peak_w + gpu * p.gpu_peak_w)
       : p[this.power === 'booting' ? 'boot_w' : this.power + '_w'];
+    if (this.awake) this.watts += this.mobileWatts + (this.now < this.mobileUntil ? this.mobileBurst : 0);
     const ratio = Math.min(1, 1 / Math.max(1, w.cpu, w.gpu, w.memory_gb / p.ram_gb));
     const perf = this.active ? p.performance_index * scale * ratio : 0;
     if (this.performance !== perf) this.emit('PerformanceChanged', { performance: perf });
@@ -334,7 +344,7 @@ export class Device {
     const p = this.p;
     while (this.now < until) {
       const changing = this.power === 'booting' || this.power === 'shutdown';
-      const end = Math.min(until, this.now + 50000, changing ? this.until : Infinity);
+      const end = Math.min(until, this.now + 50000, this.mobileUntil > this.now ? this.mobileUntil : Infinity, changing ? this.until : Infinity);
       const dt = (end - this.now) / 1e6;
       const surplus = this.supply - this.watts;
       const input = surplus < 0 ? surplus : Math.min(surplus, p.max_charge_w) * p.efficiency;
@@ -344,6 +354,7 @@ export class Device {
       this.temp =
         eq + (this.temp - eq) * Math.exp((-dt * p.cooling_w_per_k) / p.thermal_mass_j_per_k);
       this.now = end;
+      if (end === this.mobileUntil) this.refresh();
       const charge =
         p.capacity_wh > 0 &&
         (this.wantsCharge

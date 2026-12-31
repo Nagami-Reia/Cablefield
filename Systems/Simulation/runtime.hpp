@@ -43,6 +43,8 @@ class Runtime {
     std::deque<Sample> samples;
   };
   std::map<Str, Client> clients;
+  std::map<Str,int> campus;
+  std::map<int,Str> mobile;
   void emit(Str type, Str id, Str cause, J data = J::object()) {
     ++seq;
     events.push_back({{"event_id", seq},
@@ -138,12 +140,31 @@ class Runtime {
     }
     auto id = key(p.at("device_id"));
     auto &c = clients.at(id);
+    if (type == "SelectNetworkPath") {
+      int ap = p.at("ap").get<int>();
+      if (!ap) ap = campus.at(id);
+      else check(mobile.contains(ap) && c.enabled, "mobile");
+      if (ap == c.ap) return;
+      net.roam(c.node,ap);
+      net.cancelClient(c.node);
+      apps.release(c.node);
+      for (auto &task : c.pending)
+        emit("RequestFinished",id,task,{{"ok",false},{"reason","cancelled"}});
+      c.pending.clear();
+      c.samples.clear();
+      c.ap=ap;
+      emit("NetworkPathChanged",id,cause,{{"ap",ap}});
+      fault(c.node,0,cause);
+      return;
+    }
     if (type == "Roam") {
       auto ap = tick(p.at("ap"));
       check(ap <= INT_MAX && c.enabled, "ap");
+      check(!mobile.contains(int(ap)) && !mobile.contains(c.ap), "mobile");
       if (int(ap) == c.ap)
         return;
       net.roam(c.node, int(ap));
+      campus[id]=int(ap);
       c.ap = int(ap);
       fault(c.node, 0, cause);
       return;
@@ -280,7 +301,7 @@ class Runtime {
           if (z == zone && risk() / 4294967296. < number(c["risk"]))
             emit("AbstractTripIncident", id, cause, p);
       return;
-    } else if (type == "Roam" || type == "SetClientEnabled" ||
+    } else if (type == "SelectNetworkPath" || type == "Roam" || type == "SetClientEnabled" ||
                type == "RequestTraffic" || type == "Fault")
       return network(type, p, cause);
     else
@@ -299,6 +320,21 @@ public:
           id, Client{cfg.at("first_client").get<int>() + i,
                      cfg.at("aps").at(i % cfg.at("aps").size()).get<int>()});
       ++i;
+    }
+    for (auto &[id,c] : clients) campus[id]=c.ap;
+    if (cfg.contains("mobile")) {
+      for (auto &[ap,id] : cfg.at("mobile").items()) mobile.emplace(std::stoi(ap),id.get<Str>());
+      net.transferred=[this,server=cfg.at("server").get<int>()](int a,int b,const Packet &h){
+        bool tx=b==server;
+        int ap=tx?a:b;
+        if ((!tx && a!=server) || !mobile.contains(ap)) return;
+        auto phone=mobile.at(ap);
+        auto endpoint=tx?h.src:h.dst;
+        auto transfer=std::to_string(h.id)+"/"+std::to_string(ap);
+        emit("CellularTransfer",phone,transfer,{{"transfer_id",transfer},
+             {"bytes",h.bytes},{"direction",tx?"tx":"rx"},
+             {"shared",endpoint!=clients.at(phone).node},{"client_node",endpoint}});
+      };
     }
     supply("init");
     links("init");
@@ -326,7 +362,7 @@ public:
                                           "SetClientEnabled",
                                           "RequestTraffic",
                                           "Fault",
-                                          "Roam"};
+                                          "SelectNetworkPath", "Roam"};
       check(types.contains(type), "type");
       check(t >= net.now && t <= UINT64_MAX / 2, "time");
       check(cmd.at("payload").is_object(), "payload");
