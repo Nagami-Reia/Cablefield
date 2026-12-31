@@ -36,7 +36,8 @@
         "SetClientEnabled",
         "RequestTraffic",
         "Fault",
-        "Roam"
+        "Roam",
+        "SelectNetworkPath"
       ]
     },
     "payload": {
@@ -339,7 +340,7 @@
     {
       "properties": {
         "type": {
-          "const": "Roam"
+          "enum": ["Roam", "SelectNetworkPath"]
         },
         "payload": {
           "required": [

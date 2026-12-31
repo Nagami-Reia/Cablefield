@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "written": {
+    "source": "provided_written_2026_08",
+    "SP-01": "原则禁止；家长同意、书面申请、学校审批后可携带",
+    "SP-02": "申请表与承诺书，家长签字，开学第一周提交班主任",
+    "SP-03": "入校关机禁用，到班即交保管箱",
+    "SP-04": "不得擅取、隐藏或携带其他通讯设备，适用设备范围待定",
+    "SP-05": "特殊取用联系班主任",
+    "SP-06": "箱体故障联系班主任，由总务处理",
+    "SP-07": "活动由负责教师申请，学生处审批，限定用途时段",
+    "SP-08": "违规可撤销携带资格"
+  },
+  "execution": {"source":"provided_practice","unsubmitted":["week","term"]},
+  "defaults": {
+    "source":"development_only",
+    "week":"last_school_day","return_on":"SchoolDayEnded","reset_on_term":true,
+    "scope":"confirmed_device","revoke_after":0,"combine_use":false,
+    "fallback":"campus","school_days":[0,1,2,3,4],"holidays":[],"extra_days":[],
+    "term_start":0,"term_end":109,"schedule":"example","plan_id":"fictional","period":"demo-1"
+  },
+  "roles":{"school":"school","teacher":"homeroom","office":"student_office","organizer":"activity_teacher","maintenance":"general_affairs","clock":"runtime"},
+  "models":{
+    "pocket":{"cellular":true,"generation":"4G","hotspot":true,"limit":4},
+    "plus":{"cellular":true,"generation":"5G","hotspot":true,"limit":8}
+  },
+  "fictional_radio":{
+    "4G":{"mbps":5,"reverse_mbps":12,"prop_us":23000,"loss":0.002,"queue":16,"idle_w":0.25,"ap_w":0.85,"transfer_w":1.1,"tail_us":100000},
+    "5G":{"mbps":16,"reverse_mbps":48,"prop_us":12000,"loss":0.001,"queue":48,"idle_w":0.4,"ap_w":1.2,"transfer_w":1.6,"tail_us":100000}
+  }
+}

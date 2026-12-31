@@ -26,6 +26,7 @@ struct Net {
   ~Net();
   size_t pending() const;
   void clientTask(int client, Fn fn);
+  std::function<void(int,int,const Packet&)> transferred;
   void roam(int client, int ap);
   void cancelClient(int client);
 
