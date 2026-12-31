@@ -1,0 +1,379 @@
+[
+  {
+    "module_id": "Core",
+    "source_path": "simulation/round_controller.gd",
+    "source_language": "GDScript / Godot",
+    "implementation_status": "source_present",
+    "dependencies": [
+      "Data"
+    ],
+    "migration_class": "C",
+    "target_module": "Cablefield/Simulation",
+    "reuse_strategy": "分离计时和单局状态",
+    "required_changes": [
+      "使用 50 ms 步长和单写入队列"
+    ],
+    "test_requirements": [
+      "四课铃响、结算和回合重置"
+    ],
+    "known_issues": [
+      "商店和跨课进度需独立验证"
+    ]
+  },
+  {
+    "module_id": "Events",
+    "source_path": "simulation/round_controller.gd",
+    "source_language": "GDScript / Godot",
+    "implementation_status": "source_present",
+    "dependencies": [
+      "Core"
+    ],
+    "migration_class": "C",
+    "target_module": "Cablefield/Simulation",
+    "reuse_strategy": "保留事件触发点",
+    "required_changes": [
+      "横幅改为有序事件并关联行动号"
+    ],
+    "test_requirements": [
+      "伤害因果及拒绝事件"
+    ],
+    "known_issues": [
+      "历史只保留最近 64 条"
+    ]
+  },
+  {
+    "module_id": "Data",
+    "source_path": "content/round_defs.gd;content/equipment_defs.gd",
+    "source_language": "GDScript / Godot",
+    "implementation_status": "source_present",
+    "dependencies": [],
+    "migration_class": "B",
+    "target_module": "Cablefield/Data",
+    "reuse_strategy": "转换四节课和六种装备",
+    "required_changes": [
+      "Vector2 和 Color 转数组"
+    ],
+    "test_requirements": [
+      "校验版本、数量、非法课程"
+    ],
+    "known_issues": [
+      "不执行 GDScript"
+    ]
+  },
+  {
+    "module_id": "AI",
+    "source_path": "simulation/teacher_ai_sim.gd",
+    "source_language": "GDScript / Godot",
+    "implementation_status": "source_present",
+    "dependencies": [
+      "Core",
+      "Maps"
+    ],
+    "migration_class": "C",
+    "target_module": "Cablefield/Systems",
+    "reuse_strategy": "移植巡视、转向、视锥、怀疑和拔线",
+    "required_changes": [
+      "用玩家实时位置、UE 遮挡查询"
+    ],
+    "test_requirements": [
+      "巡视及检查、隐藏衰减"
+    ],
+    "known_issues": [
+      "未发现学生 AI"
+    ]
+  },
+  {
+    "module_id": "Combat",
+    "source_path": "simulation/round_controller.gd;simulation/teacher_ai_sim.gd",
+    "source_language": "GDScript / Godot",
+    "implementation_status": "source_present",
+    "dependencies": [
+      "AI",
+      "Events"
+    ],
+    "migration_class": "C",
+    "target_module": "Cablefield/Simulation",
+    "reuse_strategy": "沿用能量、伤害、晕眩与奖励",
+    "required_changes": [
+      "按行动序列结算"
+    ],
+    "test_requirements": [
+      "能量不足及归零结束"
+    ],
+    "known_issues": [
+      "抽象游戏数值"
+    ]
+  },
+  {
+    "module_id": "Infrastructure",
+    "source_path": "simulation/power_grid_sim.gd",
+    "source_language": "GDScript / Godot",
+    "implementation_status": "source_present",
+    "dependencies": [
+      "Core"
+    ],
+    "migration_class": "C",
+    "target_module": "Cablefield/Systems",
+    "reuse_strategy": "保留负载、跳闸、冷却",
+    "required_changes": [
+      "新增双端点和长度检查"
+    ],
+    "test_requirements": [
+      "开断、恢复和过长拒绝"
+    ],
+    "known_issues": [
+      "单支路，未模拟柔性线"
+    ]
+  },
+  {
+    "module_id": "Hardware",
+    "source_path": "simulation/device_sim.gd",
+    "source_language": "GDScript / Godot",
+    "implementation_status": "source_present",
+    "dependencies": [
+      "Infrastructure"
+    ],
+    "migration_class": "C",
+    "target_module": "Cablefield/Systems",
+    "reuse_strategy": "保留双设备充放电与热降频",
+    "required_changes": [
+      "拆分显示和数值"
+    ],
+    "test_requirements": [
+      "供电变化及设备切换"
+    ],
+    "known_issues": [
+      "台式机和平板仅配置"
+    ]
+  },
+  {
+    "module_id": "Network",
+    "source_path": "simulation/wifi_sim.gd",
+    "source_language": "GDScript / Godot",
+    "implementation_status": "source_present",
+    "dependencies": [
+      "Core"
+    ],
+    "migration_class": "C",
+    "target_module": "Cablefield/Systems",
+    "reuse_strategy": "移植波动、尖峰、稳频与掉线公式",
+    "required_changes": [
+      "用课程时间与独立流"
+    ],
+    "test_requirements": [
+      "相同输入回放"
+    ],
+    "known_issues": [
+      "信号、带宽和拥塞为接口"
+    ]
+  },
+  {
+    "module_id": "Input",
+    "source_path": "presentation/main.gd",
+    "source_language": "GDScript / Godot",
+    "implementation_status": "source_present",
+    "dependencies": [
+      "Core"
+    ],
+    "migration_class": "D",
+    "target_module": "Cablefield/Classroom",
+    "reuse_strategy": "保留切换与隐藏意图",
+    "required_changes": [
+      "Enhanced Input 映射和冲突检查"
+    ],
+    "test_requirements": [
+      "W、Tab、C 注入"
+    ],
+    "known_issues": [
+      "WASD 按任务改为行走"
+    ]
+  },
+  {
+    "module_id": "Minigames",
+    "source_path": "systems/minigame_sdk/phone_neon_snake.gd;systems/minigame_sdk/minigame_base.gd",
+    "source_language": "GDScript / Godot",
+    "implementation_status": "source_present",
+    "dependencies": [
+      "Hardware",
+      "Input"
+    ],
+    "migration_class": "C",
+    "target_module": "Cablefield/Systems",
+    "reuse_strategy": "移植 Signal Snake",
+    "required_changes": [
+      "固定步长、独立种子、暂停与快照"
+    ],
+    "test_requirements": [
+      "暂停及恢复、方向输入"
+    ],
+    "known_issues": [
+      "未发现 Blockfall"
+    ]
+  },
+  {
+    "module_id": "UI",
+    "source_path": "presentation/hud_theme.gd;presentation/main.gd",
+    "source_language": "GDScript / Godot",
+    "implementation_status": "source_present",
+    "dependencies": [
+      "Events",
+      "Hardware"
+    ],
+    "migration_class": "D",
+    "target_module": "Cablefield/Classroom",
+    "reuse_strategy": "保留课堂反馈",
+    "required_changes": [
+      "改用 UMG 和 HUD"
+    ],
+    "test_requirements": [
+      "视口截图"
+    ],
+    "known_issues": [
+      "旧桌面与着色器暂缓"
+    ]
+  },
+  {
+    "module_id": "Maps",
+    "source_path": "presentation/classroom_3d.gd;presentation/main.tscn",
+    "source_language": "GDScript / Godot",
+    "implementation_status": "source_present",
+    "dependencies": [
+      "Data"
+    ],
+    "migration_class": "D",
+    "target_module": "Cablefield/Classroom",
+    "reuse_strategy": "沿用课堂尺度与路线参考",
+    "required_changes": [
+      "编辑器生成静态关卡"
+    ],
+    "test_requirements": [
+      "加载和导航投影"
+    ],
+    "known_issues": [
+      "非逐物体还原"
+    ]
+  },
+  {
+    "module_id": "Assets",
+    "source_path": "assets/models/gltf/classroom_prototype.glb",
+    "source_language": "GLB",
+    "implementation_status": "source_present",
+    "dependencies": [],
+    "migration_class": "E",
+    "target_module": "Legacy",
+    "reuse_strategy": "保留源文件",
+    "required_changes": [
+      "先修 UV、碰撞和许可"
+    ],
+    "test_requirements": [
+      "Blender 读取、包围盒统计"
+    ],
+    "known_issues": [
+      "未进入 UE Content"
+    ]
+  },
+  {
+    "module_id": "Persistence",
+    "source_path": null,
+    "source_language": "N/A",
+    "implementation_status": "not_found_in_audited_tree",
+    "dependencies": [
+      "Core"
+    ],
+    "migration_class": "G",
+    "target_module": "Cablefield/Simulation",
+    "reuse_strategy": "新增版本化课堂快照",
+    "required_changes": [
+      "序列化队列和随机流"
+    ],
+    "test_requirements": [
+      "严格读档及回放"
+    ],
+    "known_issues": [
+      "未发现完整长期存档"
+    ]
+  },
+  {
+    "module_id": "Tests",
+    "source_path": "tests/run_sim_tests.gd",
+    "source_language": "GDScript / Godot",
+    "implementation_status": "source_present",
+    "dependencies": [
+      "Core",
+      "Events"
+    ],
+    "migration_class": "C",
+    "target_module": "Cablefield/Tests",
+    "reuse_strategy": "保留十组旧用例作为参考",
+    "required_changes": [
+      "迁移核心断言并增加实机注入"
+    ],
+    "test_requirements": [
+      "UE Automation"
+    ],
+    "known_issues": [
+      "未运行 Godot 原测试"
+    ]
+  },
+  {
+    "module_id": "Tooling",
+    "source_path": "BUNDES-v0.6-alpha.1.zip",
+    "source_language": "Python",
+    "implementation_status": "source_present",
+    "dependencies": [],
+    "migration_class": "A",
+    "target_module": "Tools",
+    "reuse_strategy": "直接使用框架",
+    "required_changes": [
+      "处理 Windows 大小写合并"
+    ],
+    "test_requirements": [
+      "SHA256 与 unittest"
+    ],
+    "known_issues": [
+      "不自动启动进程"
+    ]
+  },
+  {
+    "module_id": "Desktop",
+    "source_path": "systems/macos/macos_desktop.gd;addons/godot_wry/WRY.gdextension",
+    "source_language": "GDScript / Godot",
+    "implementation_status": "source_present",
+    "dependencies": [
+      "UI"
+    ],
+    "migration_class": "F",
+    "target_module": "Legacy",
+    "reuse_strategy": "保留 Godot 桌面代码",
+    "required_changes": [
+      "审查 WebView 与分发条件"
+    ],
+    "test_requirements": [
+      "隔离外部二进制"
+    ],
+    "known_issues": [
+      "未导入扩展及本地服务"
+    ]
+  },
+  {
+    "module_id": "LaptopGames",
+    "source_path": "systems/minigame_sdk/laptop_space_shooter.gd;systems/minigame_sdk/laptop_stronghold_protocol.gd",
+    "source_language": "GDScript / Godot",
+    "implementation_status": "source_present",
+    "dependencies": [
+      "Minigames"
+    ],
+    "migration_class": "F",
+    "target_module": "Legacy",
+    "reuse_strategy": "原样保存两种玩法",
+    "required_changes": [
+      "先抽离 Control 绘制与输入"
+    ],
+    "test_requirements": [
+      "按旧测试核对积分"
+    ],
+    "known_issues": [
+      "未接 UE 屏幕"
+    ]
+  }
+]

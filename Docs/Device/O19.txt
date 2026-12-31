@@ -1,0 +1,20 @@
+    Start 1: Devices
+1/8 Test #1: Devices ..........................   Passed    0.24 sec
+    Start 2: DeviceOS
+2/8 Test #2: DeviceOS .........................   Passed    1.73 sec
+    Start 3: DeviceCourse
+3/8 Test #3: DeviceCourse .....................   Passed    5.64 sec
+    Start 4: DeviceStress
+4/8 Test #4: DeviceStress .....................   Passed    8.30 sec
+    Start 5: Desktop
+5/8 Test #5: Desktop ..........................   Passed    6.49 sec
+    Start 6: A13
+6/8 Test #6: A13 ..............................   Passed  155.14 sec
+    Start 7: A01-A12
+7/8 Test #7: A01-A12 ..........................   Passed    0.07 sec
+    Start 8: network
+8/8 Test #8: network ..........................   Passed    0.69 sec
+
+100% tests passed, 0 tests failed out of 8
+
+Total Test time (real) = 178.41 sec

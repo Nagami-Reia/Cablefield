@@ -18,7 +18,7 @@ void ARoundsHUD::EndPlay(const EEndPlayReason::Type Reason)
     Super::EndPlay(Reason);
 }
 
-ACablefieldMode::ACablefieldMode()
+ARoundsMode::ARoundsMode()
 {
     DefaultPawnClass = nullptr;
     HUDClass = ARoundsHUD::StaticClass();
@@ -94,8 +94,9 @@ void ARoundsHUD::DrawHUD()
     const float Scale=FMath::Min(Canvas->SizeX/float(W),Canvas->SizeY/float(H));
     const float X=(Canvas->SizeX-W*Scale)/2,Y=(Canvas->SizeY-H*Scale)/2;
     DrawTexture(Frame,X,Y,W*Scale,H*Scale,0,0,1,1,FLinearColor::White,BLEND_Opaque);
+    const bool bCapture=FParse::Param(FCommandLine::Get(),TEXT("CFCapture"));
     float MX,MY;
-    if (Scale>0 && PlayerOwner->GetMousePosition(MX,MY))
+    if (!bCapture && Scale>0 && PlayerOwner->GetMousePosition(MX,MY))
     {
         FVector2D Point((MX-X)/Scale,(MY-Y)/Scale);
         if (Point!=Last)
@@ -110,21 +111,28 @@ void ARoundsHUD::DrawHUD()
         {EKeys::RightMouseButton,TEXT("rightclick")},{EKeys::Escape,TEXT("Escape")}
     };
     auto Send=[&](FKey Key,FString Name){
+        if(bCapture) return;
         if(PlayerOwner->WasInputKeyJustPressed(Key)) Pending+=Name+TEXT(" 1\n");
         if(PlayerOwner->WasInputKeyJustReleased(Key)) Pending+=Name+TEXT(" 0\n");
     };
     for(const auto& Pair:Keys) Send(Pair.Key,Pair.Value);
-    for(const FKey& Key:{EKeys::Enter,EKeys::Tab,EKeys::Left,EKeys::Right,EKeys::Up,EKeys::Down,
-        EKeys::A,EKeys::B,EKeys::C,EKeys::D,EKeys::F,EKeys::H,EKeys::M,EKeys::P,EKeys::Q,EKeys::R,EKeys::S,EKeys::W,EKeys::Z})
+    for(const FKey& Key:{EKeys::Enter,EKeys::Tab,EKeys::Left,EKeys::Right,EKeys::Up,EKeys::Down,EKeys::BackSpace})
         Send(Key,Key.ToString());
-    if(FParse::Param(FCommandLine::Get(),TEXT("CFCapture")))
+    for(TCHAR Letter='A';Letter<='Z';++Letter)
     {
-        static const TCHAR* Steps[]={TEXT("Enter"),TEXT("F"),TEXT("2"),TEXT("Tab")};
-        if(FPlatformTime::Seconds()-Started>2*(Shot+1))
+        const FString Name=FString::Chr(Letter);
+        Send(FKey(*Name),Name);
+    }
+    if(bCapture)
+    {
+        static const TCHAR* Steps[]={TEXT("Enter"),TEXT("F"),nullptr,nullptr,TEXT("2"),TEXT("Tab")};
+        if(FPlatformTime::Seconds()-Started>1.5*(Shot+1))
         {
-            if(Shot<5) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Round%d.png"),Shot),false,false);
-            if(Shot<4) Pending+=FString(Steps[Shot])+TEXT(" 1\n")+Steps[Shot]+TEXT(" 0\n");
-            if(++Shot==6) FPlatformMisc::RequestExit(false);
+            if(Shot<7) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Round%d.png"),Shot),false,false);
+            if(Shot==2) Pending+=TEXT("move 882 315\nleftclick 1\nleftclick 0\n");
+            else if(Shot==3) Pending+=TEXT("Z 1\nZ 0\nSpace 1\nSpace 0\n");
+            else if(Shot<6) Pending+=FString(Steps[Shot])+TEXT(" 1\n")+Steps[Shot]+TEXT(" 0\n");
+            if(++Shot==8) FPlatformMisc::RequestExit(false);
         }
     }
     if(!Pending.IsEmpty())
@@ -135,3 +143,18 @@ void ARoundsHUD::DrawHUD()
             Pending.RightChopInline(Sent);
     }
 }
+
+
+#if WITH_EDITOR
+#include "EditorFramework/AssetImportData.h"
+void ARoundsMode::ClearCableTextureSource()
+{
+    auto* Texture=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Cablefield/Infrastructure/WhiteCable/Weave_N.Weave_N"));
+    if(Texture)
+    {
+        Texture->Modify();
+        Texture->AssetImportData=NewObject<UAssetImportData>(Texture);
+        Texture->MarkPackageDirty();
+    }
+}
+#endif

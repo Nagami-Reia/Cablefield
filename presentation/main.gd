@@ -1,7 +1,6 @@
 extends Node
 
 ## Cablefield v6 Main Scene Controller — TRUE 3D Spatial MacBook Pro (macOS + real godot_wry Safari localhost:3000)
-## + 3D Drawer iPhone 16 Pro (Signal Snake) + Cold Precision Liquid Glass HUD.
 
 const TEACHER_PORTRAITS: Array[String] = [
 	"teacher_chen.png",
@@ -31,6 +30,10 @@ const EQUIP_EN_NAMES: Dictionary = {
 const STRONGHOLD_URL: String = "http://localhost:3000"
 const PHASE2_BRIDGE_URL: String = "http://127.0.0.1:4177/sync"
 
+var devices
+var rail := Control.new()
+var rail_time := 0.0
+var was_playing := false
 var controller: RoundController = RoundController.new()
 var classroom_3d: Classroom3D = null
 var ui_root: Control = null
@@ -85,7 +88,6 @@ var lbl_coop_status: Label = null
 var edit_coop_target: LineEdit = null
 var lbl_coop_feedback: Label = null
 
-# Top Liquid Glass strip refs
 var img_top_teacher: TextureRect = null
 var lbl_top_round: Label = null
 var lbl_top_hp: Label = null
@@ -158,6 +160,11 @@ func _ready() -> void:
 	_build_ui()
 	if OS.get_cmdline_user_args().has("--ue"):
 		add_child(load("res://presentation/ue_bridge.gd").new())
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--devices="):
+				devices = load("res://presentation/round_devices.gd").new()
+				add_child(devices)
+				devices.setup(self, int(arg.trim_prefix("--devices=")))
 	else:
 		_setup_phase2_bridge()
 		_setup_godot_wry_webview()
@@ -647,11 +654,11 @@ func _sync_3d_devices(dt: float) -> void:
 		phone_game.set_focused(in_drawer)
 		phone_game.set_hidden(d.is_hidden)
 		phone_game.sync_environment(d.phone_powered, 1.0, w.ping_ms, w.packet_loss)
-		if controller.state == RoundController.State.PLAYING and in_drawer:
+		if controller.state == RoundController.State.PLAYING and in_drawer and (devices == null or !devices.enabled):
 			phone_game.step_game(dt)
 
 	# Active Cablefield score/energy trickle while playing Stronghold-Protocol (+50% co-op bonus!)
-	if controller.state == RoundController.State.PLAYING and d.laptop_powered and not d.is_hidden and macos_desktop != null and macos_desktop.is_safari_front():
+	if (devices == null or !devices.enabled) and controller.state == RoundController.State.PLAYING and d.laptop_powered and not d.is_hidden and macos_desktop != null and macos_desktop.is_safari_front():
 		passive_score_accum += dt
 		if passive_score_accum >= 2.0:
 			passive_score_accum = 0.0
@@ -664,7 +671,7 @@ func _sync_3d_devices(dt: float) -> void:
 			wifi_banner_accum = 0.0
 			var show_lag: String = "true" if w.ping_ms >= 210.0 else "false"
 			var lag_ms: int = int(round(w.ping_ms))
-			var banner_js := "(function(){try{var id='__cf_wifi_chip';var el=document.getElementById(id);if(!%s){if(el)el.style.display='none';return;}if(!el){el=document.createElement('div');el.id=id;el.style.cssText='position:fixed;top:10px;right:12px;z-index:99999;padding:5px 11px;border-radius:999px;background:rgba(12,15,20,0.88);border:1px solid rgba(255,180,30,0.65);color:#FFB41E;font:600 12px/1.2 system-ui,sans-serif;pointer-events:none;backdrop-filter:blur(8px);';document.body.appendChild(el);}el.textContent='教室 Wi-Fi 波动 %dms · 按 [3] 稳频';el.style.display='block';}catch(e){}})();" % [show_lag, lag_ms]
+			var banner_js := "(function(){try{var id='__cf_wifi_chip';var el=document.getElementById(id);if(!%s){if(el)el.style.display='none';return;}if(!el){el=document.createElement('div');el.id=id;el.style.cssText='position:fixed;top:10px;right:12px;z-index:99999;padding:5px 11px;border-radius:0;background:rgba(12,15,20,0.88);border:1px solid rgba(255,180,30,0.65);color:#FFB41E;font:600 12px/1.2 system-ui,sans-serif;pointer-events:none;';document.body.appendChild(el);}el.textContent='教室 Wi-Fi 波动 %dms · 按 [3] 稳频';el.style.display='block';}catch(e){}})();" % [show_lag, lag_ms]
 			webview.call("eval", banner_js)
 
 	_poll_local_server_status(dt)
@@ -776,6 +783,13 @@ func _set_camera_mode(mode: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if controller.state == RoundController.State.PLAYING and !coop_modal_open:
+		if event is InputEventKey and event.pressed and event.keycode == KEY_I and (devices == null or !devices.typing()):
+			rail_time = 0.0 if rail_time > 0 else 6.0
+			return
+		if devices and devices.handle(event):
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
 		if controller.state == RoundController.State.PLAYING and classroom_3d != null:
@@ -836,7 +850,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	# Arrow keys control Signal Snake inside the 3D drawer iPhone
-	if classroom_3d != null and classroom_3d.view_mode == "drawer" and phone_game != null:
+	if (devices == null or !devices.enabled) and classroom_3d != null and classroom_3d.view_mode == "drawer" and phone_game != null:
 		if phone_game.handle_key_input(ke):
 			get_viewport().set_input_as_handled()
 			return
@@ -889,10 +903,7 @@ func _build_ui() -> void:
 	ui_canvas.name = "UILayer"
 	add_child(ui_canvas)
 
-	var bbc := BackBufferCopy.new()
-	bbc.name = "GlassBackBuffer"
-	bbc.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
-	ui_canvas.add_child(bbc)
+
 
 	ui_root = Control.new()
 	ui_root.name = "UIRoot"
@@ -908,7 +919,9 @@ func _build_ui() -> void:
 	ui_root.add_child(hud_layer)
 
 	_build_top_strip(hud_layer)
-	_build_right_rail(hud_layer)
+	rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_layer.add_child(rail)
+	_build_right_rail(rail)
 	_build_footer_capsule(hud_layer)
 
 	_build_title_modal(ui_root)
@@ -918,7 +931,7 @@ func _build_ui() -> void:
 
 
 func _build_top_strip(parent: Control) -> void:
-	var glass := HudTheme.make_glass_panel(Vector2(16, 10), Vector2(1248, 44), 16.0, 5.5, Color(0.035, 0.045, 0.062, 0.78), 0.008)
+	var glass := HudTheme.make_panel(Vector2(16, 10), Vector2(1248, 44), 16.0, 5.5, Color(0.035, 0.045, 0.062, 0.78), 0.008)
 	parent.add_child(glass)
 
 	var hbox := HBoxContainer.new()
@@ -1004,7 +1017,7 @@ func _build_top_strip(parent: Control) -> void:
 
 func _build_right_rail(parent: Control) -> void:
 	# Compact camera switcher (x=1084..1266, y=148..274)
-	var sw_glass := HudTheme.make_glass_panel(Vector2(1084, 148), Vector2(182, 126), 14.0, 5.5, Color(0.035, 0.045, 0.062, 0.80), 0.007)
+	var sw_glass := HudTheme.make_panel(Vector2(1084, 148), Vector2(182, 126), 14.0, 5.5, Color(0.035, 0.045, 0.062, 0.80), 0.007)
 	parent.add_child(sw_glass)
 
 	var sw_vb := VBoxContainer.new()
@@ -1014,7 +1027,7 @@ func _build_right_rail(parent: Control) -> void:
 	parent.add_child(sw_vb)
 
 	btn_mode_desk = Button.new()
-	btn_mode_desk.text = "[1] 桌面 MacBook"
+	btn_mode_desk.text = "[1] 桌面电脑"
 	btn_mode_desk.custom_minimum_size = Vector2(164, 31)
 	btn_mode_desk.add_theme_font_size_override("font_size", 11)
 	btn_mode_desk.pressed.connect(func(): _set_camera_mode("desk"))
@@ -1035,7 +1048,7 @@ func _build_right_rail(parent: Control) -> void:
 	sw_vb.add_child(btn_mode_drawer)
 
 	# Action rail (x=1084..1266, y=288..738)
-	var act_glass := HudTheme.make_glass_panel(Vector2(1084, 288), Vector2(182, 450), 16.0, 5.5, Color(0.035, 0.045, 0.062, 0.80), 0.008)
+	var act_glass := HudTheme.make_panel(Vector2(1084, 288), Vector2(182, 450), 16.0, 5.5, Color(0.035, 0.045, 0.062, 0.80), 0.008)
 	parent.add_child(act_glass)
 
 	var act_vb := VBoxContainer.new()
@@ -1044,7 +1057,7 @@ func _build_right_rail(parent: Control) -> void:
 	act_vb.add_theme_constant_override("separation", 8)
 	parent.add_child(act_vb)
 
-	btn_hide = _make_dock_btn("icon_hide.png", "[H] Keynote伪装", func(): controller.toggle_hide())
+	btn_hide = _make_dock_btn("icon_hide.png", "[H] 隐藏", func(): controller.toggle_hide())
 	btn_strip = _make_dock_btn("icon_cable.png", "[C] 插拔排插", func(): controller.toggle_strip())
 	btn_reset = _make_dock_btn("icon_breaker.png", "[R] 复位电闸", func(): controller.reset_breaker())
 	btn_wifi_boost = _make_dock_btn("icon_wifi.png", "[3] Wi-Fi稳频", func(): controller.activate_wifi_boost())
@@ -1059,7 +1072,7 @@ func _build_right_rail(parent: Control) -> void:
 
 
 func _build_footer_capsule(parent: Control) -> void:
-	var glass := HudTheme.make_glass_panel(Vector2(16, 752), Vector2(1248, 36), 14.0, 4.5, Color(0.03, 0.04, 0.055, 0.86), 0.005)
+	var glass := HudTheme.make_panel(Vector2(16, 752), Vector2(1248, 36), 14.0, 4.5, Color(0.03, 0.04, 0.055, 0.86), 0.005)
 	parent.add_child(glass)
 
 	var hb := HBoxContainer.new()
@@ -1068,7 +1081,7 @@ func _build_footer_capsule(parent: Control) -> void:
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	parent.add_child(hb)
 
-	var legend := _make_mono_label("WASD 转头看教室 · [1] 桌面电脑 · [F] 凑近屏幕 · [2] 低头看抽屉手机 · 方向键控蛇 · [H] 老板键切Keynote", 10, HudTheme.C_GRAY)
+	var legend := _make_mono_label("[F] 聚焦   [2] 手机   [T] 平板   [O] 切换桌面   [I] 操作面板   [H] 隐藏" if OS.get_cmdline_user_args().has("--ue") else "WASD 转头看教室 · [1] 桌面电脑 · [F] 凑近屏幕 · [2] 低头看抽屉手机 · [H] 隐藏 · [I] 操作面板", 10, HudTheme.C_GRAY)
 	hb.add_child(legend)
 
 	lbl_footer_status = Label.new()
@@ -1092,7 +1105,7 @@ func _build_title_modal(parent: Control) -> void:
 	dim.color = Color(0.02, 0.03, 0.045, 0.45)
 	title_modal.add_child(dim)
 
-	var glass := HudTheme.make_glass_panel(Vector2(200, 128), Vector2(880, 520), 22.0, 7.0, Color(0.047, 0.059, 0.078, 0.76), 0.010)
+	var glass := HudTheme.make_panel(Vector2(200, 128), Vector2(880, 520), 22.0, 7.0, Color(0.047, 0.059, 0.078, 0.76), 0.010)
 	title_modal.add_child(glass)
 
 	var vb := VBoxContainer.new()
@@ -1109,7 +1122,7 @@ func _build_title_modal(parent: Control) -> void:
 	vb.add_child(title)
 
 	var sub := Label.new()
-	sub.text = "真 3D 课桌潜行  ·  桌面 MacBook Pro (macOS + Safari 卫戍协议)  /  抽屉 iPhone 16 Pro (Signal Snake)"
+	sub.text = "课堂潜行    /    课桌电脑    /    抽屉手机"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 12)
 	sub.add_theme_color_override("font_color", HudTheme.C_SLATE_EDGE)
@@ -1190,7 +1203,7 @@ func _build_shop_modal(parent: Control) -> void:
 
 	var sheet_pos := Vector2(130, 100)
 	var sheet_sz := Vector2(1020, 600)
-	var glass := HudTheme.make_glass_panel(sheet_pos, sheet_sz, 22.0, 7.0, Color(0.047, 0.059, 0.078, 0.78), 0.010)
+	var glass := HudTheme.make_panel(sheet_pos, sheet_sz, 22.0, 7.0, Color(0.047, 0.059, 0.078, 0.78), 0.010)
 	shop_modal.add_child(glass)
 
 	var main_vb := VBoxContainer.new()
@@ -1254,7 +1267,7 @@ func _build_shop_modal(parent: Control) -> void:
 	bs.bg_color = Color(0.08, 0.10, 0.13, 0.95)
 	bs.border_color = HudTheme.C_HAIRLINE
 	bs.set_border_width_all(1)
-	bs.set_corner_radius_all(96)
+	bs.set_corner_radius_all(0)
 	backdrop.add_theme_stylebox_override("panel", bs)
 	hero_stage.add_child(backdrop)
 
@@ -1428,7 +1441,7 @@ func _build_result_modal(parent: Control) -> void:
 	dim.color = Color(0.02, 0.03, 0.04, 0.52)
 	result_modal.add_child(dim)
 
-	var glass := HudTheme.make_glass_panel(Vector2(370, 190), Vector2(540, 390), 22.0, 7.0, Color(0.047, 0.059, 0.078, 0.78), 0.010)
+	var glass := HudTheme.make_panel(Vector2(370, 190), Vector2(540, 390), 22.0, 7.0, Color(0.047, 0.059, 0.078, 0.78), 0.010)
 	result_modal.add_child(glass)
 
 	var vb := VBoxContainer.new()
@@ -1487,7 +1500,7 @@ func _build_coop_modal(parent: Control) -> void:
 	dim.color = Color(0.02, 0.03, 0.045, 0.56)
 	coop_modal.add_child(dim)
 
-	var glass := HudTheme.make_glass_panel(Vector2(280, 165), Vector2(720, 440), 22.0, 7.0, Color(0.047, 0.059, 0.078, 0.84), 0.010)
+	var glass := HudTheme.make_panel(Vector2(280, 165), Vector2(720, 440), 22.0, 7.0, Color(0.047, 0.059, 0.078, 0.84), 0.010)
 	coop_modal.add_child(glass)
 
 	var vb := VBoxContainer.new()
@@ -1676,7 +1689,13 @@ func _sync_all_ui(_dt: float) -> void:
 		or st == RoundController.State.GAME_OVER
 		or st == RoundController.State.CAMPAIGN_VICTORY
 	)
-	hud_layer.visible = (st != RoundController.State.TITLE)
+	hud_layer.visible = is_play
+	if is_play and !was_playing:
+		rail_time = 3.0
+	was_playing = is_play
+	rail_time = maxf(0, rail_time - get_process_delta_time())
+	rail.modulate.a = move_toward(rail.modulate.a, 1.0 if rail_time > 0 else 0.0, get_process_delta_time()*5)
+	rail.visible = rail.modulate.a > 0.0
 
 	var p_file: String = TEACHER_PORTRAITS[clampi(controller.current_round_index, 0, TEACHER_PORTRAITS.size() - 1)]
 	var p_tex: Texture2D = HudTheme.load_icon_tex(p_file)
@@ -1741,7 +1760,7 @@ func _sync_all_ui(_dt: float) -> void:
 	btn_mode_drawer.add_theme_stylebox_override("normal", act_sb if vm == "drawer" else idle_sb)
 
 	var d: DeviceSim = controller.device_sim
-	btn_hide.text = "[H] 回Safari" if d.is_hidden else "[H] Keynote伪装"
+	btn_hide.text = "[H] 恢复" if d.is_hidden else "[H] 隐藏"
 	btn_strip.text = "[C] 拔掉排插" if p.strip_connected else "[C] 插上排插"
 	btn_reset.text = "[R] %.1fs" % p.reset_cooldown if (p.tripped and p.reset_cooldown > 0.0) else "[R] 复位电闸"
 	btn_reset.disabled = not is_play or not p.tripped or p.reset_cooldown > 0.0

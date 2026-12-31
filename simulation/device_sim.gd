@@ -25,6 +25,8 @@ var phone_watts: float = 4.2
 var phone_thermal: float = 31.0
 var phone_powered: bool = true
 
+var laptop_awake := true
+var phone_awake := true
 var phase2_live: bool = false
 var phase2_model_name: String = "Aero 13"
 
@@ -91,7 +93,8 @@ func apply_phase2_snapshot(payload: Dictionary, power_supplied: bool) -> void:
 		laptop_throttled = bool(ld.get("throttled", laptop_thermal >= 65.0))
 		var p_idx: float = float(ld.get("performance", 100.0))
 		laptop_perf = clampf(p_idx / 100.0, 0.0, 1.0) if p_idx > 1.5 else clampf(p_idx, 0.0, 1.0)
-		laptop_powered = bool(ld.get("powered", true)) and (power_supplied or laptop_battery > 0.1)
+		laptop_awake = bool(ld.get("powered", true))
+		laptop_powered = laptop_awake and (power_supplied or laptop_battery > 0.1)
 
 	var ph: Variant = payload.get("phone", null)
 	if ph is Dictionary:
@@ -101,14 +104,15 @@ func apply_phase2_snapshot(payload: Dictionary, power_supplied: bool) -> void:
 		phone_battery = clampf(float(pd.get("battery_percent", (phone_wh / phone_capacity_wh) * 100.0)), 0.0, 100.0)
 		phone_watts = maxf(0.0, float(pd.get("consumption_w", phone_watts)))
 		phone_thermal = clampf(float(pd.get("temperature_c", phone_thermal)), 20.0, 90.0)
-		phone_powered = bool(pd.get("powered", true)) and (power_supplied or phone_battery > 0.1)
+		phone_awake = bool(pd.get("powered", true))
+		phone_powered = phone_awake and (power_supplied or phone_battery > 0.1)
 
 
 func step(dt: float, power_supplied: bool) -> Dictionary:
 	# When driven live by the Phase 1+2 C++20/Fleet bridge, only enforce instantaneous blackout cutoff here
 	if phase2_live:
-		laptop_powered = power_supplied or laptop_battery > 0.1
-		phone_powered = power_supplied or phone_battery > 0.1
+		laptop_powered = laptop_awake and (power_supplied or laptop_battery > 0.1)
+		phone_powered = phone_awake and (power_supplied or phone_battery > 0.1)
 		return {
 			"laptop_battery": laptop_battery,
 			"laptop_thermal": laptop_thermal,

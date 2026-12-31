@@ -1,28 +1,24 @@
-# PlayableRounds · UE 5.8 过渡版
+# PlayableRounds · UE 5.8
 
-从 feat/playable-rounds 的 b1a1a80 直接派生。继续在原 presentation、simulation、Systems 和 assets 中修改，启动时复制运行资源到 UE5/Saved/Playable。删除或改名源资源后请先清理该生成目录，避免使用旧缓存。一次运行一个实例。
+以 feat/playable-rounds 的 b1a1a80 为基线。原教室由 Godot 4.5.1 渲染，UE5 接收画面并发送键鼠输入。Phase 2.5 Host 调用 C++20 模拟和设备核心，供电、温度和网络返回原回合。原网页游戏、WebView 和音频不随此入口启动。
 
-Windows、PowerShell 7、UE 5.8 C++ 编译环境和 Godot 4.5.1 标准版（console 与 GUI 版放在一起）。从仓库根目录执行
+Windows 11、PowerShell 7、Node 24、Git LFS、VS 2022 C++、UE 5.8。将 Godot 标准版的 console 和 GUI 可执行文件放在一起，设置 GODOT 指向 console.exe。首次编译从仓库根执行
 
-```powershell
-$env:GODOT='C:\Tools\Godot_v4.5.1-stable_win64_console.exe'
+~~~powershell
+git lfs pull
 ./UE5/Run.ps1 -Build
-./UE5/Run.ps1 -Capture
-```
+~~~
 
-可用 -Engine 指向 UE 安装的 Engine 子目录。首次编译后直接运行 ./UE5/Run.ps1。Enter 开始，1 回课桌，F 聚焦笔记本，2 看抽屉，Tab 切换俯视，H 隐藏，C 插拔，4 使用攻击。关闭 UE 窗口时启动脚本清理子进程。
+本机已编译，直接运行 **./UE5/Run.ps1**。可用 -Engine 指向其他 UE 5.8 Engine 子目录。一次启动一个实例。原工程资源复制到 Saved/Playable，不要在缓存内编辑。删除或改名源文件时清理缓存后再启动。
 
-## 实现边界
+Enter 开始，1 回课桌，F 聚焦，2 看手机，Tab 俯视，I 显示操作面板，H 隐藏。T 在电脑位置切换平板画面，O 切换原设备界面。点击应用打开。Blockfall 使用方向键、Z 旋转、空格落底、C 暂存。编辑笔记时 I/O/T 输入文字，退出笔记后再切换。鼠标右键拖动转头。
 
-UE 的 Entry 关卡运行 ACablefieldMode 和 ARoundsHUD。Godot 原场景仍负责三维模型、相机、UI 和回合模拟。UE 经 127.0.0.1 临时端口读取 1280×800 RGBA8 帧并上传动态纹理，按等比缩放后的坐标转发输入。每帧收到 next 后才发送下一帧。未做原生关卡、独立打包、音频、WebView 或 Phase 2 服务自启动。仅在可信本机开发环境运行，回环连接无认证，帧回读存在开销。单独打开 uproject 不会启动 Godot。
+## 两条运行路径
 
-## 验证
+Run.ps1 显式指定 Entry 和 RoundsMode，使用 127.0.0.1 临时端口、1280×800 RGBA8 动态纹理，设备端每 50 ms 一步。回环连接无认证，只用于可信开发机。尚未实现原教室原生 UE 关卡或独立打包。设备页面和按键通过原机位的屏幕射线映射。平板复用电脑显示面，三块独立屏幕的测试在设备实验场景进行。
 
--Capture 从 UE 端按序发送 Enter、F、2、Tab，检查 Saved/Round0.png 到 Round4.png 均有更新。仍需目视核对标题、课桌、笔记本、抽屉、俯视。按键脚本不覆盖真实鼠标命中或所有组合键。日志位于 Saved/Playable。
+直接打开 uproject 或运行 ./UE5/Tools/Cablefield.ps1 Play 进入旧原生 Classroom 和 CablefieldMode，用于检查原生系统和资产，不会启动 Godot。两种模式不共享存档，不同时运行两套回合模拟。UE5/docs 保留早期记录，当前结论以 [复测报告](../Docs/Device/TEST_REPORT.md) 为准。
 
-本机原分支回归测试 63 项通过，1 项失败。隔离目录排除了 vendor 和 addons，故第三方 Stronghold 文件存在性断言失败。保留原测试不变。启动一次后可复测
-
-```powershell
-Copy-Item tests UE5/Saved/Playable -Recurse -Force
-& $env:GODOT --headless --path UE5/Saved/Playable --script res://tests/run_sim_tests.gd
-```
+- [设备与模型](../Docs/Device/PRESENTATION.md)
+- [应用开发](../Docs/Device/APPLICATION_SDK.md)
+- [原生资产来源](ArtSource/README.md)

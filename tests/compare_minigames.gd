@@ -1,0 +1,16 @@
+extends SceneTree
+func _initialize():
+	var snake=PhoneNeonSnake.new()
+	snake.setup("phone")
+	snake.place_food_at(Vector2i(7,8))
+	snake.queue_direction(Vector2i.LEFT)
+	snake.step_game(.146)
+	var s=snake.get_debug_state()
+	var star=LaptopSpaceShooter.new()
+	star.setup("laptop")
+	star.fire_player_laser()
+	var t=star.get_debug_state()
+	print("LEGACY score=",s.score," length=",s.length," lives=",t.lives," shots=",t.player_bullets)
+	snake.free()
+	star.free()
+	quit(0 if s.score==25 and s.length==4 and t.lives==3 and t.player_bullets==1 else 1)

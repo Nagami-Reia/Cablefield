@@ -8,6 +8,7 @@ export async function desktop(path, port = 4176) {
   const sim = new Phase1(path),
     f = new Fleet(sim);
   const html = readFileSync(new URL('desktop.html', import.meta.url));
+  const cables = (await sim.report()).state.cables;
   let serial = 0,
     queue = Promise.resolve();
   function cmd(type, payload) {
@@ -25,7 +26,7 @@ export async function desktop(path, port = 4176) {
     const id = f.focus,
       d = f.devices.get(id);
     if (action === 'Cable') {
-      const attached = d.supplyReason !== 'disconnected';
+      const attached = cables['c' + (+id[1] + 1)].endpoints[1] != null;
       external.push(
         cmd(attached ? 'DisconnectPort' : 'ConnectPort', {
           cable_id: 'c' + (+id[1] + 1),
@@ -39,6 +40,8 @@ export async function desktop(path, port = 4176) {
       f.now + Math.min(200, Math.max(0, frames | 0)) * 50000,
       external,
     );
+    for (const e of events)
+      if (['CableConnected', 'CableDisconnected'].includes(e.type)) cables[e.entity_id] = e.payload;
     const failed = events.find((e) => e.type === 'CommandFinished' && !e.payload.accepted);
     if (failed) result = failed.payload;
     const devices = f.snapshot().map((s) => ({

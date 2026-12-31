@@ -23,7 +23,39 @@
       "Smartphone"
     ],
     "split_view_supported": true,
-    "min_performance": 10
+    "min_performance": 10,
+    "version": 1,
+    "icon_asset": "procedural/compute",
+    "entrypoint": "compute",
+    "supported_orientations": [
+      "landscape",
+      "portrait"
+    ],
+    "input_modes": [
+      "keys",
+      "pointer",
+      "touch"
+    ],
+    "min_viewport": [
+      240,
+      260
+    ],
+    "default_viewport": [
+      570,
+      490
+    ],
+    "supported_window_modes": [
+      "full",
+      "float",
+      "split"
+    ],
+    "background_policy": "continue",
+    "network_profile": "",
+    "persistence_policy": "session",
+    "state_schema_version": 1,
+    "score_event_types": [],
+    "source": "Cablefield",
+    "permission": "project-original"
   },
   {
     "app_id": "relay",
@@ -49,6 +81,340 @@
       "Smartphone"
     ],
     "split_view_supported": true,
-    "min_performance": 10
+    "min_performance": 10,
+    "version": 1,
+    "icon_asset": "procedural/relay",
+    "entrypoint": "relay",
+    "supported_orientations": [
+      "landscape",
+      "portrait"
+    ],
+    "input_modes": [
+      "keys",
+      "pointer",
+      "touch"
+    ],
+    "min_viewport": [
+      240,
+      260
+    ],
+    "default_viewport": [
+      570,
+      490
+    ],
+    "supported_window_modes": [
+      "full",
+      "float",
+      "split"
+    ],
+    "background_policy": "continue",
+    "network_profile": "online_game",
+    "persistence_policy": "session",
+    "state_schema_version": 1,
+    "score_event_types": [],
+    "source": "Cablefield",
+    "permission": "project-original"
+  },
+  {
+    "app_id": "snake",
+    "name": "Signal Snake",
+    "category": "game",
+    "requires_network": false,
+    "profile": "",
+    "baseline_workload": {
+      "cpu": 0.02,
+      "gpu": 0.01,
+      "memory_gb": 0.25,
+      "storage_mbps": 0.01
+    },
+    "peak_workload": {
+      "cpu": 0.55,
+      "gpu": 0.35,
+      "memory_gb": 0.75,
+      "storage_mbps": 0.1
+    },
+    "supported_device_types": [
+      "Laptop",
+      "Tablet",
+      "Smartphone"
+    ],
+    "split_view_supported": true,
+    "min_performance": 10,
+    "version": 1,
+    "icon_asset": "procedural/snake",
+    "entrypoint": "snake",
+    "supported_orientations": [
+      "landscape",
+      "portrait"
+    ],
+    "input_modes": [
+      "keys",
+      "pointer",
+      "touch"
+    ],
+    "min_viewport": [
+      240,
+      260
+    ],
+    "default_viewport": [
+      570,
+      490
+    ],
+    "supported_window_modes": [
+      "full",
+      "float",
+      "split"
+    ],
+    "background_policy": "pause",
+    "network_profile": "",
+    "persistence_policy": "session",
+    "state_schema_version": 1,
+    "score_event_types": [
+      "Score",
+      "GameOver"
+    ],
+    "source": "project prototype rules / new art",
+    "permission": "project-original"
+  },
+  {
+    "app_id": "star",
+    "name": "Star Breaker",
+    "category": "game",
+    "requires_network": false,
+    "profile": "online_game",
+    "baseline_workload": {
+      "cpu": 0.02,
+      "gpu": 0.01,
+      "memory_gb": 0.25,
+      "storage_mbps": 0.01
+    },
+    "peak_workload": {
+      "cpu": 0.97,
+      "gpu": 0.93,
+      "memory_gb": 0.75,
+      "storage_mbps": 0.1
+    },
+    "supported_device_types": [
+      "Laptop",
+      "Tablet",
+      "Smartphone"
+    ],
+    "split_view_supported": true,
+    "min_performance": 10,
+    "version": 1,
+    "icon_asset": "procedural/star",
+    "entrypoint": "star",
+    "supported_orientations": [
+      "landscape",
+      "portrait"
+    ],
+    "input_modes": [
+      "keys",
+      "pointer",
+      "touch"
+    ],
+    "min_viewport": [
+      240,
+      260
+    ],
+    "default_viewport": [
+      570,
+      490
+    ],
+    "supported_window_modes": [
+      "full",
+      "float",
+      "split"
+    ],
+    "background_policy": "pause",
+    "network_profile": "online_game",
+    "persistence_policy": "session",
+    "state_schema_version": 1,
+    "score_event_types": [
+      "Score",
+      "GameOver"
+    ],
+    "source": "project prototype rules / new art",
+    "permission": "project-original"
+  },
+  {
+    "app_id": "blocks",
+    "name": "Blockworks",
+    "category": "game",
+    "requires_network": false,
+    "profile": "",
+    "baseline_workload": {
+      "cpu": 0.02,
+      "gpu": 0.01,
+      "memory_gb": 0.25,
+      "storage_mbps": 0.01
+    },
+    "peak_workload": {
+      "cpu": 0.45,
+      "gpu": 0.36,
+      "memory_gb": 0.75,
+      "storage_mbps": 0.1
+    },
+    "supported_device_types": [
+      "Laptop",
+      "Tablet",
+      "Smartphone"
+    ],
+    "split_view_supported": true,
+    "min_performance": 10,
+    "version": 1,
+    "icon_asset": "procedural/blocks",
+    "entrypoint": "blocks",
+    "supported_orientations": [
+      "landscape",
+      "portrait"
+    ],
+    "input_modes": [
+      "keys",
+      "pointer",
+      "touch"
+    ],
+    "min_viewport": [
+      240,
+      260
+    ],
+    "default_viewport": [
+      570,
+      490
+    ],
+    "supported_window_modes": [
+      "full",
+      "float",
+      "split"
+    ],
+    "background_policy": "pause",
+    "network_profile": "",
+    "persistence_policy": "session",
+    "state_schema_version": 1,
+    "score_event_types": [
+      "Score",
+      "GameOver"
+    ],
+    "source": "Cablefield",
+    "permission": "project-original"
+  },
+  {
+    "app_id": "notes",
+    "name": "Field Notes",
+    "category": "notes",
+    "requires_network": false,
+    "profile": "",
+    "baseline_workload": {
+      "cpu": 0.02,
+      "gpu": 0.01,
+      "memory_gb": 0.25,
+      "storage_mbps": 0.01
+    },
+    "peak_workload": {
+      "cpu": 0.08,
+      "gpu": 0.04,
+      "memory_gb": 0.75,
+      "storage_mbps": 0.1
+    },
+    "supported_device_types": [
+      "Laptop",
+      "Tablet",
+      "Smartphone"
+    ],
+    "split_view_supported": true,
+    "min_performance": 10,
+    "version": 1,
+    "icon_asset": "procedural/notes",
+    "entrypoint": "notes",
+    "supported_orientations": [
+      "landscape",
+      "portrait"
+    ],
+    "input_modes": [
+      "keys",
+      "pointer",
+      "touch"
+    ],
+    "min_viewport": [
+      240,
+      260
+    ],
+    "default_viewport": [
+      570,
+      490
+    ],
+    "supported_window_modes": [
+      "full",
+      "float",
+      "split"
+    ],
+    "background_policy": "continue",
+    "network_profile": "",
+    "persistence_policy": "session",
+    "state_schema_version": 1,
+    "score_event_types": [],
+    "source": "Cablefield",
+    "permission": "project-original"
+  },
+  {
+    "app_id": "blockfall",
+    "name": "Blockfall",
+    "category": "game",
+    "requires_network": false,
+    "profile": "",
+    "baseline_workload": {
+      "cpu": 0.02,
+      "gpu": 0.01,
+      "memory_gb": 0.25,
+      "storage_mbps": 0.01
+    },
+    "peak_workload": {
+      "cpu": 0.45,
+      "gpu": 0.36,
+      "memory_gb": 0.75,
+      "storage_mbps": 0.1
+    },
+    "supported_device_types": [
+      "Laptop",
+      "Tablet",
+      "Smartphone"
+    ],
+    "split_view_supported": true,
+    "min_performance": 10,
+    "version": 1,
+    "icon_asset": "procedural/blockfall",
+    "entrypoint": "blockfall",
+    "supported_orientations": [
+      "landscape",
+      "portrait"
+    ],
+    "input_modes": [
+      "keys",
+      "pointer",
+      "touch"
+    ],
+    "min_viewport": [
+      240,
+      260
+    ],
+    "default_viewport": [
+      570,
+      490
+    ],
+    "supported_window_modes": [
+      "full",
+      "float",
+      "split"
+    ],
+    "background_policy": "pause",
+    "network_profile": "",
+    "persistence_policy": "session",
+    "state_schema_version": 1,
+    "score_event_types": [
+      "Score",
+      "GameOver"
+    ],
+    "source": "Cablefield",
+    "permission": "project-original"
   }
 ]

@@ -5,11 +5,15 @@
 #include "Rounds.generated.h"
 
 UCLASS()
-class ACablefieldMode : public AGameModeBase
+class ARoundsMode : public AGameModeBase
 {
     GENERATED_BODY()
 public:
-    ACablefieldMode();
+    ARoundsMode();
+#if WITH_EDITOR
+    UFUNCTION(BlueprintCallable, Category="Cablefield|Editor")
+    static void ClearCableTextureSource();
+#endif
 };
 
 UCLASS()

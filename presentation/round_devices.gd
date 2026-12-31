@@ -1,0 +1,148 @@
+extends Node
+
+var game
+var tcp := StreamPeerTCP.new()
+var panels = {}
+var active = "d1"
+var tablet = false
+var enabled = true
+var queue = []
+var drag = []
+var pending = false
+var acc = 0.0
+var incoming := PackedByteArray()
+
+func setup(owner_game, port):
+	game = owner_game
+	for id in ["d1","d2","d3"]:
+		var panel = load("res://systems/DeviceOS/Desk/screen.gd").new()
+		panels[id] = panel
+		var vp = game.phone_viewport if id=="d3" else game.macos_viewport
+		vp.add_child(panel)
+		panel.z_index = 100
+	tcp.connect_to_host("127.0.0.1",port)
+
+func refresh():
+	for id in panels:
+		var ui = panels[id]
+		ui.visible = enabled and (id=="d3" or (id=="d2")==tablet)
+	game.macos_desktop.visible = !enabled
+	game.phone_game.visible = !enabled
+
+func _process(dt):
+	tcp.poll()
+	if tcp.get_status()!=StreamPeerTCP.STATUS_CONNECTED:
+		if tcp.get_status()!=StreamPeerTCP.STATUS_CONNECTING:
+			push_error("Device host disconnected")
+			enabled=false
+			refresh()
+			set_process(false)
+		return
+	if game.controller.state==RoundController.State.PLAYING:
+		acc=minf(.25,acc+dt)
+	var n=tcp.get_available_bytes()
+	if n:
+		incoming.append_array(tcp.get_data(n)[1])
+		if incoming[-1]==10:
+			var reply=JSON.parse_string(incoming.get_string_from_utf8())
+			incoming.clear()
+			pending=false
+			if reply==null:return
+			for s in reply:
+				var ui=panels[s.instance_id]
+				ui.scale=Vector2(ui.get_viewport().size)/Vector2(s["size"][0],s["size"][1])
+				ui.receive(s)
+			refresh()
+			var lap=panels.d1.data
+			game.controller.apply_phase2_telemetry({"ok":true,"engine":"DeviceOS","laptop":lap,"phone":panels.d3.data,"network":lap.network_summary})
+	if !pending and (acc>=.05 or queue.size() or panels.d1.data.is_empty()):
+		var steps=floori(acc/.05)
+		acc-=steps*.05
+		var packet={"steps":steps,"actions":queue,"hide":game.controller.device_sim.is_hidden,"supply":game.controller.power_sim.power_supplied}
+		tcp.put_data((JSON.stringify(packet)+"\n").to_utf8_buffer())
+		pending=true
+		queue=[]
+
+func send(op,app="",arg=null):
+	queue.append([active,op,app,arg])
+
+func keypress(key):
+	var s=panels[active].data
+	if s.is_empty() or !s.visibility.visible or !s.active_app:return
+	send("input",s.active_app,{"instance":s.windows[s.active_app].viewport_id,"key":key})
+
+func typing():
+	if !enabled or !is_processing():return false
+	var mode=game.classroom_3d.view_mode
+	var id="d3" if mode=="drawer" else ("d2" if tablet else "d1")
+	var s=panels[id].data
+	return mode in ["drawer","laptop_focus"] and !s.is_empty() and s.visibility.visible and s.active_app=="notes"
+
+func handle(e):
+	if !is_processing() or panels.d1.data.is_empty():return false
+	var room=game.classroom_3d
+	if e is InputEventKey and e.pressed:
+		if !typing() and e.keycode in [KEY_O,KEY_T]:
+			if e.keycode==KEY_O:enabled=!enabled
+			else:
+				enabled=true
+				tablet=!tablet
+				game._set_camera_mode("laptop_focus")
+			drag=[]
+			refresh()
+			return true
+		if !enabled:return false
+		active="d3" if room.view_mode=="drawer" else ("d2" if tablet else "d1")
+		var s=panels[active].data
+		if typing():
+			if e.keycode in [KEY_ENTER,KEY_BACKSPACE]:keypress("Enter" if e.keycode==KEY_ENTER else "Backspace")
+			elif e.keycode>=KEY_A and e.keycode<=KEY_Z:keypress(String.chr(e.keycode).to_lower())
+			elif e.keycode==KEY_SPACE:keypress(" ")
+			else:return false
+			return true
+		var keys={KEY_LEFT:"Left",KEY_UP:"Up",KEY_DOWN:"Down",KEY_RIGHT:"Right",KEY_SPACE:"Fire",KEY_Z:"Z",KEY_ENTER:"Fire"}
+		if s.active_app=="blockfall" and e.keycode==KEY_C:
+			keypress("C")
+			return true
+		if keys.has(e.keycode):
+			keypress(keys[e.keycode])
+			return true
+	if !enabled or !(e is InputEventMouse):return false
+	if e is InputEventMouseButton and e.button_index!=MOUSE_BUTTON_LEFT:return false
+	if e is InputEventMouseButton and !e.pressed:
+		drag=[]
+		return false
+	if e is InputEventMouseMotion and !drag.size():return false
+	var phone=room.view_mode=="drawer"
+	var uv=room.raycast_phone_screen(e.position) if phone else room.raycast_laptop_screen(e.position)
+	if uv.x<0:return false
+	active="d3" if phone else ("d2" if tablet else "d1")
+	var ui=panels[active]
+	var at=uv*Vector2(ui.w,ui.h)
+	if e is InputEventMouseMotion:
+		if drag[4]!=active:return true
+		var delta=at-drag[2]
+		if drag[0]=="divider":
+			send("divider",drag[1],(at.y-42)/(ui.h-104) if ui.h>ui.w else at.x/ui.w)
+		elif drag[0]=="focus":
+			if drag[1]=="snake" and delta.length()>24:
+				keypress(("Left" if delta.x<0 else "Right") if abs(delta.x)>abs(delta.y) else ("Up" if delta.y<0 else "Down"))
+				drag=[]
+		else:
+			var r=drag[3].duplicate()
+			var idx=0 if drag[0]=="move" else 2
+			r[idx]+=delta.x
+			r[idx+1]+=delta.y
+			send("rect",drag[1],r)
+		return true
+	var hit=ui.pick(at)
+	if hit.size():
+		var op=hit[1]
+		var app=hit[2]
+		var s=ui.data
+		if op in ["move","resize","divider","focus","key"] and s.windows.has(app):
+			if s.active_app!=app:send("focus",app)
+			if op=="key":send("input",app,{"instance":s.windows[app].viewport_id,"key":hit[3]})
+			else:drag=[op,app,at,s.windows[app].rect.duplicate(),active]
+		else:send(op,app,hit[3])
+	return true
