@@ -1,0 +1,15 @@
+D01 D02 catalog and provenance
+D03 D04 D05 D06 Wh conservation, unplug, exhaustion
+D07 D08 D09 thermal recovery, budgets, mock responses
+D10 D11 D12 D13 selection, lifecycle, restrictions, replay
+D14 Phase 1 cable, charge, real request, AP outage, reconnect
+D15 desktop: device selection, launch, focus, split, disconnect, heat, close and shutdown passed
+1/6 Test #1: Devices ..........................   Passed    0.20 sec
+2/6 Test #2: DeviceStress .....................   Passed    7.38 sec
+3/6 Test #3: Desktop ..........................   Passed    6.66 sec
+4/6 Test #4: A13 ..............................   Passed  145.70 sec
+5/6 Test #5: A01-A12 ..........................   Passed    0.22 sec
+6: All tests passed (71 assertions in 17 test cases)
+6/6 Test #6: network ..........................   Passed    0.78 sec
+100% tests passed, 0 tests failed out of 6
+Total Test time (real) = 160.98 sec

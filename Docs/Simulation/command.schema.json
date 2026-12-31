@@ -1,0 +1,364 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "command_id",
+    "at_us",
+    "actor_id",
+    "type",
+    "payload"
+  ],
+  "properties": {
+    "command_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "at_us": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854775807
+    },
+    "actor_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "enum": [
+        "SetPowerDemand",
+        "SetStripEnabled",
+        "ResetCircuit",
+        "PlaceCable",
+        "RouteCable",
+        "ConnectPort",
+        "DisconnectPort",
+        "RemoveCable",
+        "ActorTraversedZone",
+        "SetClientEnabled",
+        "RequestTraffic",
+        "Fault",
+        "Roam"
+      ]
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "type": {
+          "const": "SetPowerDemand"
+        },
+        "payload": {
+          "required": [
+            "device_id",
+            "watts"
+          ],
+          "properties": {
+            "device_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "watts": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000000
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "SetStripEnabled"
+        },
+        "payload": {
+          "required": [
+            "strip_id",
+            "enabled"
+          ],
+          "properties": {
+            "strip_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "enabled": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "ResetCircuit"
+        },
+        "payload": {
+          "required": [
+            "circuit_id"
+          ],
+          "properties": {
+            "circuit_id": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "PlaceCable"
+        },
+        "payload": {
+          "required": [
+            "cable_id",
+            "type",
+            "length_m",
+            "owner_id"
+          ],
+          "properties": {
+            "cable_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": {
+              "type": "string",
+              "minLength": 1
+            },
+            "length_m": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            "owner_id": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "RouteCable"
+        },
+        "payload": {
+          "required": [
+            "cable_id",
+            "path_points"
+          ],
+          "properties": {
+            "cable_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "path_points": {
+              "type": "array",
+              "maxItems": 256,
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": -1000000,
+                  "exclusiveMaximum": 1000000
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "ConnectPort"
+        },
+        "payload": {
+          "required": [
+            "cable_id",
+            "end",
+            "port_id"
+          ],
+          "properties": {
+            "cable_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "end": {
+              "enum": [
+                0,
+                1
+              ]
+            },
+            "port_id": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "DisconnectPort"
+        },
+        "payload": {
+          "required": [
+            "cable_id",
+            "end"
+          ],
+          "properties": {
+            "cable_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "end": {
+              "enum": [
+                0,
+                1
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "RemoveCable"
+        },
+        "payload": {
+          "required": [
+            "cable_id"
+          ],
+          "properties": {
+            "cable_id": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "ActorTraversedZone"
+        },
+        "payload": {
+          "required": [
+            "zone_id"
+          ],
+          "properties": {
+            "zone_id": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "SetClientEnabled"
+        },
+        "payload": {
+          "required": [
+            "device_id",
+            "enabled"
+          ],
+          "properties": {
+            "device_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "enabled": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "RequestTraffic"
+        },
+        "payload": {
+          "required": [
+            "device_id",
+            "profile"
+          ],
+          "properties": {
+            "device_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "profile": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "Fault"
+        },
+        "payload": {
+          "required": [
+            "node",
+            "duration_us"
+          ],
+          "properties": {
+            "node": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            },
+            "duration_us": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "Roam"
+        },
+        "payload": {
+          "required": [
+            "device_id",
+            "ap"
+          ],
+          "properties": {
+            "device_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "ap": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            }
+          }
+        }
+      }
+    }
+  ]
+}

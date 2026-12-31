@@ -1,0 +1,28 @@
+{
+  "model_id": "example",
+  "model_name": "Example",
+  "device_type": "Laptop",
+  "manufacturer": "Unknown",
+  "revision": 1,
+  "specs": {},
+  "sources": [],
+  "tuning": {
+    "idle_w": 3,
+    "screen_w": 4,
+    "cpu_peak_w": 14,
+    "gpu_peak_w": 9,
+    "max_charge_w": 30,
+    "ram_gb": 8,
+    "performance_index": 105,
+    "split": true,
+    "thermal_mass_j_per_k": 120,
+    "cooling_w_per_k": 0.4411764705882353,
+    "network_profile_id": "school",
+    "supported_connection_types": [
+      "wifi"
+    ]
+  },
+  "provenance": "gameplay_assumption",
+  "confidence": "low",
+  "notes": "Tuning is synthetic. Omitted specs are unknown."
+}

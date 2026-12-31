@@ -1,0 +1,184 @@
+{
+  "type": "object",
+  "required": [
+    "app_id",
+    "name",
+    "category",
+    "requires_network",
+    "profile",
+    "baseline_workload",
+    "peak_workload",
+    "supported_device_types",
+    "split_view_supported",
+    "min_performance",
+    "version",
+    "icon_asset",
+    "entrypoint",
+    "supported_orientations",
+    "input_modes",
+    "min_viewport",
+    "default_viewport",
+    "supported_window_modes",
+    "background_policy",
+    "network_profile",
+    "persistence_policy",
+    "state_schema_version",
+    "score_event_types",
+    "source",
+    "permission"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "app_id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string"
+    },
+    "requires_network": {
+      "type": "boolean"
+    },
+    "profile": {
+      "type": "string"
+    },
+    "baseline_workload": {
+      "type": "object",
+      "required": [
+        "cpu",
+        "gpu",
+        "memory_gb",
+        "storage_mbps"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "cpu": {
+          "type": "number",
+          "minimum": 0
+        },
+        "gpu": {
+          "type": "number",
+          "minimum": 0
+        },
+        "memory_gb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "storage_mbps": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "peak_workload": {
+      "type": "object",
+      "required": [
+        "cpu",
+        "gpu",
+        "memory_gb",
+        "storage_mbps"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "cpu": {
+          "type": "number",
+          "minimum": 0
+        },
+        "gpu": {
+          "type": "number",
+          "minimum": 0
+        },
+        "memory_gb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "storage_mbps": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "supported_device_types": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "Laptop",
+          "Tablet",
+          "Smartphone"
+        ]
+      }
+    },
+    "split_view_supported": {
+      "type": "boolean"
+    },
+    "min_performance": {
+      "type": "number",
+      "minimum": 0
+    },
+    "version": {
+      "type": "number"
+    },
+    "icon_asset": {
+      "type": "string"
+    },
+    "entrypoint": {
+      "type": "string"
+    },
+    "supported_orientations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "input_modes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "min_viewport": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "default_viewport": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "supported_window_modes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "background_policy": {
+      "type": "string"
+    },
+    "network_profile": {
+      "type": "string"
+    },
+    "persistence_policy": {
+      "type": "string"
+    },
+    "state_schema_version": {
+      "type": "number"
+    },
+    "score_event_types": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "source": {
+      "type": "string"
+    },
+    "permission": {
+      "type": "string"
+    }
+  }
+}

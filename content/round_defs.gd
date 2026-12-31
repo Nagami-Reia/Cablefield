@@ -1,0 +1,141 @@
+class_name RoundDefs
+extends RefCounted
+
+## Static definitions for the 4 escalating classroom rounds of Cablefield.
+## Coordinates use Godot Y-up XZ plane:
+## - Front blackboard: Z = -4.0, front podium aisle: Z = -2.55
+## - Clear side aisles: X = -1.25 (left) and X = +1.25 (right)
+## - Player desk: (0.0, 2.86), chair: (0.0, 3.46)
+## - Rear flanking corridor BEHIND your back: Z = 4.12..4.20 (BackWall is at Z = 4.98)
+
+static func get_rounds() -> Array[Dictionary]:
+	return [
+		{
+			"index": 0,
+			"id": "round_1_math",
+			"title": "第 1 节：数学课 (Mr. Chen)",
+			"short_title": "数学课 · Mr. Chen",
+			"teacher_name": "Mr. Chen",
+			"duration": 55.0,
+			"breaker_cap_amps": 15.0,
+			"teacher_hp": 100.0,
+			"patrol_speed": 1.65,
+			"vision_range": 3.4,
+			"vision_half_angle_deg": 30.0,
+			"suspicion_rate": 34.0,
+			"flank_pause_sec": 0.9,
+			"wifi_base_ping": 55.0,
+			"wifi_loss_base": 0.03,
+			"wifi_wave_amp": 45.0,
+			"unplugs_strip": false,
+			"rule_tag": "侧过道绕后巡逻 · 按 A/D 回头观察后排",
+			"reward_cash": 120,
+			"waypoints": [
+				Vector2(-1.25, -2.45),
+				Vector2(1.25, -2.45),
+				Vector2(1.25, 1.45),
+				Vector2(1.25, 4.12),
+				Vector2(0.05, 4.16),
+				Vector2(-1.25, 4.10),
+				Vector2(-1.25, 0.80),
+			],
+		},
+		{
+			"index": 1,
+			"id": "round_2_physics",
+			"title": "第 2 节：物理课 (Ms. Lin)",
+			"short_title": "物理课 · Ms. Lin",
+			"teacher_name": "Ms. Lin",
+			"duration": 65.0,
+			"breaker_cap_amps": 12.5,
+			"teacher_hp": 140.0,
+			"patrol_speed": 1.95,
+			"vision_range": 3.7,
+			"vision_half_angle_deg": 32.0,
+			"suspicion_rate": 42.0,
+			"flank_pause_sec": 1.15,
+			"wifi_base_ping": 85.0,
+			"wifi_loss_base": 0.06,
+			"wifi_wave_amp": 75.0,
+			"unplugs_strip": true,
+			"rule_tag": "查电拔线 + 背后偷窥 · 右侧过道拔排插后绕后",
+			"reward_cash": 160,
+			"waypoints": [
+				Vector2(-1.25, -2.45),
+				Vector2(1.25, -2.40),
+				Vector2(1.25, 1.55),
+				Vector2(1.25, 4.15),
+				Vector2(-0.08, 4.18),
+				Vector2(-1.25, 4.12),
+				Vector2(-1.25, -0.30),
+			],
+		},
+		{
+			"index": 2,
+			"id": "round_3_cs",
+			"title": "第 3 节：计算机课 (Mr. Wu)",
+			"short_title": "计算机课 · Mr. Wu",
+			"teacher_name": "Mr. Wu",
+			"duration": 70.0,
+			"breaker_cap_amps": 13.5,
+			"teacher_hp": 175.0,
+			"patrol_speed": 2.15,
+			"vision_range": 3.8,
+			"vision_half_angle_deg": 34.0,
+			"suspicion_rate": 46.0,
+			"flank_pause_sec": 1.25,
+			"wifi_base_ping": 220.0,
+			"wifi_loss_base": 0.22,
+			"wifi_wave_amp": 160.0,
+			"unplugs_strip": false,
+			"rule_tag": "左盲区静默绕后 + 校园网拥堵 · 注意左后方",
+			"reward_cash": 200,
+			"waypoints": [
+				Vector2(1.25, -2.50),
+				Vector2(-1.25, -2.50),
+				Vector2(-1.25, 4.15),
+				Vector2(0.12, 4.18),
+				Vector2(1.25, 4.12),
+				Vector2(1.25, 1.20),
+				Vector2(1.25, -0.80),
+			],
+		},
+		{
+			"index": 3,
+			"id": "round_4_dean",
+			"title": "第 4 节：班主任突击检查 (Dean Zhang · Boss)",
+			"short_title": "班主任 · Dean Zhang",
+			"teacher_name": "Dean Zhang",
+			"duration": 80.0,
+			"breaker_cap_amps": 12.0,
+			"teacher_hp": 220.0,
+			"patrol_speed": 2.45,
+			"vision_range": 4.2,
+			"vision_half_angle_deg": 38.0,
+			"suspicion_rate": 56.0,
+			"flank_pause_sec": 1.4,
+			"wifi_base_ping": 160.0,
+			"wifi_loss_base": 0.14,
+			"wifi_wave_amp": 120.0,
+			"unplugs_strip": true,
+			"rule_tag": "终局双侧高速绕后 + 背后驻留查屏 + 拔排插",
+			"reward_cash": 300,
+			"waypoints": [
+				Vector2(1.25, -2.50),
+				Vector2(1.25, 1.55),
+				Vector2(1.25, 4.18),
+				Vector2(0.0, 4.20),
+				Vector2(-1.25, 4.16),
+				Vector2(-1.25, -2.45),
+				Vector2(-1.25, 4.14),
+				Vector2(0.05, 4.18),
+				Vector2(1.25, 4.10),
+			],
+		},
+	]
+
+
+static func get_round(index: int) -> Dictionary:
+	var rounds: Array[Dictionary] = get_rounds()
+	var safe_idx: int = clampi(index, 0, rounds.size() - 1)
+	return rounds[safe_idx]

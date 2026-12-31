@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Cablefield / Device Lab</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #ebeeed;
+      background: #111418 radial-gradient(#2c303533 1px, transparent 1px) 0 0/5px 5px;
+      font:
+        14px 'Microsoft YaHei',
+        sans-serif;
+    }
+    main {
+      max-width: 1320px;
+      margin: auto;
+      padding: 3vh 4vw;
+    }
+    header,
+    nav,
+    footer,
+    .row,
+    .tools,
+    .apps {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header {
+      justify-content: space-between;
+      border-bottom: 1px solid #444a4f;
+      padding-bottom: 18px;
+    }
+    strong {
+      font: 900 19px Arial;
+      letter-spacing: 2px;
+    }
+    small,
+    time,
+    label {
+      font:
+        13px Consolas,
+        monospace;
+      letter-spacing: 1px;
+      color: #aab1b9;
+    }
+    button {
+      border: 1px solid #4a5056;
+      background: #1b2025;
+      color: inherit;
+      padding: 10px 15px;
+      cursor: pointer;
+      font: inherit;
+      border-radius: 0;
+    }
+    button:hover,
+    button:focus-visible {
+      border-color: #d6ff40;
+      color: #d6ff40;
+    }
+    button:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+    .on {
+      background: #d6ff40;
+      color: #101415 !important;
+      border-color: #d6ff40;
+    }
+    nav {
+      margin: 23px 0;
+    }
+    nav button {
+      min-width: 165px;
+      text-align: left;
+    }
+    nav button b {
+      margin-left: 18px;
+    }
+    nav button span {
+      font: 12px Consolas;
+    }
+    h1 {
+      font: 700 clamp(24px, 3vw, 44px) Arial;
+      margin: 0;
+    }
+    .row {
+      justify-content: space-between;
+      margin: 16px 0;
+    }
+    .stats {
+      display: flex;
+      gap: 32px;
+      flex-wrap: wrap;
+    }
+    .stats b {
+      font: 600 19px Consolas;
+      display: block;
+      margin-top: 3px;
+    }
+    .stage {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(345px, 100%), 1fr));
+      gap: 10px;
+      min-height: 340px;
+      margin: 20px 0;
+      background: #0b0e11;
+      position: relative;
+    }
+    .stage article {
+      position: relative;
+      min-width: 0;
+      min-height: 340px;
+      overflow: hidden;
+      padding: 22px;
+      color: #14181b;
+      background: #e6e9e3;
+      animation: open 0.24s ease-out;
+    }
+    .stage article + article,
+    .stage article.relay {
+      background: #b4d8ff;
+    }
+    .stage article:after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(#1314191f 1px, transparent 1px) 0 0/5px 5px;
+      pointer-events: none;
+    }
+    article h2 {
+      margin: 0;
+      font: 900 28px Arial;
+      letter-spacing: -1px;
+    }
+    article button {
+      padding: 5px 12px;
+      color: #101418;
+      border-color: #222;
+      background: none;
+    }
+    article button:hover {
+      background: #101418;
+    }
+    article .row {
+      position: relative;
+      z-index: 1;
+      margin: 0;
+    }
+    article canvas {
+      position: absolute;
+      width: 100%;
+      height: 68%;
+      left: 0;
+      top: 15%;
+    }
+    article.compute canvas { inset: 0; height: 100%; pointer-events: none; }
+    article.compute :is(h2, output) {
+      color: rgba(15, 20, 24, .91);
+      text-shadow: 0 0 3px #e6e9e3, 0 0 7px #e6e9e3;
+    }
+    article output {
+      z-index: 1;
+      position: absolute;
+      bottom: 20px;
+      font: bold 17px Consolas;
+    }
+    .empty {
+      place-self: center;
+      font-size: 23px;
+      letter-spacing: 5px;
+      color: #acb2bb;
+    }
+    .apps {
+      margin-bottom: 20px;
+    }
+    .tools {
+      margin-left: auto;
+    }
+    footer {
+      padding-top: 18px;
+      border-top: 1px solid #454c52;
+    }
+    #notice {
+      color: #d6ff40;
+      margin-left: auto;
+    }
+    input {
+      width: 90px;
+      accent-color: #d6ff40;
+    }
+    em {
+      font-style: normal;
+      color: #d6ff40;
+    }
+    .warn {
+      color: #ffb379;
+    }
+    @keyframes open {
+      from {
+        clip-path: polygon(0 0, 14% 0, 0 100%, 0 100%);
+      }
+      to {
+        clip-path: polygon(0 0, 115% 0, 100% 100%, 0 100%);
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <strong><em>///</em> CABLEFIELD　<small>DEVICE LAB</small></strong>
+      <div class="tools">
+        <time></time><button id="fast">×1</button><button id="pause">暂停</button>
+      </div>
+    </header>
+    <nav></nav>
+    <div class="row">
+      <h1></h1>
+      <div class="stats" id="stats"></div>
+    </div>
+    <section class="stage"></section>
+    <div class="apps">
+      <button id="compute">01　Vector / 计算</button><button id="relay">02　Relay / 在线</button
+      ><button id="split">分屏</button>
+      <div class="tools">
+        <label>亮度 <input type="range" min="0" max="100" id="light" /></label
+        ><button id="hide">隐藏</button><button id="sleep">睡眠</button
+        ><button id="power">关机</button>
+      </div>
+    </div>
+    <footer>
+      <button id="cable">拔线</button><button id="wifi">关闭无线</button><small id="thermal"></small
+      ><span id="notice"></span>
+    </footer>
+  </main>
+  <script>
+    const $ = (s) => document.querySelector(s),
+      btn = (id, fn) => ($('#' + id).onclick = fn);
+    let state,
+      d,
+      layout = '',
+      speed = 1,
+      chain = Promise.resolve(),
+      pending = 0,
+      noticeUntil = 0;
+    function send(action, payload = {}, frames = 0) {
+      pending++;
+      chain = chain
+        .then(async () => {
+          const response = await fetch('/step', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action, payload, frames }),
+          });
+          state = await response.json();
+          d = state.devices.find((x) => x.instance_id === state.focus);
+          render();
+        })
+        .catch(() => ($('#notice').textContent = '模拟器连接中断'))
+        .finally(() => pending--);
+      return chain;
+    }
+    const app = (id) => d.applications.find((a) => a.app_id === id);
+    function render() {
+      const awake = d.power_state === 'awake',
+        visible = d.visibility.visible;
+      const nav = $('nav');
+      if (!nav.children.length)
+        for (const [i, x] of state.devices.entries()) {
+          const b = document.createElement('button');
+          b.innerHTML =
+            '<span>0' + (i + 1) + ' / ' + x.kind.toUpperCase() + '</span><b>' + x.name + '</b>';
+          b.onclick = () => send('SelectDevice', { device_id: x.instance_id });
+          nav.append(b);
+        }
+      Array.from(nav.children).forEach(
+        (b, i) => (b.className = state.devices[i] === d ? 'on' : ''),
+      );
+      $('h1').textContent = d.name;
+      $('time').textContent = (d.sim_time_us / 1e6).toFixed(2) + ' s';
+      const hot = d.thermal_state === 'throttled';
+      $('#stats').innerHTML = [
+        [
+          '电量 · ' + (d.charging ? '充电' : d.external_supply_w ? '外供' : '电池'),
+          d.battery_percent.toFixed(1) + '%',
+        ],
+        ['功耗', d.consumption_w.toFixed(1) + ' W'],
+        [hot ? '降频' : '温度', d.temperature_c.toFixed(1) + ' °C'],
+        ['网络', d.connection_state === 'connected' ? '在线' : '离线'],
+      ]
+        .map(([k, v]) => '<div><small>' + k + '</small><b>' + v + '</b></div>')
+        .join('');
+      const key = [d.instance_id, visible, d.power_state, ...d.foreground_apps].join('/');
+      if (key !== layout) {
+        layout = key;
+        const stage = $('.stage');
+        stage.replaceChildren();
+        if (!visible || !d.foreground_apps.length) {
+          stage.innerHTML =
+            '<div class="empty">' +
+            {
+              off: '已关机',
+              booting: '启动中',
+              sleep: '睡眠',
+              shutdown: '关机中',
+              awake: visible ? '选择应用' : '设备已隐藏',
+            }[d.power_state] +
+            '</div>';
+        } else
+          for (const id of d.foreground_apps) {
+            const card = document.createElement('article');
+            card.className = id;
+            card.innerHTML =
+              '<div class="row"><h2>' +
+              (id === 'relay' ? '02 / RELAY' : '01 / VECTOR') +
+              '</h2><button aria-label="关闭 ' +
+              id +
+              '">×</button></div><canvas width="960" height="360"></canvas><output></output>';
+            card.querySelector('button').onclick = () => send('CloseApp', { app_id: id });
+            stage.append(card);
+          }
+      }
+      for (const card of document.querySelectorAll('article')) {
+        const a = app(card.className),
+          r = d.network_summary;
+        card.querySelector('output').textContent =
+          a.app_id === 'compute'
+            ? '需求 CPU ' +
+              Math.round(a.current_workload.cpu * 100) +
+              '%  /  GPU ' +
+              Math.round(a.current_workload.gpu * 100) +
+              '%  /  PERF ' +
+              a.budget.toFixed(1)
+            : {
+                success: '响应成功',
+                timeout: '请求超时',
+                pending: '等待响应',
+                unavailable: '连接不可用',
+                idle: '就绪',
+              }[a.result] +
+              '  /  RTT ' +
+              (a.result === 'success' && r.rtt_us != null
+                ? (r.rtt_us / 1000).toFixed(1) + ' ms'
+                : '—');
+        draw(card, a);
+      }
+      for (const id of ['compute', 'relay']) {
+        $('#' + id).className = d.foreground_apps.includes(id) ? 'on' : '';
+        $('#' + id).disabled = !visible;
+      }
+      $('#split').disabled = !visible || !d.split || d.applications.length !== 2;
+      $('#split').className = d.foreground_apps.length === 2 ? 'on' : '';
+      $('#sleep').disabled = !awake && d.power_state !== 'sleep';
+      $('#sleep').textContent = awake ? '睡眠' : '唤醒';
+      $('#hide').textContent = visible ? '隐藏' : '显示';
+      $('#hide').disabled = !awake;
+      $('#power').textContent = d.power_state === 'off' ? '开机' : '关机';
+      $('#wifi').textContent = d.network_enabled ? '关闭无线' : '开启无线';
+      $('#wifi').disabled = !awake;
+      $('#cable').textContent = !d.attached ? '接线' : '拔线';
+      $('#thermal').textContent = hot ? '温度过高 · 性能受限' : 'PERF ' + d.performance.toFixed(1);
+      $('#thermal').className = hot ? 'warn' : '';
+      for (const b of document.querySelectorAll('button:not(#pause),input'))
+        if (state.paused) b.disabled = true;
+      if (!state.paused)
+        for (const b of document.querySelectorAll(
+          'nav button,article button,#power,#cable,#fast,input',
+        ))
+          b.disabled = false;
+      $('#pause').textContent = state.paused ? '继续' : '暂停';
+      if (document.activeElement !== $('#light')) $('#light').value = d.visibility.brightness * 100;
+      if (!state.result.accepted) {
+        $('#notice').textContent = state.result.reason_code;
+        noticeUntil = Date.now() + 1500;
+      } else if (Date.now() > noticeUntil)
+        $('#notice').textContent =
+          d.power_state === 'off'
+            ? '已关机'
+            : !d.external_supply_w
+              ? '外供已断开'
+              : !d.network_enabled
+                ? '无线已停用'
+                : '';
+    }
+    function draw(card, a) {
+      const c = card.querySelector('canvas').getContext('2d'),
+        t = d.sim_time_us / 1e6;
+      c.clearRect(0, 0, 960, 360);
+      c.fillStyle = '#192531';
+      c.strokeStyle = '#192531';
+      if (a.app_id === 'compute') {
+        for (let j = 0; j < 29; j++) {
+          c.beginPath();
+          for (let x = 0; x <= 960; x += 4) {
+            const y =
+              180 +
+              Math.sin(x * 0.009 + t + j * 0.09) * 110 * Math.sin(x / 305) +
+              Math.cos(x * 0.017 - t) * 30 +
+              (j - 14) * 4;
+            c.lineTo(x, 180 + (y - 180) * 0.9);
+          }
+          c.stroke();
+        }
+      } else {
+        const up = a.result === 'success';
+        for (let i = 0; i < 60; i++) {
+          const h =
+            up && i < Math.min(60, (d.network_summary.samples || 0) * 12)
+              ? Math.floor(Math.min(20, 1 + (d.network_summary.rtt_us || 0) / 1000))
+              : 1;
+          for (let j = 0; j < h; j++) c.fillRect(60 + i * 14, 305 - j * 14, 10, 10);
+        }
+      }
+    }
+    for (const id of ['compute', 'relay'])
+      btn(id, () => send(app(id) ? 'FocusApp' : 'LaunchApp', { app_id: id }));
+    btn('split', () => send('SplitView', { app_id: 'compute', other: 'relay' }));
+    btn('hide', () => send(d.visibility.visible ? 'HideDevice' : 'RevealDevice'));
+    btn('sleep', () => send(d.power_state === 'sleep' ? 'Wake' : 'Sleep'));
+    btn('power', () => send(d.power_state === 'off' ? 'PowerOn' : 'PowerOff'));
+    btn('wifi', () => send('SetWireless', { enabled: !d.network_enabled }));
+    btn('cable', () => send('Cable'));
+    btn('pause', () => send('PauseClock'));
+    btn('fast', () => {
+      speed = speed === 1 ? 100 : 1;
+      $('#fast').textContent = '×' + speed;
+    });
+    $('#light').onchange = (e) => send('SetBrightness', { value: e.target.value / 100 });
+    send().then(() =>
+      setInterval(() => {
+        if (!pending && !state.paused) send(null, {}, speed);
+      }, 50),
+    );
+  </script>
+</html>

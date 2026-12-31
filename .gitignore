@@ -1,0 +1,10 @@
+.godot/
+BUNDES-v0.6-alpha.1/
+external/
+/build/
+/vendor/stronghold-protocol/.cache/
+*.tmp
+*.log
+preview_captures/
+node_modules/
+UE5/Saved/

@@ -1,0 +1,259 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "model_id",
+    "model_name",
+    "device_type",
+    "manufacturer",
+    "revision",
+    "specs",
+    "sources",
+    "tuning",
+    "provenance",
+    "confidence",
+    "notes"
+  ],
+  "properties": {
+    "model_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "device_type": {
+      "enum": [
+        "Laptop",
+        "Tablet",
+        "Smartphone"
+      ]
+    },
+    "manufacturer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "specs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "width_mm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "depth_mm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "thickness_mm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mass_g": {
+          "type": "number",
+          "minimum": 0
+        },
+        "diagonal_in": {
+          "type": "number",
+          "minimum": 0
+        },
+        "width_px": {
+          "type": "number",
+          "minimum": 0
+        },
+        "height_px": {
+          "type": "number",
+          "minimum": 0
+        },
+        "capacity_wh": {
+          "type": "number",
+          "minimum": 0
+        },
+        "storage_gb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "refresh_hz": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url",
+          "variant",
+          "accessed",
+          "fields",
+          "provenance",
+          "confidence"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^https://"
+          },
+          "variant": {
+            "type": "string",
+            "minLength": 1
+          },
+          "accessed": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "width_mm",
+                "depth_mm",
+                "thickness_mm",
+                "mass_g",
+                "diagonal_in",
+                "width_px",
+                "height_px",
+                "capacity_wh",
+                "storage_gb",
+                "refresh_hz"
+              ]
+            }
+          },
+          "provenance": {
+            "enum": [
+              "manufacturer",
+              "measured",
+              "inferred",
+              "unknown",
+              "gameplay_assumption"
+            ]
+          },
+          "confidence": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "tuning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "idle_w",
+        "screen_w",
+        "cpu_peak_w",
+        "gpu_peak_w",
+        "max_charge_w",
+        "ram_gb",
+        "performance_index",
+        "split",
+        "thermal_mass_j_per_k",
+        "cooling_w_per_k",
+        "network_profile_id",
+        "supported_connection_types"
+      ],
+      "properties": {
+        "idle_w": {
+          "type": "number",
+          "minimum": 0
+        },
+        "screen_w": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cpu_peak_w": {
+          "type": "number",
+          "minimum": 0
+        },
+        "gpu_peak_w": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max_charge_w": {
+          "type": "number",
+          "minimum": 0
+        },
+        "ram_gb": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "performance_index": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "split": {
+          "type": "boolean"
+        },
+        "thermal_mass_j_per_k": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "cooling_w_per_k": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "network_profile_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "supported_connection_types": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "provenance": {
+      "enum": [
+        "gameplay_assumption"
+      ]
+    },
+    "confidence": {
+      "type": "string",
+      "minLength": 1
+    },
+    "notes": {
+      "type": "string",
+      "minLength": 1
+    },
+    "assets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "asset_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "display_anchor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "connector_anchors": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "animation_profile": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

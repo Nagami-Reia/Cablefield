@@ -1,0 +1,197 @@
+{
+  "circuits": {
+    "grid": {
+      "limit": 200,
+      "dwell": 200000,
+      "cooldown": 300000
+    }
+  },
+  "strips": {
+    "a": {
+      "limit": 180,
+      "enabled": true
+    },
+    "b": {
+      "limit": 180,
+      "enabled": true
+    }
+  },
+  "devices": {
+    "d1": 60,
+    "d2": 50,
+    "d3": 40
+  },
+  "ports": {
+    "wall1": {
+      "owner": "grid",
+      "end": 0,
+      "point": [
+        0,
+        0
+      ],
+      "type": "power"
+    },
+    "wall2": {
+      "owner": "grid",
+      "end": 0,
+      "point": [
+        0,
+        4
+      ],
+      "type": "power"
+    },
+    "ai": {
+      "owner": "a",
+      "end": 1,
+      "point": [
+        1,
+        0
+      ],
+      "type": "power"
+    },
+    "bi": {
+      "owner": "b",
+      "end": 1,
+      "point": [
+        1,
+        4
+      ],
+      "type": "power"
+    },
+    "a1": {
+      "owner": "a",
+      "end": 0,
+      "point": [
+        1.1,
+        0
+      ],
+      "type": "power"
+    },
+    "a2": {
+      "owner": "a",
+      "end": 0,
+      "point": [
+        1.1,
+        0.5
+      ],
+      "type": "power"
+    },
+    "b1": {
+      "owner": "b",
+      "end": 0,
+      "point": [
+        1.1,
+        4
+      ],
+      "type": "power"
+    },
+    "b2": {
+      "owner": "b",
+      "end": 0,
+      "point": [
+        1.1,
+        4.5
+      ],
+      "type": "power"
+    },
+    "p1": {
+      "owner": "d1",
+      "end": 1,
+      "point": [
+        5,
+        4
+      ],
+      "type": "power"
+    },
+    "p2": {
+      "owner": "d2",
+      "end": 1,
+      "point": [
+        5,
+        1
+      ],
+      "type": "power"
+    },
+    "p3": {
+      "owner": "d3",
+      "end": 1,
+      "point": [
+        5,
+        0
+      ],
+      "type": "power"
+    }
+  },
+  "cables": {
+    "c0": {
+      "type": "power",
+      "length_m": 10,
+      "owner_id": "room",
+      "endpoints": [
+        "wall1",
+        "ai"
+      ],
+      "path_points": []
+    },
+    "c1": {
+      "type": "power",
+      "length_m": 10,
+      "owner_id": "room",
+      "endpoints": [
+        "wall2",
+        "bi"
+      ],
+      "path_points": []
+    },
+    "c2": {
+      "type": "power",
+      "length_m": 10,
+      "owner_id": "room",
+      "endpoints": [
+        "a1",
+        "p1"
+      ],
+      "path_points": []
+    },
+    "c3": {
+      "type": "power",
+      "length_m": 10,
+      "owner_id": "room",
+      "endpoints": [
+        "a2",
+        "p2"
+      ],
+      "path_points": []
+    },
+    "c4": {
+      "type": "power",
+      "length_m": 10,
+      "owner_id": "room",
+      "endpoints": [
+        "b1",
+        "p3"
+      ],
+      "path_points": []
+    }
+  },
+  "zones": {
+    "aisle": [
+      2,
+      -1,
+      3,
+      6
+    ]
+  },
+  "blocked": {
+    "wall": [
+      8,
+      0,
+      9,
+      5
+    ]
+  },
+  "near_m": 0.1,
+  "entangle": true,
+  "trip_probability": 1,
+  "window_us": 5000000
+}
