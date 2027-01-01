@@ -63,6 +63,30 @@ func step(
 	phone_charging: bool,
 	thermal_ratio: float
 ) -> Dictionary:
+	var amps := BASE_ROOM_LOAD
+	if strip_connected:
+		amps += 5.4 if laptop_active else 1.4
+		if laptop_charging:
+			amps += 3.6
+		if phone_charging:
+			amps += 1.8
+		amps += clampf(thermal_ratio, 0.0, 1.0) * 2.1
+	return _step_breaker(dt, amps)
+
+
+# Classroom balance units, not an electrical model of wall voltage.
+const WATTS_PER_GAME_AMP := 10.0
+
+
+func step_metered(dt: float, snapshots: Dictionary) -> Dictionary:
+	var watts := 0.0
+	if strip_connected:
+		for device in snapshots.values():
+			watts += maxf(0.0, float(device.get("external_supply_w", 0.0)))
+	return _step_breaker(dt, BASE_ROOM_LOAD + watts / WATTS_PER_GAME_AMP)
+
+
+func _step_breaker(dt: float, amps: float) -> Dictionary:
 	var just_tripped: bool = false
 
 	if reset_cooldown > 0.0:
@@ -80,21 +104,6 @@ func step(
 			"load_ratio": 0.0,
 			"current_amps": 0.0,
 		}
-
-	var amps: float = BASE_ROOM_LOAD
-	if strip_connected:
-		if laptop_active:
-			amps += 5.4
-		else:
-			amps += 1.4
-		if laptop_charging:
-			amps += 3.6
-		if phone_charging:
-			amps += 1.8
-		amps += clampf(thermal_ratio, 0.0, 1.0) * 2.1
-	else:
-		# Base background classroom draw only when player strip is unplugged
-		amps = BASE_ROOM_LOAD
 
 	current_amps = amps
 	load_ratio = current_amps / maxf(breaker_cap_amps, 0.1)

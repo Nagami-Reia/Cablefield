@@ -130,6 +130,13 @@ class Runtime {
     });
   }
   void network(Str type, const J &p, Str cause) {
+    if (type == "SetWifiProfile") {
+      const auto delay = tick(p.at("delay_us")), loss = tick(p.at("loss_ppm"));
+      check(delay <= 1000000 && loss <= 1000000, "range");
+      net.wifiDelayUs = delay;
+      net.wifiExtraLoss = double(loss) / 1000000.;
+      return;
+    }
     if (type == "Fault") {
       auto node = tick(p.at("node")), duration = tick(p.at("duration_us"));
       check(node <= INT_MAX && duration <= 1000000000000ULL, "range");
@@ -281,7 +288,7 @@ class Runtime {
             emit("AbstractTripIncident", id, cause, p);
       return;
     } else if (type == "Roam" || type == "SetClientEnabled" ||
-               type == "RequestTraffic" || type == "Fault")
+               type == "RequestTraffic" || type == "SetWifiProfile" || type == "Fault")
       return network(type, p, cause);
     else
       return cable(type, p, cause);
@@ -325,6 +332,7 @@ public:
                                           "ActorTraversedZone",
                                           "SetClientEnabled",
                                           "RequestTraffic",
+                                          "SetWifiProfile",
                                           "Fault",
                                           "Roam"};
       check(types.contains(type), "type");

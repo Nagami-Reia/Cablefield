@@ -3,7 +3,7 @@ import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Fleet, Phase1 } from '../Systems/Device/fleet.mjs';
-import { models } from '../Systems/Device/catalog.mjs';
+import {classroomSnapshot, configureLaptop, ClassroomWifi} from '../Systems/Device/classroom.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -29,6 +29,7 @@ if (!bridgeExe) {
   process.exit(1);
 }
 
+let wifi;
 let sim = null;
 let fleet = null;
 let serial = 0;
@@ -47,13 +48,15 @@ function nextCmd(type, payload) {
   };
 }
 
-async function initSession() {
+async function initSession(upgrades) {
   if (sim) {
     try { sim.close(); } catch {}
   }
   sim = new Phase1(bridgeExe);
   // d1 = Aero 13 (Laptop, 52.6Wh), d2 = Pocket (Phone), d3 = Folio (standby classroom device)
   fleet = new Fleet(sim, ['air', 'pocket', 'folio']);
+  wifi = new ClassroomWifi();
+  configureLaptop(fleet, upgrades);
   serial = 0;
   lastStripConnected = true;
   lastHidden = false;
@@ -63,62 +66,18 @@ async function initSession() {
     fleet.submit(nextCmd('PowerOn', { device_id }));
   }
   await fleet.advance(650000);
-  // Launch compute + relay on laptop (d1) to drive real Phase 1 C++20 network probes & Wh load
-  fleet.submit(nextCmd('LaunchApp', { device_id: 'd1', app_id: 'compute' }));
+  // Legacy desktop has no app workload feed. Only run its network probe.
   fleet.submit(nextCmd('LaunchApp', { device_id: 'd1', app_id: 'relay' }));
-  fleet.submit(nextCmd('SplitView', { device_id: 'd1', app_id: 'compute', other: 'relay' }));
-  // Launch lightweight app on drawer phone (d2)
-  fleet.submit(nextCmd('LaunchApp', { device_id: 'd2', app_id: 'compute' }));
   await fleet.advance(900000);
   fleet.drain();
 }
 
-function summarizeDevice(snap) {
-  const m = models.get(snap.model_id);
-  const capWh = Number(m?.specs?.capacity_wh ?? 50);
-  const net = snap.network_summary || {};
-  const rttMs =
-    typeof net.avg_rtt_ms === 'number'
-      ? net.avg_rtt_ms
-      : typeof net.rtt_ms === 'number'
-        ? net.rtt_ms
-        : typeof net.p50_ms === 'number'
-          ? net.p50_ms
-          : null;
-  const loss =
-    typeof net.loss_rate === 'number'
-      ? net.loss_rate
-      : typeof net.loss === 'number'
-        ? net.loss
-        : null;
-  return {
-    id: snap.instance_id,
-    model_id: snap.model_id,
-    model_name: m?.model_name || snap.model_id,
-    power_state: snap.power_state,
-    powered: snap.power_state === 'awake' || snap.power_state === 'booting',
-    battery_wh: Number((snap.battery_wh ?? 0).toFixed(3)),
-    capacity_wh: capWh,
-    battery_percent: Number((snap.battery_percent ?? 0).toFixed(2)),
-    charging: Boolean(snap.charging),
-    external_supply_w: Number((snap.external_supply_w ?? 0).toFixed(2)),
-    supply_reason: snap.supply_reason || 'ok',
-    consumption_w: Number((snap.consumption_w ?? 0).toFixed(2)),
-    temperature_c: Number((snap.temperature_c ?? 28).toFixed(2)),
-    thermal_state: snap.thermal_state || 'cool',
-    throttled: snap.thermal_state === 'throttled',
-    performance: Number((snap.performance ?? 1).toFixed(3)),
-    connection_state: snap.connection_state || 'connected',
-    rtt_ms: rttMs,
-    loss_rate: loss,
-  };
-}
-
 async function handleSync(body) {
   if (body.reset_round) {
-    await initSession();
+    await initSession(body.upgrades);
   }
 
+  await wifi.update(fleet, body.profile, cmds => fleet.advance(fleet.now, cmds));
   const external = [];
   const wantFocus = body.active_device === 'phone' ? 'd2' : 'd1';
   if (wantFocus !== lastFocus) {
@@ -138,37 +97,17 @@ async function handleSync(body) {
     const cmdType = wantStrip ? 'ConnectPort' : 'DisconnectPort';
     external.push(nextCmd(cmdType, { cable_id: 'c2', end: 1, port_id: 'p1' }));
     external.push(nextCmd(cmdType, { cable_id: 'c3', end: 1, port_id: 'p2' }));
+    external.push(nextCmd(cmdType, { cable_id: 'c4', end: 1, port_id: 'p3' }));
     lastStripConnected = wantStrip;
   }
 
   // Advance real Phase 1/2 microsecond clock (clamped 50ms..2000ms per sync call)
   const dtMs = Math.max(50, Math.min(2000, Number(body.dt_ms || 250)));
-  // Apply 20x time acceleration so 55-80s classroom rounds exhibit real Wh drain & thermal throttle!
-  const simAccel = Math.max(1, Math.min(40, Number(body.time_scale || 18)));
-  const advanceUs = Math.round(dtMs * 1000 * simAccel);
-  const p1Events = await fleet.advance(fleet.now + advanceUs, external);
+  await fleet.advance(fleet.now + Math.round(dtMs * 1000), external);
   const devEvents = fleet.drain();
 
-  const snaps = fleet.snapshot();
-  const d1 = summarizeDevice(snaps.find((s) => s.instance_id === 'd1') || snaps[0]);
-  const d2 = summarizeDevice(snaps.find((s) => s.instance_id === 'd2') || snaps[1]);
-
-  // Extract latest Phase 1 network probe RTT / loss from p1Events if emitted
-  let probeRtt = d1.rtt_ms;
-  let probeLoss = d1.loss_rate;
-  for (let i = p1Events.length - 1; i >= 0; i--) {
-    const ev = p1Events[i];
-    if (ev.type === 'NetworkSample' && ev.payload) {
-      if (typeof ev.payload.rtt_ms === 'number') probeRtt = ev.payload.rtt_ms;
-      else if (typeof ev.payload.avg_rtt_ms === 'number') probeRtt = ev.payload.avg_rtt_ms;
-      if (typeof ev.payload.loss_rate === 'number') probeLoss = ev.payload.loss_rate;
-      break;
-    }
-    if (ev.type === 'RequestFinished' && ev.payload && typeof ev.payload.response_us === 'number') {
-      probeRtt = Number((ev.payload.response_us / 1000).toFixed(1));
-      break;
-    }
-  }
+  const d1 = classroomSnapshot(fleet.devices.get('d1'));
+  const d2 = classroomSnapshot(fleet.devices.get('d2'));
 
   return {
     ok: true,
@@ -176,11 +115,8 @@ async function handleSync(body) {
     sim_time_s: Number((fleet.now / 1e6).toFixed(2)),
     laptop: d1,
     phone: d2,
-    network: {
-      rtt_ms: probeRtt,
-      loss_rate: probeLoss,
-      connected: d1.connection_state === 'connected',
-    },
+    tablet: classroomSnapshot(fleet.devices.get("d3")),
+    network: (wantFocus === "d2" ? d2 : d1).network_summary,
     recent_events: devEvents.slice(-4).map((e) => `${e.entity_id}:${e.type}`),
   };
 }

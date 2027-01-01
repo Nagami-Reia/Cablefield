@@ -21,7 +21,8 @@ $screen="$stage/systems/DeviceOS/Desk"
 New-Item -ItemType Directory -Force $screen|Out-Null
 Copy-Item "$source/Systems/DeviceOS/Desk/screen.gd" $screen -Force
 $exe="$source/external/phase2/device-bridge.exe"
-if($Build -or !(Test-Path $exe)){ & "$source/Tools/build_phase2_bridge.ps1" }
+$bridgeSources = Get-ChildItem "$source/Systems/Simulation","$source/Systems/Network","$source/Systems/Device" -Recurse -File -Include '*.hpp','*.cpp'
+if($Build -or !(Test-Path $exe) -or ($bridgeSources.LastWriteTime -gt (Get-Item $exe).LastWriteTime)){ & "$source/Tools/build_phase2_bridge.ps1" }
 $port="$stage/port.txt"
 if(Test-Path $port){Remove-Item -LiteralPath $port}
 & $Godot --headless --path $stage --import *> "$stage/import.log"

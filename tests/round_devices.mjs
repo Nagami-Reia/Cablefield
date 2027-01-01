@@ -23,8 +23,9 @@ try {
   socket.setTimeout(5000,()=>socket.destroy());
   await once(socket,'connect');
   const lines=createInterface({input:socket})[Symbol.asyncIterator]();
+  let round=1, delayUs=1000;
   async function step(actions=[],supply=true,hide=false){
-    socket.write(JSON.stringify({steps:5,actions,supply,hide})+'\n');
+    socket.write(JSON.stringify({steps:5,actions,supply,hide,round,profile:{delay_us:delayUs,loss_ppm:0},upgrades:{power_bank:round===2?1:0}})+'\n');
     return JSON.parse((await lines.next()).value);
   }
   let devices=await step([['d1','open','blockfall'],['d2','open','notes'],['d3','open','snake']]);
@@ -49,6 +50,24 @@ try {
   assert(net.rtt_us>0);
   assert.equal(net.rtt_ms,net.rtt_us/1000);
   assert.equal(net.loss_rate,net.loss);
+  round++;
+  const reset=await step();
+  assert.equal(reset[0].capacity_wh,devices[0].capacity_wh+18);
+  assert.equal(reset[0].active_app,null);
+  assert.equal(reset[0].network_summary.rtt_ms,null);
+  assert(reset[0].sim_time_us < devices[0].sim_time_us);
+  async function measure(delay) {
+    ++round;
+    delayUs = delay;
+    let [laptop] = await step([['d1','open','relay']]);
+    for (let i=0;i<20 && !laptop.network_summary.rtt_us;i++) [laptop] = await step();
+    assert(laptop.network_summary.rtt_us > 0);
+    return laptop.network_summary.rtt_ms;
+  }
+  const low = await measure(1000);
+  const high = await measure(20000);
+  console.log('Wi-Fi RTT (ms)', low, high);
+  assert(high > low);
   console.log('PASS three screens, Blockfall, shared power, hide/reveal, sleep/wake, network units');
 } finally {
   socket?.destroy();

@@ -9,11 +9,16 @@ var enabled = true
 var queue = []
 var drag = []
 var pending = false
-var acc = 0.0
+var sent_epoch := -1
+var local_epoch := -1
+var deadline_ms := 0
+var sent_steps := 0
 var incoming := PackedByteArray()
 
 func setup(owner_game, port):
 	game = owner_game
+	local_epoch = game.controller.round_epoch
+	deadline_ms = Time.get_ticks_msec()+5000
 	for id in ["d1","d2","d3"]:
 		var panel = load("res://systems/DeviceOS/Desk/screen.gd").new()
 		panels[id] = panel
@@ -23,6 +28,7 @@ func setup(owner_game, port):
 	tcp.connect_to_host("127.0.0.1",port)
 
 func refresh():
+	game.controller.device_sim.tablet_selected = tablet and enabled
 	for id in panels:
 		var ui = panels[id]
 		ui.visible = enabled and (id=="d3" or (id=="d2")==tablet)
@@ -47,17 +53,27 @@ func _exit_tree():
 			pending = false
 	tcp.disconnect_from_host()
 
-func _process(dt):
+func _process(_dt):
+	var ctrl = game.controller
+	if local_epoch != ctrl.round_epoch:
+		local_epoch = ctrl.round_epoch
+		queue.clear()
+		drag.clear()
+		sent_steps = 0
+		tablet = false
+		for ui in panels.values():
+			ui.data = {}
+		refresh()
 	tcp.poll()
-	if tcp.get_status()!=StreamPeerTCP.STATUS_CONNECTED:
-		if tcp.get_status()!=StreamPeerTCP.STATUS_CONNECTING:
-			push_error("Device host disconnected")
+	if tcp.get_status()!=StreamPeerTCP.STATUS_CONNECTED or (pending and Time.get_ticks_msec()>deadline_ms):
+		if tcp.get_status()!=StreamPeerTCP.STATUS_CONNECTING or Time.get_ticks_msec()>deadline_ms:
+			push_warning("Device host unavailable, using local simulation")
+			ctrl.release_telemetry()
+			tcp.disconnect_from_host()
 			enabled=false
 			refresh()
 			set_process(false)
 		return
-	if game.controller.state==RoundController.State.PLAYING:
-		acc=minf(.25,acc+dt)
 	var n=tcp.get_available_bytes()
 	if n:
 		incoming.append_array(tcp.get_data(n)[1])
@@ -65,18 +81,26 @@ func _process(dt):
 			var reply=JSON.parse_string(incoming.get_string_from_utf8())
 			incoming.clear()
 			pending=false
-			if reply==null:return
+			if sent_epoch!=local_epoch or reply==null:return
 			for s in reply:
 				var ui=panels[s.instance_id]
 				ui.scale=Vector2(ui.get_viewport().size)/Vector2(s["size"][0],s["size"][1])
 				ui.receive(s)
 			refresh()
 			var lap=panels.d1.data
-			game.controller.apply_phase2_telemetry({"ok":true,"engine":"DeviceOS","laptop":lap,"phone":panels.d3.data,"network":lap.network_summary})
-	if !pending and (acc>=.05 or queue.size() or panels.d1.data.is_empty()):
-		var steps=floori(acc/.05)
-		acc-=steps*.05
-		var packet={"steps":steps,"actions":queue,"hide":game.controller.device_sim.is_hidden,"supply":game.controller.power_sim.power_supplied}
+			game.controller.apply_phase2_telemetry({"ok":true,"epoch":sent_epoch,"engine":"DeviceOS","laptop":lap,"phone":panels.d3.data,"tablet":panels.d2.data})
+	var due := floori(ctrl.round_elapsed * 20.0 + 0.000001) - sent_steps
+	if !pending and (due>0 or queue.size() or panels.d1.data.is_empty()):
+		var steps := mini(due, 5)
+		sent_steps += steps
+		sent_epoch=local_epoch
+		deadline_ms=Time.get_ticks_msec()+3000
+		var focus_ids = {"laptop":"d1", "tablet":"d2", "phone":"d3"}
+		var packet={
+			"profile":ctrl.wifi_sim.link_profile(), "round":sent_epoch, "upgrades":ctrl.upgrades,
+			"focus":focus_ids[ctrl.device_sim.focused_device()], "steps":steps, "actions":queue,
+			"hide":ctrl.device_sim.is_hidden, "supply":ctrl.power_sim.power_supplied
+		}
 		tcp.put_data((JSON.stringify(packet)+"\n").to_utf8_buffer())
 		pending=true
 		queue=[]

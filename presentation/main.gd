@@ -31,7 +31,7 @@ const STRONGHOLD_URL: String = "http://localhost:3000"
 const PHASE2_BRIDGE_URL: String = "http://127.0.0.1:4177/sync"
 
 var devices
-var rail := Control.new()
+var rail: Control
 var rail_time := 0.0
 var was_playing := false
 var controller: RoundController = RoundController.new()
@@ -59,9 +59,10 @@ var server_pid_file: String = ""
 var phase2_autostart_attempted: bool = false
 var phase2_pid_file: String = ""
 var phase2_http: HTTPRequest = null
-var phase2_sync_accum: float = 0.0
+var phase2_sent_ms := 0
 var phase2_sync_in_flight: bool = false
-var phase2_need_reset: bool = false
+var phase2_need_reset: bool = true
+var phase2_epoch := -1
 var frame_grabber_pid: int = -1
 var live_frame_path: String = ""
 var live_frame_mtime: int = 0
@@ -555,25 +556,31 @@ func _setup_phase2_bridge() -> void:
 			)
 
 
-func _step_phase2_bridge(dt: float) -> void:
-	if phase2_http == null or phase2_sync_in_flight:
+func _step_phase2_bridge(_dt: float) -> void:
+	if phase2_http == null:
 		return
 	if controller.state != RoundController.State.PLAYING:
 		return
-	phase2_sync_accum += dt
-	if phase2_sync_accum < 0.28:
+	if phase2_epoch != controller.round_epoch and not phase2_sync_in_flight:
+		phase2_need_reset = true
+		phase2_epoch = controller.round_epoch
+		phase2_sent_ms = 0
+	if phase2_sync_in_flight:
 		return
-	var req_dt_ms: int = clampi(int(round(phase2_sync_accum * 1000.0)), 100, 1200)
-	phase2_sync_accum = 0.0
+	var due_ms := roundi(controller.round_elapsed * 1000.0) - phase2_sent_ms
+	if due_ms < 280:
+		return
+	var req_dt_ms := mini(due_ms, 1200)
+	phase2_sent_ms += req_dt_ms
 	var payload := {
 		"dt_ms": req_dt_ms,
 		"active_device": controller.device_sim.active_device,
 		"hidden": controller.device_sim.is_hidden,
 		"strip_connected": controller.power_sim.power_supplied,
 		"reset_round": phase2_need_reset,
-		"time_scale": 16,
+		"upgrades": controller.upgrades,
+		"profile": controller.wifi_sim.link_profile(),
 	}
-	phase2_need_reset = false
 	var err: Error = phase2_http.request(
 		PHASE2_BRIDGE_URL,
 		PackedStringArray(["Content-Type: application/json"]),
@@ -582,15 +589,22 @@ func _step_phase2_bridge(dt: float) -> void:
 	)
 	if err == OK:
 		phase2_sync_in_flight = true
+	else:
+		controller.release_telemetry()
 
 
 func _on_phase2_http_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	phase2_sync_in_flight = false
-	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+	if phase2_epoch != controller.round_epoch:
 		return
-	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
-	if parsed is Dictionary:
-		controller.apply_phase2_telemetry(parsed as Dictionary)
+	if result == HTTPRequest.RESULT_SUCCESS and response_code == 200:
+		var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
+		if parsed is Dictionary and parsed.get("ok", false):
+			parsed["epoch"] = phase2_epoch
+			controller.apply_phase2_telemetry(parsed)
+			phase2_need_reset = false
+			return
+	controller.release_telemetry()
 
 
 func _exit_tree() -> void:
@@ -632,14 +646,18 @@ func _sync_3d_devices(dt: float) -> void:
 	var w: WifiSim = controller.wifi_sim
 	var p: PowerGridSim = controller.power_sim
 
-	if macos_desktop != null:
+	var laptop_link := controller.network_for("laptop")
+	var phone_link := controller.network_for("phone")
+	var laptop_ping := w.ping_ms if not w.live else float(laptop_link.rtt_ms) if laptop_link.get("rtt_ms") != null else -1.0
+	var laptop_loss := w.packet_loss if not w.live else float(laptop_link.loss_rate) if laptop_link.get("loss_rate") != null else -1.0
+	if macos_desktop != null and (devices == null or not devices.enabled):
 		macos_desktop.set_boss_key(d.is_hidden)
 		macos_desktop.sync_telemetry(
 			d.laptop_powered,
 			d.laptop_battery,
 			d.laptop_thermal,
-			w.ping_ms,
-			w.packet_loss,
+			laptop_ping,
+			laptop_loss,
 			p.current_amps,
 			p.breaker_cap_amps,
 			controller.upgrades,
@@ -652,7 +670,9 @@ func _sync_3d_devices(dt: float) -> void:
 		var in_drawer: bool = (classroom_3d != null and classroom_3d.view_mode == "drawer")
 		phone_game.set_focused(in_drawer)
 		phone_game.set_hidden(d.is_hidden)
-		phone_game.sync_environment(d.phone_powered, 1.0, w.ping_ms, w.packet_loss)
+		phone_game.sync_environment(d.phone_powered, 1.0,
+			float(phone_link.rtt_ms) if phone_link.get("rtt_ms") != null else (0.0 if w.live else w.ping_ms),
+			float(phone_link.loss_rate) if phone_link.get("loss_rate") != null else (0.0 if w.live else w.packet_loss))
 		if controller.state == RoundController.State.PLAYING and in_drawer and (devices == null or !devices.enabled):
 			phone_game.step_game(dt)
 
@@ -661,8 +681,8 @@ func _sync_3d_devices(dt: float) -> void:
 		wifi_banner_accum += dt
 		if wifi_banner_accum >= 1.2 and webview != null and last_web_visible and webview.has_method("eval"):
 			wifi_banner_accum = 0.0
-			var show_lag: String = "true" if w.ping_ms >= 210.0 else "false"
-			var lag_ms: int = int(round(w.ping_ms))
+			var show_lag: String = "true" if laptop_ping >= 210.0 else "false"
+			var lag_ms: int = int(round(laptop_ping))
 			var banner_js := "(function(){try{var id='__cf_wifi_chip';var el=document.getElementById(id);if(!%s){if(el)el.style.display='none';return;}if(!el){el=document.createElement('div');el.id=id;el.style.cssText='position:fixed;top:10px;right:12px;z-index:99999;padding:5px 11px;border-radius:0;background:rgba(12,15,20,0.88);border:1px solid rgba(255,180,30,0.65);color:#FFB41E;font:600 12px/1.2 system-ui,sans-serif;pointer-events:none;';document.body.appendChild(el);}el.textContent='教室 Wi-Fi 波动 %dms · 按 [3] 稳频';el.style.display='block';}catch(e){}})();" % [show_lag, lag_ms]
 			webview.call("eval", banner_js)
 
@@ -915,6 +935,7 @@ func _build_ui() -> void:
 	ui_root.add_child(hud_layer)
 
 	_build_top_strip(hud_layer)
+	rail = Control.new()
 	rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_layer.add_child(rail)
 	_build_right_rail(rail)
@@ -1752,7 +1773,9 @@ func _sync_all_ui(_dt: float) -> void:
 
 	var w: WifiSim = controller.wifi_sim
 	var w_col: Color = HudTheme.C_GREEN if w.boost_remaining > 0.0 else (HudTheme.C_RED if w.disconnected else (HudTheme.C_AMBER if w.ping_ms >= 150.0 else HudTheme.C_GRAY))
-	lbl_top_wifi.text = "%dms · %d%%" % [int(round(w.ping_ms)), int(round(w.packet_loss * 100.0))]
+	var ping_text := "%dms" % roundi(w.ping_ms) if w.has_rtt else "—"
+	var loss_text := "%d%%" % roundi(w.packet_loss * 100.0) if w.has_loss else "—"
+	lbl_top_wifi.text = "离线" if w.disconnected else ping_text + " · " + loss_text
 	lbl_top_wifi.add_theme_color_override("font_color", w_col)
 
 	lbl_top_econ.text = "⚡%d%%  ¥%d" % [int(round(controller.skill_energy)), controller.cash]
@@ -1787,9 +1810,12 @@ func _sync_all_ui(_dt: float) -> void:
 		lbl_footer_cal.text = "CAL: OVERLOAD"
 		lbl_footer_cal.add_theme_color_override("font_color", HudTheme.C_AMBER)
 	elif controller.phase2_bridge_live:
-		var th_tag: String = " · 降频" if d.laptop_throttled else ""
-		lbl_footer_cal.text = "P1+P2 C++: %.1fW · %.1fWh · %.0f°C%s" % [d.laptop_watts, d.laptop_wh, d.laptop_thermal, th_tag]
-		lbl_footer_cal.add_theme_color_override("font_color", HudTheme.C_AMBER if d.laptop_throttled else HudTheme.C_CAL_GREEN)
+		var focused: Dictionary = d.snapshots[d.focused_device()]
+		var hot := bool(focused.get("throttled", false))
+		lbl_footer_cal.text = "%s · %.1fW · %.1fWh · %.0f°C%s" % [
+			focused.get("model_name", d.focused_device()), focused.get("consumption_w", 0.0),
+			focused.get("battery_wh", 0.0), focused.get("temperature_c", 0.0), " · 降频" if hot else ""]
+		lbl_footer_cal.add_theme_color_override("font_color", HudTheme.C_AMBER if hot else HudTheme.C_CAL_GREEN)
 	else:
 		lbl_footer_cal.text = "CAL: READY"
 		lbl_footer_cal.add_theme_color_override("font_color", HudTheme.C_CAL_GREEN)

@@ -2,19 +2,34 @@ import {createServer} from 'node:net';
 import {writeFileSync} from 'node:fs';
 import {Host} from './host.mjs';
 
+import {classroomSnapshot, configureLaptop, ClassroomWifi} from '../Device/classroom.mjs';
+
 const [, , exe, portFile] = process.argv;
-const host = new Host(exe);
-const ids = [...host.f.devices.keys()];
-for (const id of ids) host.act(id, 'PowerOn');
-for (let i=0; i<13; ++i) await host.step();
-let hidden=false;
-async function sync({steps,actions,hide,supply}) {
+let host, epoch, hidden, wifi;
+async function boot(round, upgrades) {
+  host?.close();
+  host = new Host(exe);
+  wifi = new ClassroomWifi();
+  configureLaptop(host.f, upgrades);
+  epoch = round;
+  hidden = false;
+  for (const id of host.f.devices.keys()) host.act(id, 'PowerOn');
+  for (let i=0; i<13; ++i) await host.step();
+}
+async function sync({steps,actions,hide,supply,round=0,upgrades,profile,focus}) {
+  if (epoch !== round) await boot(round, upgrades);
+  await wifi.update(host.f, profile, async cmds => {
+    await host.step(0, cmds);
+    return host.events;
+  });
+  const ids = [...host.f.devices.keys()];
+  if (ids.includes(focus) && host.f.focus !== focus) host.act(focus, 'SelectDevice');
   if (hide!==hidden) {
     for (const id of ids) host.act(id,hide?'HideDevice':'RevealDevice');
     hidden=hide;
   }
   for(const id of ids) {
-    if (host.view(id).attached!==supply) await host.external(id,'plug');
+    if ((host.cables[host.connections[id].cable]?.endpoints?.[1] != null) !== supply) await host.external(id,'plug');
   }
   for(const [id,op,app,arg] of actions){
     if (!ids.includes(id)) continue;
@@ -25,22 +40,14 @@ async function sync({steps,actions,hide,supply}) {
   }
   for(let i=0;i<Math.min(steps,5);++i) await host.step();
   host.drain();
-  return ids.map(id=>{
-    const d=host.f.devices.get(id), s=host.view(id);
-    const net=s.network_summary||{};
-    return {...s,network_summary:{
-        ...net,rtt_ms:net.rtt_ms??(net.rtt_us==null?null:net.rtt_us/1000),
-        loss_rate:net.loss_rate??net.loss
-      },capacity_wh:d.model.specs.capacity_wh,model_name:d.model.model_name,
-      powered:['awake','booting'].includes(s.power_state),throttled:s.thermal_state==='throttled'};
-  });
+  return ids.map(id => classroomSnapshot(host.f.devices.get(id), host.view(id)));
 }
-const timeout=setTimeout(()=>{server.close();host.close()},60000);
+const timeout=setTimeout(()=>{server.close();host?.close()},60000);
 const server=createServer(socket=>{
   clearTimeout(timeout);
   server.close();
   socket.setNoDelay(true);
-  socket.on('close',()=>host.close());
+  socket.on('close',()=>host?.close());
   socket.on('error',console.error);
   let buf='', busy=false;
   socket.on('data',async chunk=>{

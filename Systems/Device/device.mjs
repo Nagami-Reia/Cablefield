@@ -310,6 +310,7 @@ export class Device {
     }
     if (e.type === 'ConnectionChanged') {
       this.connected = p.connected;
+      if (!this.connected) this.summary = {};
       if (!this.connected) for (const a of this.running.values()) this.cancel(a);
     }
     if (e.type === 'NetworkSample') this.summary = { ...p, at_us: e.at_us };

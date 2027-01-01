@@ -33,7 +33,12 @@ var power_sim: PowerGridSim = PowerGridSim.new()
 var wifi_sim: WifiSim = WifiSim.new()
 var device_sim: DeviceSim = DeviceSim.new()
 var teacher_sim: TeacherAISim = TeacherAISim.new()
-var phase2_bridge_live: bool = false
+var round_epoch := 0
+var round_elapsed := 0.0
+var last_sample_us := -1
+var phase2_bridge_live: bool:
+	get:
+		return device_sim.phase2_live
 var phase2_engine_label: String = "LOCAL"
 
 
@@ -55,6 +60,10 @@ func reset_upgrades() -> void:
 
 
 func _configure_sims_for_current_round() -> void:
+	round_epoch += 1
+	round_elapsed = 0.0
+	phase2_engine_label = "LOCAL"
+	last_sample_us = -1
 	current_round_cfg = RoundDefs.get_round(current_round_index)
 	bell_remaining = float(current_round_cfg.get("duration", 55.0))
 	power_sim.configure(current_round_cfg, upgrades)
@@ -191,23 +200,25 @@ func step(dt: float) -> void:
 	if state != State.PLAYING:
 		return
 
+	round_elapsed += dt
 	bell_remaining = maxf(0.0, bell_remaining - dt)
 
-	var lap_charging: bool = device_sim.is_laptop_charging(power_sim.power_supplied)
-	var phone_charging: bool = device_sim.is_phone_charging(power_sim.power_supplied)
-	var laptop_active: bool = (device_sim.active_device == "laptop") and (not device_sim.is_hidden) and device_sim.laptop_powered
-
-	var p_res: Dictionary = power_sim.step(
-		dt,
-		laptop_active,
-		lap_charging,
-		phone_charging,
-		device_sim.get_thermal_ratio()
-	)
+	var p_res: Dictionary
+	if phase2_bridge_live:
+		p_res = power_sim.step_metered(dt, device_sim.snapshots)
+		wifi_sim.apply_sample(network_for(device_sim.focused_device()))
+	else:
+		p_res = power_sim.step(
+			dt,
+			device_sim.active_device == "laptop" and not device_sim.is_hidden and device_sim.laptop_powered,
+			device_sim.is_laptop_charging(power_sim.power_supplied),
+			device_sim.is_phone_charging(power_sim.power_supplied),
+			device_sim.get_thermal_ratio()
+		)
+		device_sim.step(dt, power_sim.power_supplied)
 	if bool(p_res.get("just_tripped", false)):
 		_set_event("跳闸警告！总电流超过断路器上限，请按 [R] 复位", 2.8)
 
-	device_sim.step(dt, power_sim.power_supplied)
 	wifi_sim.step(dt)
 
 	var t_res: Dictionary = teacher_sim.step(
@@ -257,22 +268,30 @@ func _finish_round_win(mode: String) -> void:
 		_set_event("本节完成！奖励 ¥%d" % reward, 3.0)
 
 
+func network_for(key: String) -> Dictionary:
+	return device_sim.snapshots.get(key, {}).get("network_summary", {})
+
+
+func release_telemetry() -> void:
+	device_sim.release_telemetry()
+	wifi_sim.release_telemetry()
+	phase2_engine_label = "LOCAL"
+	last_sample_us = -1
+
+
 func apply_phase2_telemetry(payload: Dictionary) -> void:
-	if not bool(payload.get("ok", false)):
+	if not payload.get("ok", false) or payload.get("epoch", round_epoch) != round_epoch:
 		return
-	phase2_bridge_live = true
-	phase2_engine_label = String(payload.get("engine", "phase1+phase2-cpp20"))
+	if not payload.get("laptop") is Dictionary or not payload.get("phone") is Dictionary:
+		return
+	var engine := String(payload.get("engine", "phase1+phase2-cpp20"))
+	var stamp := int(payload.laptop.get("sim_time_us", 0))
+	if phase2_bridge_live and (engine != phase2_engine_label or stamp < last_sample_us):
+		return
+	last_sample_us = stamp
+	phase2_engine_label = engine
 	device_sim.apply_phase2_snapshot(payload, power_sim.power_supplied)
-	var net_v: Variant = payload.get("network", null)
-	if net_v is Dictionary:
-		var nd: Dictionary = net_v as Dictionary
-		if nd.get("rtt_ms") != null:
-			var real_rtt: float = float(nd.get("rtt_ms", wifi_sim.ping_ms))
-			if real_rtt > 1.0:
-				wifi_sim.ping_ms = lerpf(wifi_sim.ping_ms, real_rtt, 0.35)
-		if nd.get("loss_rate") != null:
-			var real_loss: float = clampf(float(nd.get("loss_rate", wifi_sim.packet_loss)), 0.0, 0.85)
-			wifi_sim.packet_loss = lerpf(wifi_sim.packet_loss, real_loss, 0.35)
+	wifi_sim.apply_sample(network_for(device_sim.focused_device()))
 
 
 func _set_event(text: String, duration: float) -> void:
