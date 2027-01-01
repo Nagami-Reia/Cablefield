@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cablefield · 设备与界面图鉴</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f4f1;color:#172222;font:15px/1.6 "Microsoft YaHei UI",sans-serif}main{max-width:1450px;margin:auto;padding:28px 4vw}button,select,input{font:inherit;color:inherit;cursor:pointer;background:white;border:1px solid #c7cecb;padding:8px 14px}input{cursor:text;width:clamp(150px,27vw,400px)}button:hover,select:hover{border-color:#11635a}button.on{color:white;background:#143f3c}nav,.line,header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{border-bottom:1px solid #bbcac4;padding-bottom:18px}h1{font-size:clamp(23px,3vw,38px);letter-spacing:-1px;margin:6px 0 0}h2,h3,p{margin:0}small,.sub{color:#586868;font-size:13px}.mono{font:600 12px ui-monospace,Consolas,monospace;letter-spacing:1px;color:#22665f}a{color:#04685e;text-underline-offset:3px}nav{margin:20px 0}#modes{display:flex}article{background:white;border:1px solid #d5dad6;padding:20px;min-width:0}#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:15px;margin-top:12px}#grid.compare{grid-template-columns:repeat(2,minmax(0,1fr))}article h2{font-size:20px;line-height:1.35;margin:5px 0 11px}article p{margin:6px 0;overflow-wrap:anywhere}article a{font-size:13px;margin-right:13px}article select{max-width:100%;width:100%;font-weight:600}footer{margin-top:24px;padding-top:14px;border-top:1px solid #ccc}dl{display:grid;grid-template-columns:auto 1fr;margin:10px 0;gap:6px 13px}dt{font-size:13px;color:#506762;padding-top:2px}dd{margin:0;word-break:break-word}summary{cursor:pointer;color:#16625c;padding:6px 0}details{border-top:1px solid #dbe1dc;margin-top:10px}.measure{background:#edf4ee;padding:10px 14px;margin:12px 0;font-size:14px}.measure b{color:#205947}.scene{height:365px;background:#e8ebe7;display:grid;place-items:center;margin:15px 0;overflow:hidden;position:relative;background-image:radial-gradient(#bac7c366 .7px, transparent .8px);background-size:9px 9px}.shell{--tone:#245fd2;position:relative;width:var(--width);max-width:96%;height:334px;color:white;font:11px/1.25 Arial,sans-serif;overflow:hidden;border:5px solid #172129;border-radius:22px;box-shadow:0 10px 19px #12292330;background:radial-gradient(ellipse at 91% 9%,#fda478 0%,transparent 42%),linear-gradient(145deg,#10264f,var(--tone) 49%,#112344)}.status{height:21px;padding:5px 9px;font-size:9px;font-weight:bold;display:flex;justify-content:space-between}.notch .status:before,.night .status:before,.widget .status:before,.island .status:before,.tint .status:before,.modern .status:before,.contrast .status:before{content:"";position:absolute;top:-2px;left:30%;width:40%;height:16px;background:#12161a;border-radius:0 0 6px 6px}.island .status:before,.tint .status:before,.modern .status:before,.contrast .status:before{left:34%;width:32%;top:3px;height:12px;border-radius:7px}.apps,.tray{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 2px;padding:10px 5px;text-align:center}.app{display:grid;justify-items:center;gap:3px;font-size:8px}.ico{display:grid;place-items:center;background:var(--c);width:29px;height:29px;font-size:17px;font-weight:bold;border-radius:7px;color:#fff;box-shadow:0 1px 2px #12223642}.tray{position:absolute;bottom:10px;background:#384965;left:4px;right:4px;padding:6px;border-radius:11px}.tray .app{font-size:0;gap:0}.strip{position:absolute;bottom:3px;background:white;height:2px;width:33%;left:33%}.classic,.flat,.card,.home{border-top:24px solid #182128;border-bottom:27px solid #182128;border-radius:15px;height:345px}.classic .status{background:#182334}.classic .ico{background:linear-gradient(#ffffffaa 0%,#ffffff18 48%,#11223822 49%),var(--c);border:1px solid #ffffff60}.classic .tray{background:linear-gradient(#cad6de,#4e6574 65%,#243946);border-radius:0;bottom:0;left:0;right:0}.classic .apps{gap:4px 3px;padding:5px}.classic .apps .ico{width:25px;height:25px}.win10 .tray{justify-content:flex-start}.desktop{max-width:490px}.classic .app{font-weight:bold;text-shadow:0 1px 2px #000}.flat,.card{background:linear-gradient(#137ec3,#7cceea,#326fa2)}.flat .tray,.card .tray,.home .tray{bottom:0;left:0;right:0;border-radius:0}.tile{margin:8px 10px 2px;border-radius:10px;background:#18384b;padding:9px 11px}.tile b{font-size:22px;display:block}.tile span{display:block;color:#a8e8dc}.night{background:linear-gradient(125deg,#040509,#53134f)}.tint .ico{background:#202338;color:#bf9dff}.modern .ico,.contrast .ico{background:#e2e8fa;color:#293867}.modern,.contrast{background:linear-gradient(130deg,#063242,#318b98 50%,#1b345d 51%,#571852)}.android .ico{border-radius:10px}.android .tile{background:#f8f8fc;color:#17212c}.android .tile span{color:#23575c}.android .status:before{content:"";position:absolute;top:5px;left:48%;width:7px;height:7px;border-radius:50%;background:#151823}.screenwide{width:94%;height:auto;aspect-ratio:1.6;border-radius:9px}.screenwide.tablet{aspect-ratio:1.43}.screenwide .tray{width:54%;left:23%;bottom:4px;gap:4px}.screenwide .ico{height:23px;width:23px;font-size:13px}.win .tray{width:100%;bottom:0;left:0;border-radius:0;background:#202733;padding:4px 20%}.window{position:absolute;left:9%;top:21%;width:66%;height:57%;background:#fafbff;color:#232b35;box-shadow:0 6px 14px #0003;border-radius:5px;overflow:hidden}.bar{height:20px;line-height:20px;background:#e5e8ed;padding:0 7px}.row{display:flex;height:100%}.side{width:29%;background:#eef1f7}.doc{padding:10px;flex:1}.doc div{height:4px;background:#cdd7e0;margin:6px 0}.desktop .status{background:#1b263e}.overlay{position:absolute;inset:23px 4% auto auto;width:92%;background:#202d42;padding:12px;border-radius:10px;font-size:12px}.screenwide .overlay{width:57%;top:16%}.overlay section{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.overlay section span{padding:9px 4px;background:#394a63;text-align:center;border-radius:5px}.overlay section span:first-child{background:#1475ba}.overlay input{width:94%;accent-color:white}.lock{text-align:center;padding:20px 0;font-size:12px}.lock strong{font-size:43px;display:block}.note{font-size:11px;margin:9px;background:#213951;padding:10px;border-radius:6px}.states{display:flex;gap:4px;margin:12px 0}.states button{font-size:13px;padding:6px 9px}#count{font-size:13px}.meta{display:flex;flex-wrap:wrap;gap:12px}.scope{font-size:12px;color:#295a50} @media(max-width:730px){main{padding:17px 12px}#grid.compare{grid-template-columns:1fr}article{padding:15px}input{width:100%}nav{justify-content:flex-start}.scene{height:360px}.screenwide{max-width:465px}}
+.home .apps{gap:4px;padding-top:4px}.home .tile{padding:5px 10px}.screenwide .window{top:16%;height:55%}.screenwide .overlay{top:12%;padding:6px}.screenwide .overlay section span{padding:5px}.screenwide .overlay section{margin-top:4px}.screenwide,.screenwide.tablet{aspect-ratio:var(--ratio)}</style>
+<main><header><div><div class="mono">CABLEFIELD　/　REFERENCE LIBRARY</div><h1>设备与界面图鉴</h1></div><div class="sub" id="stamp"></div></header>
+<nav><div id="modes"><button class="on">界面对照</button><button>版本索引</button><button>硬件资料</button></div><select id="group" aria-label="分类"></select><input id="q" type="search" placeholder="查机型、系统、端口或关键词" aria-label="搜索"></nav>
+<div class="line"><p id="help" class="sub"></p><span id="count"></span></div><div id="grid"></div>
+<footer class="sub">研发参考 · 示意界面使用同一组虚构的课堂应用和模拟读数。原厂页面可从各条目打开。未标明的尺寸、插头坐标与电气特性待确认。</footer></main>
+<script>
+const db=__CATALOG__;
+const $=s=>document.querySelector(s), grid=$('#grid'), q=$('#q'), group=$('#group');
+let mode=0, selected=['ios6','ios26'], states=[0,0];
+const records=new Map(db.devices.map(d=>[d.id,d])), uis=new Map(db.interfaces.map(u=>[u.id,u]));
+$('#stamp').textContent=db.checked+'　·　'+db.devices.length+' 项硬件　/　'+db.interfaces.length+' 套界面';
+function links(d){return d.sources.map((s,i)=>'<a target="_blank" rel="noopener noreferrer" href="'+s+'">来源 '+(i+1)+' ↗</a>').join('')+(d.battery_reference?'<a target="_blank" rel="noopener" href="'+d.battery_reference+'">电池资料 ↗</a>':'')}
+function dl(rows){return '<dl>'+rows.filter(a=>a[1]!=null&&a[1]!=='').map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl>'}
+function hardware(d){
+ const s=d.specs,m=d.sample, dims=s.width_mm?[s.width_mm,s.depth_mm,[s.thickness_mm].flat().join('–')].join(' × ')+' mm':'';
+ const pixels=s.width_px?[s.width_px,s.height_px].join(' × '):'';
+ const eng=s.capacity_wh||s.capacity_typ_wh, mah=s.capacity_mah||s.capacity_typ_mah;
+ const weight=s.mass_g?s.mass_g+' g':s.mass_min_g?s.mass_min_g+' g 起':s.mass_approx_g?'约 '+s.mass_approx_g+' g':'';
+ const paired=db.interfaces.filter(u=>u.device===d.id).map(u=>u.name);
+ return '<article><div class="line"><span class="mono">'+d.id.toUpperCase()+'</span><span class="scope">'+d.category+'　/　'+d.scope+'</span></div><h2>'+d.name+'</h2>'+dl([
+ ['外廓',dims],['质量',weight],['平台',d.chip],['显示',[s.diagonal_in?s.diagonal_in+'″':'',pixels,d.screen].filter(Boolean).join(' · ')],['电池',[eng?eng+' Wh':'',mah?mah+' mAh':'',s.capacity_typ_mah?'典型值':'',d.battery_reference?'第三方资料':''].filter(Boolean).join(' / ')],['接口',d.ports],['无线',d.wireless?'Wi-Fi / BT　'+d.wireless:''],['电源',d.power],['界面',paired.join(' · ')],['备注',d.variant]])+
+ (d.game?'<div class="measure"><b>游戏参数 · '+d.game.model_name+'</b>'+dl([['电池 Wh',d.game.wh],['空闲 W',d.game.idle_w],['充电上限 W',d.game.max_charge_w]])+'</div>':'')+
+ (m?'<div class="measure"><b>整机功耗与表面温度</b>'+dl([['空闲 W',m.idle_min_avg_max_w.join(' / ')],['负载 W',m.load_avg_max_w.join(' / ')],['正背 °C',m.surface_top_bottom_max_c.join(' / ')]])+'<a href="'+m.url+'" target="_blank" rel="noopener">Notebookcheck 样机测试 ↗</a></div>':'')+
+ '<details '+(!d.chip?'open':'')+'><summary>参数与单位</summary>'+dl(Object.entries(s).map(([k,v])=>[k.replaceAll('_',' '),Array.isArray(v)?v.join(' – '):v]))+'</details>'+links(d)+'</article>'
+}
+const apps=['日历','天气','相册','相机','时钟','地图','备忘','提醒','文件','设置','校园','计算器','邮件','课堂','录音','电池','图书','报刊','天气图','指南针','信息','浏览','电话','音乐'];
+const colors=['#dd4f40','#378ce2','#bd5585','#566476','#20232c','#419d7a','#d69021','#4f83a4'];
+function icons(n,start=0){return apps.slice(start,start+n).map((a,i)=>'<div class="app"><div class="ico" style="--c:'+colors[(start+i)%8]+'">'+Array.from('日☀✿◉◷↗≡✓▣⚙✎＋✉▤∿▥册▧◍✥✆◎☎♫')[start+i]+'</div>'+a+'</div>').join('')}
+function scene(u,state){
+ const d=records.get(u.device),s=d.specs,wide=['mac','win','tablet'].includes(u.style);
+ const old=['classic','flat','home','card'].includes(u.style),classic=u.style==='classic';
+ const width=wide?350:Math.round((old?294:324)*s.width_px/s.height_px);
+ const tone={sui:'#554cba',mi:'#756684',hoss:'#b9563c',hwui:'#237d87',honor:'#604c9b',oppo:'#9b5042',origin:'#27749d',pixel:'#42734d',win:'#367ae1',legion:'#872844',vantage:'#673740'}[u.id]||'#396ed3';
+ let status=wide&&u.style==='mac'?'●　Finder　窗口':classic?'●●●  校园网':'09:41';
+ let body='<div class="status"><span>'+status+'</span><span>'+(wide||classic?'09:41　':'')+'▴  68%</span></div>';
+ let extra=['widget','home','island','tint','modern','contrast','android'].includes(u.style);
+ const special={sui:'实时活动',hwui:'服务卡片',oppo:'实时提醒',origin:'原子通知',honor:'实时任务',pixel:'今天',mi:'天气',hoss:'校园天气',ios15:'专注模式',ios17:'交互组件',ios18:'课堂',ios26:'课堂',ios27:'今日'};
+ if(state===1){
+ body+='<div class="lock">星期三　9 月 24 日<strong>09:41</strong>'+(extra?'下节课　10:00':'')+'</div><div class="note">'+(u.id==='ios12'?'3 条通知 · ':'')+'备忘　课前检查<br>充电线已连接</div>'+(classic?'<div class="note"> 》　滑动解锁</div>':'');
+ } else if(state===2){
+ const controls={ios5:'通知中心',ios6:'通知中心',ios8:'今日 · 通知',ios10:'控制中心　1 / 2',ios18:'控制中心　1 / 3',legion:'Fn + Q　均衡',vantage:'Vantage 电池设置',win10:'操作中心',win:'快速设置',hwui:'服务卡片',sui:'快捷面板',mi:'通知和开关',huawei:'超级终端',mac10:'系统菜单'};
+ const notify=classic||u.id==='ios8';
+ body+='<div class="overlay">'+(controls[u.id]||'控制中心')+(notify?'<div class="note">课堂　09:40<br>收到两份新笔记</div>':'<section><span>校园网</span><span>蓝牙</span><span>静音</span><span>亮度</span></section><input type="range" value="65" disabled>')+'</div>';
+ } else if(wide){
+ body+='<div class="window"><div class="bar">'+(u.style==='win'?'文件　　　−　□　×':'<span style="color:#e15141">●</span> <span style="color:#dc9911">●</span> <span style="color:#3bba66">●</span>　课堂')+'</div><div class="row"><div class="side"></div><div class="doc">'+(u.id==='legion'?'性能模式':u.id==='vantage'?'电池管理':'备忘录')+'<div></div><div></div></div></div></div>';
+ } else {
+ if(extra)body+='<div class="tile">'+(special[u.id]||'今天')+'<b>24°</b><span>校园　晴</span></div>';
+ body+='<div class="apps">'+icons(extra?12:u.id==='ios6'?20:16)+'</div>';
+ }
+ if(!state)body+='<div class="tray">'+icons(4,20)+'</div>';
+ if(!wide&&!old)body+='<div class="strip"></div>';
+ return '<div class="scene"><div class="shell '+u.style+' '+u.id+(wide?' screenwide desktop':'')+'" style="--ratio:'+Math.max(s.width_px,s.height_px)/Math.min(s.width_px,s.height_px)+';--width:'+width+'px;--tone:'+tone+'">'+body+'</div></div>';
+}
+function brief(u){return dl([['设备参照',records.get(u.device).name],['结构',u.layout],['操作',u.gesture],['注意',u.detail]])+'<p class="sub">'+u.ref_type+'</p>'+links(u)}
+function compare(){
+ grid.className='compare';
+ grid.innerHTML=selected.map((id,i)=>{
+ const u=uis.get(id);
+ return '<article><select aria-label="对照 '+(i+1)+'" data-pick="'+i+'">'+db.interfaces.map(v=>'<option value="'+v.id+'" '+(v.id===id?'selected':'')+'>'+v.name+'</option>').join('')+'</select><div class="states">'+['桌面','锁屏','系统面板'].map((l,n)=>'<button data-idx="'+i+'" data-state="'+n+'" class="'+(states[i]===n?'on':'')+'">'+l+'</button>').join('')+'</div>'+scene(u,states[i])+brief(u)+'</article>'
+ }).join('');
+}
+function render(){
+ grid.className='';
+ document.querySelectorAll('#modes button').forEach((b,i)=>b.className=i===mode?'on':'');
+ q.hidden=group.hidden=!mode;
+ $('#help').textContent=['布局示意，非原厂截图。选择两个系统，切换桌面、锁屏或面板。具体差异以条目和来源为准。','按品牌或年代检索。机型为画幅参照，升级资格需另核。','空闲为最低 / 平均 / 最高，负载为平均 / 最高。表面温度不可直接用作芯片阈值。'][mode];
+ $('#count').textContent='';
+ if(!mode)return compare();
+ const list=(mode===1?db.interfaces:db.devices).filter(d=>(!group.value||d.category===group.value||d.style===group.value)&&(JSON.stringify(d)+' '+(records.get(d.device)?.name||'')).toLowerCase().includes(q.value.toLowerCase().trim()));
+ $('#count').textContent=list.length+' 条';
+ grid.innerHTML=list.map(d=>mode===2?hardware(d):'<article><h2>'+d.name+'</h2>'+brief(d)+'<div class="states"><button data-side="0" data-id="'+d.id+'">放左侧</button><button data-side="1" data-id="'+d.id+'">放右侧</button></div></article>').join('')||'没有匹配条目';
+}
+function switchMode(i){
+ mode=i;q.value='';
+ const types=new Set(mode===1?db.interfaces.map(u=>u.style):db.devices.map(d=>d.category));
+ group.innerHTML='<option value="">全部分类</option>'+[...types].map(t=>'<option>'+t+'</option>').join('');
+ render()
+}
+document.querySelectorAll('#modes button').forEach((b,i)=>b.onclick=()=>switchMode(i));
+q.oninput=group.onchange=render;
+grid.onchange=e=>{if(e.target.dataset.pick!=null){selected[e.target.dataset.pick]=e.target.value;compare()}};
+grid.onclick=e=>{const d=e.target.dataset;if(d.state!=null){states[d.idx]=+d.state;compare()}if(d.side!=null){selected[d.side]=d.id;switchMode(0)}};
+render();
+</script></html>

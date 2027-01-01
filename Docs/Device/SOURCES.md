@@ -10,3 +10,7 @@
 - folio [iPad 10 Wi-Fi](https://support.apple.com/en-us/111840) — width_mm, depth_mm, thickness_mm, mass_g, capacity_wh
 - pocket [iPhone 15](https://support.apple.com/en-us/111831) — width_mm, depth_mm, thickness_mm, mass_g, diagonal_in, width_px, height_px
 - plus [iPhone 15 Plus](https://support.apple.com/en-us/111830) — width_mm, depth_mm, thickness_mm, mass_g, diagonal_in, width_px, height_px
+
+- mbp14 [MacBook Pro 14 M4](https://support.apple.com/en-us/121552)
+
+[设备与界面图鉴](Atlas/README.md) 收录补充规格、第三方样机测试和系统版本对照。
