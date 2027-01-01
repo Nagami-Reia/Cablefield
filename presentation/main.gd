@@ -52,7 +52,6 @@ var webview: Control = null
 var last_web_rect: Rect2 = Rect2()
 var last_web_visible: bool = false
 var server_check_accum: float = 0.0
-var passive_score_accum: float = 0.0
 var wifi_banner_accum: float = 0.0
 var right_dragging: bool = false
 var server_autostart_attempted: bool = false
@@ -122,6 +121,7 @@ var title_modal: Control = null
 var shop_modal: Control = null
 var shop_rows_box: VBoxContainer = null
 var lbl_shop_cash: Label = null
+var lbl_shop_hint: Label = null
 var lbl_shop_progress: Label = null
 var selected_shop_id: String = "power_bank"
 var img_shop_hero: TextureRect = null
@@ -465,14 +465,13 @@ func _handle_stronghold_state_update(st: Dictionary) -> void:
 	sp_round_tag = String(st.get("roundTag", ""))
 	sp_players_count = maxi(1, int(st.get("players", 1)))
 
-	# Reward real Cablefield gameplay progression when entering a match or advancing waves!
-	if controller.state == RoundController.State.PLAYING:
+	if controller.state == RoundController.State.PLAYING and is_instance_valid(webview) and last_web_visible:
 		var coop_mult: float = 1.5 if (not sp_room_code.is_empty() or sp_players_count > 1) else 1.0
-		if sp_in_match and prev_route != "game":
+		if sp_in_match and sp_route == "game" and prev_route != "game":
 			controller.add_minigame_score(int(round(45.0 * coop_mult)), int(round(10.0 * coop_mult)), 14.0 * coop_mult)
 			if macos_desktop != null:
 				macos_desktop.push_terminal_log("[Stronghold] 实战开局 · 联机同步已激活")
-		elif sp_in_match and not sp_round_tag.is_empty() and sp_round_tag != prev_round:
+		elif sp_in_match and sp_route == "game" and not sp_round_tag.is_empty() and sp_round_tag != prev_round:
 			controller.add_minigame_score(int(round(35.0 * coop_mult)), int(round(8.0 * coop_mult)), 12.0 * coop_mult)
 			if macos_desktop != null:
 				macos_desktop.push_terminal_log("[Stronghold] 推进至 %s (+¥%d / +%d%% 充能)" % [sp_round_tag, int(round(8.0 * coop_mult)), int(round(12.0 * coop_mult))])
@@ -657,14 +656,7 @@ func _sync_3d_devices(dt: float) -> void:
 		if controller.state == RoundController.State.PLAYING and in_drawer and (devices == null or !devices.enabled):
 			phone_game.step_game(dt)
 
-	# Active Cablefield score/energy trickle while playing Stronghold-Protocol (+50% co-op bonus!)
 	if (devices == null or !devices.enabled) and controller.state == RoundController.State.PLAYING and d.laptop_powered and not d.is_hidden and macos_desktop != null and macos_desktop.is_safari_front():
-		passive_score_accum += dt
-		if passive_score_accum >= 2.0:
-			passive_score_accum = 0.0
-			var mult: float = 1.5 if (sp_in_match or not sp_room_code.is_empty() or sp_players_count > 1) else 1.0
-			controller.add_minigame_score(int(round(12.0 * mult)), int(round(2.0 * mult)), 3.5 * mult)
-
 		# Sync classroom Wi-Fi congestion spike into Safari as a sleek non-intrusive status chip
 		wifi_banner_accum += dt
 		if wifi_banner_accum >= 1.2 and webview != null and last_web_visible and webview.has_method("eval"):
@@ -835,6 +827,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var ke := event as InputEventKey
 	if not ke.pressed or ke.echo:
+		return
+
+	if controller.state == RoundController.State.PREP_SHOP and ke.keycode in [KEY_P, KEY_ESCAPE]:
+		controller.resume_from_shop()
 		return
 
 	if controller.state != RoundController.State.PLAYING:
@@ -1317,16 +1313,24 @@ func _build_shop_modal(parent: Control) -> void:
 
 	var footer := HBoxContainer.new()
 	footer.alignment = BoxContainer.ALIGNMENT_CENTER
-	var fnote := _make_mono_label("下课自动补电 + 重置断路器  ·  EQUIPMENT CALIBRATED", 11, HudTheme.C_DIM)
-	fnote.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	footer.add_child(fnote)
+	lbl_shop_hint = _make_mono_label("", 11, HudTheme.C_DIM)
+	lbl_shop_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(lbl_shop_hint)
 
 	btn_shop_next = Button.new()
 	btn_shop_next.text = "进入下一节 →"
 	btn_shop_next.custom_minimum_size = Vector2(200, 40)
 	btn_shop_next.add_theme_font_size_override("font_size", 14)
 	btn_shop_next.add_theme_stylebox_override("normal", HudTheme.make_button_style(HudTheme.C_SLATE, HudTheme.C_SLATE_EDGE, 10, 1))
-	btn_shop_next.pressed.connect(func(): controller.next_round())
+	btn_shop_next.pressed.connect(func():
+		if controller.state != RoundController.State.PREP_SHOP:
+			return
+		if controller.can_advance():
+			phase2_need_reset = true
+			controller.next_round()
+		else:
+			controller.resume_from_shop()
+	)
 	footer.add_child(btn_shop_next)
 	main_vb.add_child(footer)
 
@@ -1339,7 +1343,12 @@ func _rebuild_shop_ui() -> void:
 
 	lbl_shop_cash.text = "资金 ¥%d" % controller.cash
 	lbl_shop_progress.text = "当前进度 第 %d / 4 节" % (controller.current_round_index + 1)
-	btn_shop_next.text = "进入第 %d 节 →" % mini(4, controller.current_round_index + 2)
+	if controller.can_advance():
+		btn_shop_next.text = "进入第 %d 节 →" % (controller.current_round_index + 2)
+		lbl_shop_hint.text = "本节已结算"
+	else:
+		btn_shop_next.text = "返回课堂"
+		lbl_shop_hint.text = "课堂已暂停    [P / Esc] 返回"
 
 	for item: Dictionary in EquipmentDefs.get_items():
 		var item_id: String = String(item["id"])

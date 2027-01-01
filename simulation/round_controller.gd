@@ -88,15 +88,21 @@ func restart_current_round() -> void:
 
 
 func open_shop() -> void:
-	if state == State.ROUND_CLEAR or state == State.TITLE or state == State.PLAYING:
+	if state == State.ROUND_CLEAR or state == State.PLAYING:
 		state = State.PREP_SHOP
 
 
+func can_advance() -> bool:
+	return state in [State.ROUND_CLEAR, State.PREP_SHOP] and not last_win_mode.is_empty()
+
+
+func resume_from_shop() -> void:
+	if state == State.PREP_SHOP and last_win_mode.is_empty():
+		state = State.PLAYING
+
+
 func next_round() -> void:
-	var total: int = RoundDefs.get_rounds().size()
-	if current_round_index + 1 >= total:
-		state = State.CAMPAIGN_VICTORY
-	else:
+	if can_advance() and current_round_index + 1 < RoundDefs.get_rounds().size():
 		start_round(current_round_index + 1)
 
 

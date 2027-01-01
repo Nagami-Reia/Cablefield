@@ -1,5 +1,18 @@
 # Cablefield 原稿与迁移兼容性审计
 
+## 审计后修复
+
+870c5db 的复现结果保留在下文。后续已修复商店跳课和旧桌面空挂领奖。上课时 P 打开商店，P、Esc 或“返回课堂”继续原课，保留倒计时和教师 HP。完成课程结算后才允许推进。末节胜利由结算触发。旧桌面不再定时发奖，网页进度奖励只在网页可见且有对局事件时处理。
+
+回归脚本见 [shop_desktop_regression.gd](../../tests/shop_desktop_regression.gd)。在 Run.ps1 生成的隔离目录运行下列命令，或在已导入的 Godot 工程运行同名脚本。测试用模拟进度消息校验计分，不启动第三方服务。
+
+~~~powershell
+$stage = 'UE5/Saved/Playable'
+New-Item -ItemType Directory -Force "$stage/tests" | Out-Null
+Copy-Item tests/shop_desktop_regression.gd "$stage/tests" -Force
+& $env:GODOT --headless --path $stage --script res://tests/shop_desktop_regression.gd
+~~~
+
 按项目所有者指定，后续开发以 xuemingyu2009 的 playable-rounds 草稿为基准，保留其教室、空间关系、教师、课程和输入体验，再叠加设备系统与 UE5 适配。Git 中对应的原型系列署名为 Cablefield Prototype，共 14 个第一父链提交，从 4869491 到 b1a1a80。现有记录无法独立证实该署名对应的 GitHub 账号。
 
 ## 版本结论
