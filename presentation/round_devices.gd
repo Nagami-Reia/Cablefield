@@ -8,6 +8,19 @@ var tablet = false
 var enabled = true
 var queue = []
 var drag = []
+var notes_blurred := false
+var masked := false
+
+func cancel_input():
+	drag.clear()
+	queue.clear()
+
+func set_masked(value: bool):
+	masked = value
+	notes_blurred = true
+	cancel_input()
+	refresh()
+
 var pending = false
 var sent_epoch := -1
 var local_epoch := -1
@@ -31,9 +44,9 @@ func refresh():
 	game.controller.device_sim.tablet_selected = tablet and enabled
 	for id in panels:
 		var ui = panels[id]
-		ui.visible = enabled and (id=="d3" or (id=="d2")==tablet)
-	game.macos_desktop.visible = !enabled
-	game.phone_game.visible = !enabled
+		ui.visible = enabled and !masked and (id=="d3" or (id=="d2")==tablet)
+	game.macos_desktop.visible = !enabled and !masked
+	game.phone_game.visible = !enabled and !masked
 
 func _exit_tree():
 	# Closing a Windows socket with an unread reply resets the host connection.
@@ -61,8 +74,12 @@ func _process(_dt):
 		drag.clear()
 		sent_steps = 0
 		tablet = false
+		masked = ctrl.device_sim.is_hidden
+		notes_blurred = false
 		for ui in panels.values():
 			ui.data = {}
+			ui.hits.clear()
+			ui.queue_redraw()
 		refresh()
 	tcp.poll()
 	if tcp.get_status()!=StreamPeerTCP.STATUS_CONNECTED or (pending and Time.get_ticks_msec()>deadline_ms):
@@ -114,17 +131,25 @@ func keypress(key):
 	send("input",s.active_app,{"instance":s.windows[s.active_app].viewport_id,"key":key})
 
 func typing():
-	if !enabled or !is_processing():return false
+	if notes_blurred or masked or !enabled or !is_processing():return false
 	var mode=game.classroom_3d.view_mode
 	var id="d3" if mode=="drawer" else ("d2" if tablet else "d1")
 	var s=panels[id].data
 	return mode in ["drawer","laptop_focus"] and !s.is_empty() and s.visibility.visible and s.active_app=="notes"
 
 func handle(e):
-	if !is_processing() or panels.d1.data.is_empty():return false
+	if masked or !is_processing() or panels.d1.data.is_empty():return false
 	var room=game.classroom_3d
+	if room.view_mode=="tactical":
+		drag.clear()
+		return false
 	if e is InputEventKey and e.pressed:
+		if e.keycode==KEY_H:return false
+		if e.keycode==KEY_ESCAPE and typing():
+			notes_blurred=true
+			return true
 		if !typing() and e.keycode in [KEY_O,KEY_T]:
+			if e.echo:return true
 			if e.keycode==KEY_O:enabled=!enabled
 			else:
 				enabled=true
@@ -136,12 +161,13 @@ func handle(e):
 		if !enabled:return false
 		active="d3" if room.view_mode=="drawer" else ("d2" if tablet else "d1")
 		var s=panels[active].data
+		if s.is_empty() or !s.visibility.visible:return false
 		if typing():
 			if e.keycode in [KEY_ENTER,KEY_BACKSPACE]:keypress("Enter" if e.keycode==KEY_ENTER else "Backspace")
 			elif e.keycode>=KEY_A and e.keycode<=KEY_Z:keypress(String.chr(e.keycode).to_lower())
 			elif e.keycode==KEY_SPACE:keypress(" ")
-			else:return false
 			return true
+		if s.active_app=="notes":return false
 		var keys={KEY_LEFT:"Left",KEY_UP:"Up",KEY_DOWN:"Down",KEY_RIGHT:"Right",KEY_SPACE:"Fire",KEY_Z:"Z",KEY_ENTER:"Fire"}
 		if s.active_app=="blockfall" and e.keycode==KEY_C:
 			keypress("C")
@@ -160,6 +186,7 @@ func handle(e):
 	if uv.x<0:return false
 	active="d3" if phone else ("d2" if tablet else "d1")
 	var ui=panels[active]
+	if ui.data.is_empty() or !ui.data.visibility.visible:return true
 	var at=uv*Vector2(ui.w,ui.h)
 	if e is InputEventMouseMotion:
 		if drag[4]!=active:return true
@@ -181,6 +208,7 @@ func handle(e):
 	if hit.size():
 		var op=hit[1]
 		var app=hit[2]
+		notes_blurred = app!="notes"
 		var s=ui.data
 		if op in ["move","resize","divider","focus","key"] and s.windows.has(app):
 			if s.active_app!=app:send("focus",app)

@@ -405,12 +405,14 @@ func _inject_stronghold_defaults() -> void:
 						if (window.ipc && window.ipc.postMessage) window.ipc.postMessage('focus_parent');
 						return;
 					}
-					if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+					if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
 					var k = (e.key || '').toLowerCase();
 					if (k === 'h' && window.ipc && window.ipc.postMessage) {
 						e.preventDefault();
+						e.stopImmediatePropagation();
 						window.ipc.postMessage('boss_key');
-					} else if (k === 'm' && window.ipc && window.ipc.postMessage) {
+					} else if (typing) return;
+					else if (k === 'm' && window.ipc && window.ipc.postMessage) {
 						e.preventDefault();
 						window.ipc.postMessage('coop_panel');
 					} else if (k === '1' && window.ipc && window.ipc.postMessage) {
@@ -438,7 +440,7 @@ func _on_webview_ipc_message(msg: String) -> void:
 	match msg:
 		"boss_key":
 			if controller.state == RoundController.State.PLAYING:
-				controller.toggle_hide()
+				_toggle_emergency_hide()
 			if webview != null and webview.has_method("focus_parent"):
 				webview.call("focus_parent")
 		"coop_panel":
@@ -466,7 +468,7 @@ func _handle_stronghold_state_update(st: Dictionary) -> void:
 	sp_round_tag = String(st.get("roundTag", ""))
 	sp_players_count = maxi(1, int(st.get("players", 1)))
 
-	if controller.state == RoundController.State.PLAYING and is_instance_valid(webview) and last_web_visible:
+	if controller.state == RoundController.State.PLAYING and not controller.device_sim.is_hidden and is_instance_valid(webview) and last_web_visible:
 		var coop_mult: float = 1.5 if (not sp_room_code.is_empty() or sp_players_count > 1) else 1.0
 		if sp_in_match and sp_route == "game" and prev_route != "game":
 			controller.add_minigame_score(int(round(45.0 * coop_mult)), int(round(10.0 * coop_mult)), 14.0 * coop_mult)
@@ -623,15 +625,31 @@ func _exit_tree() -> void:
 			DirAccess.remove_absolute(pf)
 
 
+const CLASS_STEP := 1.0 / 60.0
+var class_accumulator := 0.0
+var clock_epoch := -1
+
+func _advance_class(delta: float) -> void:
+	if clock_epoch != controller.round_epoch:
+		class_accumulator = 0.0
+		clock_epoch = controller.round_epoch
+	if controller.state != RoundController.State.PLAYING:
+		return
+	class_accumulator += maxf(delta, 0.0)
+	while class_accumulator + 1e-9 >= CLASS_STEP and controller.state == RoundController.State.PLAYING:
+		class_accumulator -= CLASS_STEP
+		controller.step(CLASS_STEP)
+
+
 func _process(delta: float) -> void:
-	var dt: float = clampf(delta, 0.001, 0.05)
-	controller.step(dt)
+	_advance_class(delta)
+	var dt := maxf(delta, 0.0)
 
 	if coop_modal_open and controller.state != RoundController.State.PLAYING:
 		_toggle_coop_modal(false)
 
 	if classroom_3d != null:
-		classroom_3d.set_look_enabled(controller.state == RoundController.State.PLAYING and capture_dir.is_empty() and not coop_modal_open)
+		classroom_3d.set_look_enabled(controller.state == RoundController.State.PLAYING and capture_dir.is_empty() and not coop_modal_open and (devices == null or not devices.typing()))
 		classroom_3d.sync_from_controller(controller, dt)
 
 	_sync_3d_devices(dt)
@@ -673,7 +691,7 @@ func _sync_3d_devices(dt: float) -> void:
 		phone_game.sync_environment(d.phone_powered, 1.0,
 			float(phone_link.rtt_ms) if phone_link.get("rtt_ms") != null else (0.0 if w.live else w.ping_ms),
 			float(phone_link.loss_rate) if phone_link.get("loss_rate") != null else (0.0 if w.live else w.packet_loss))
-		if controller.state == RoundController.State.PLAYING and in_drawer and (devices == null or !devices.enabled):
+		if controller.state == RoundController.State.PLAYING and not d.is_hidden and not coop_modal_open and in_drawer and (devices == null or !devices.enabled):
 			phone_game.step_game(dt)
 
 	if (devices == null or !devices.enabled) and controller.state == RoundController.State.PLAYING and d.laptop_powered and not d.is_hidden and macos_desktop != null and macos_desktop.is_safari_front():
@@ -738,6 +756,8 @@ func _sync_webview_projection() -> void:
 		controller.state == RoundController.State.PLAYING
 		and not coop_modal_open
 		and not right_dragging
+		and (devices == null or not devices.enabled)
+		and classroom_3d.view_mode != "tactical"
 		and not controller.device_sim.is_hidden
 		and controller.device_sim.laptop_powered
 		and macos_desktop.is_safari_front()
@@ -785,6 +805,8 @@ func _sync_webview_projection() -> void:
 func _set_camera_mode(mode: String) -> void:
 	if classroom_3d == null:
 		return
+	if devices and classroom_3d.view_mode != mode:
+		devices.cancel_input()
 	classroom_3d.set_view_mode(mode)
 	if mode == "drawer":
 		controller.set_active_device("phone")
@@ -794,12 +816,39 @@ func _set_camera_mode(mode: String) -> void:
 		webview.call("focus_parent")
 
 
+func _toggle_emergency_hide() -> void:
+	var hidden := controller.toggle_hide()
+	right_dragging = false
+	if devices:
+		devices.set_masked(hidden)
+	if macos_desktop:
+		macos_desktop.set_boss_key(hidden)
+	if phone_game:
+		phone_game.set_hidden(hidden)
+	_sync_webview_projection()
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.keycode == KEY_H and controller.state == RoundController.State.PLAYING and not coop_modal_open:
+		if event.pressed and not event.echo:
+			_toggle_emergency_hide()
+		get_viewport().set_input_as_handled()
+	if event is InputEventMouseButton and not event.pressed:
+		if event.button_index == MOUSE_BUTTON_LEFT and devices:
+			devices.drag.clear()
+		if event.button_index == MOUSE_BUTTON_RIGHT:
+			right_dragging = false
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if coop_modal_open and event is InputEventMouse:
+		return
+	var legacy_input: bool = (devices == null or not devices.enabled) and not controller.device_sim.is_hidden and classroom_3d != null and classroom_3d.view_mode != "tactical"
 	if controller.state == RoundController.State.PLAYING and !coop_modal_open:
-		if event is InputEventKey and event.pressed and event.keycode == KEY_I and (devices == null or !devices.typing()):
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_I and (devices == null or !devices.typing()):
 			rail_time = 0.0 if rail_time > 0 else 6.0
 			return
-		if devices and devices.handle(event):
+		if devices and not controller.device_sim.is_hidden and devices.handle(event):
 			get_viewport().set_input_as_handled()
 			return
 	if event is InputEventMouseMotion:
@@ -809,7 +858,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				classroom_3d.add_mouse_look(mm.relative)
 				get_viewport().set_input_as_handled()
 				return
-			if macos_desktop != null:
+			if legacy_input and macos_desktop != null:
 				macos_desktop.handle_virtual_hover(classroom_3d.raycast_laptop_screen(mm.position))
 
 	if event is InputEventMouseButton:
@@ -823,14 +872,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			if webview != null and webview.has_method("focus_parent"):
 				webview.call("focus_parent")
 			# Raycast clicks directly onto the 3D MacBook Pro & 3D Drawer iPhone screens!
-			if classroom_3d != null:
+			if legacy_input:
 				var lap_uv: Vector2 = classroom_3d.raycast_laptop_screen(mb.position)
-				if lap_uv.x >= 0.0 and macos_desktop != null:
+				if classroom_3d.view_mode != "drawer" and lap_uv.x >= 0.0 and macos_desktop != null:
 					macos_desktop.handle_virtual_click(lap_uv)
 					get_viewport().set_input_as_handled()
 					return
 				var ph_uv: Vector2 = classroom_3d.raycast_phone_screen(mb.position)
-				if ph_uv.x >= 0.0 and phone_game != null:
+				if classroom_3d.view_mode == "drawer" and ph_uv.x >= 0.0 and phone_game != null:
 					if ph_uv.y > 0.78:
 						if ph_uv.x < 0.27:
 							phone_game.queue_direction(Vector2i.LEFT)
@@ -866,7 +915,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	# Arrow keys control Signal Snake inside the 3D drawer iPhone
-	if (devices == null or !devices.enabled) and classroom_3d != null and classroom_3d.view_mode == "drawer" and phone_game != null:
+	if legacy_input and classroom_3d.view_mode == "drawer" and phone_game != null:
 		if phone_game.handle_key_input(ke):
 			get_viewport().set_input_as_handled()
 			return
@@ -894,7 +943,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if webview != null and webview.has_method("focus_parent"):
 				webview.call("focus_parent")
 		KEY_H:
-			controller.toggle_hide()
+			_toggle_emergency_hide()
 		KEY_C:
 			controller.toggle_strip()
 		KEY_R:
@@ -940,6 +989,8 @@ func _build_ui() -> void:
 	hud_layer.add_child(rail)
 	_build_right_rail(rail)
 	_build_footer_capsule(hud_layer)
+	for button in hud_layer.find_children("*", "BaseButton", true, false):
+		button.focus_mode = Control.FOCUS_NONE
 
 	_build_title_modal(ui_root)
 	_build_shop_modal(ui_root)
@@ -1074,7 +1125,7 @@ func _build_right_rail(parent: Control) -> void:
 	act_vb.add_theme_constant_override("separation", 8)
 	parent.add_child(act_vb)
 
-	btn_hide = _make_dock_btn("icon_hide.png", "[H] 隐藏", func(): controller.toggle_hide())
+	btn_hide = _make_dock_btn("icon_hide.png", "[H] 隐藏", func(): _toggle_emergency_hide())
 	btn_strip = _make_dock_btn("icon_cable.png", "[C] 插拔排插", func(): controller.toggle_strip())
 	btn_reset = _make_dock_btn("icon_breaker.png", "[R] 复位电闸", func(): controller.reset_breaker())
 	btn_wifi_boost = _make_dock_btn("icon_wifi.png", "[3] Wi-Fi稳频", func(): controller.activate_wifi_boost())
@@ -1640,7 +1691,7 @@ func _build_coop_modal(parent: Control) -> void:
 
 
 func _toggle_coop_modal(force_state: Variant = null) -> void:
-	if controller.state != RoundController.State.PLAYING:
+	if controller.state != RoundController.State.PLAYING and force_state != false:
 		return
 	if force_state is bool:
 		coop_modal_open = bool(force_state)
@@ -1649,6 +1700,8 @@ func _toggle_coop_modal(force_state: Variant = null) -> void:
 	if coop_modal != null:
 		coop_modal.visible = coop_modal_open
 	if coop_modal_open:
+		right_dragging = false
+		if devices: devices.cancel_input()
 		_refresh_coop_status_ui()
 		if webview != null and webview.has_method("focus_parent"):
 			webview.call("focus_parent")
@@ -1706,7 +1759,7 @@ func _on_result_primary_pressed() -> void:
 			_on_start_campaign()
 
 
-func _sync_all_ui(_dt: float) -> void:
+func _sync_all_ui(dt: float) -> void:
 	if title_modal == null or hud_layer == null:
 		return
 	var st: RoundController.State = controller.state
@@ -1720,11 +1773,14 @@ func _sync_all_ui(_dt: float) -> void:
 		or st == RoundController.State.CAMPAIGN_VICTORY
 	)
 	hud_layer.visible = is_play
+	if not is_play and was_playing:
+		right_dragging = false
+		if devices: devices.cancel_input()
 	if is_play and !was_playing:
 		rail_time = 3.0
 	was_playing = is_play
-	rail_time = maxf(0, rail_time - get_process_delta_time())
-	rail.modulate.a = move_toward(rail.modulate.a, 1.0 if rail_time > 0 else 0.0, get_process_delta_time()*5)
+	rail_time = maxf(0, rail_time - dt)
+	rail.modulate.a = move_toward(rail.modulate.a, 1.0 if rail_time > 0 else 0.0, dt*5)
 	rail.visible = rail.modulate.a > 0.0
 
 	var p_file: String = TEACHER_PORTRAITS[clampi(controller.current_round_index, 0, TEACHER_PORTRAITS.size() - 1)]
@@ -1779,7 +1835,7 @@ func _sync_all_ui(_dt: float) -> void:
 	lbl_top_wifi.add_theme_color_override("font_color", w_col)
 
 	lbl_top_econ.text = "⚡%d%%  ¥%d" % [int(round(controller.skill_energy)), controller.cash]
-	var secs: int = maxi(0, int(ceil(controller.bell_remaining)))
+	var secs: int = maxi(0, ceili(controller.bell_remaining - 1e-9))
 	lbl_top_bell.text = "%02d:%02d" % [secs / 60, secs % 60]
 
 	var vm: String = classroom_3d.view_mode if classroom_3d != null else "desk"

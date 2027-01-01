@@ -21,6 +21,7 @@ func run():
 		key.keycode=code
 		scene._unhandled_input(key)
 	print("AUDIT notes H/F/O/T hidden=",ctrl.device_sim.is_hidden," mode=",scene.classroom_3d.view_mode," commands=",a.queue)
+	if ctrl.device_sim.is_hidden:scene._toggle_emergency_hide()
 	s.active_app="blockfall"
 	s.windows={"blockfall":{"viewport_id":"game"}}
 	scene._set_camera_mode("tactical")
@@ -28,13 +29,13 @@ func run():
 	k.pressed=true
 	k.keycode=KEY_SPACE
 	scene._unhandled_input(k)
-	print("AUDIT tactical Space last=",a.queue.back())
+	print("AUDIT tactical Space commands=",a.queue)
 	a.enabled=false
 	var cash=ctrl.cash
 	var score=ctrl.score
 	for i in 45:scene._sync_3d_devices(.05)
 	print("AUDIT legacy without WebView=",scene.webview==null," cash_delta=",ctrl.cash-cash," score_delta=",ctrl.score-score)
-	var telemetry={"ok":true,"laptop":{"powered":false,"charging":false,"battery_percent":50,"consumption_w":0.0}}
+	var telemetry={"ok":true,"laptop":{"powered":false,"charging":false,"battery_percent":50,"consumption_w":0.0},"phone":{"powered":true}}
 	ctrl.apply_phase2_telemetry(telemetry)
 	print("AUDIT powered=",ctrl.device_sim.laptop_powered," inferred_charging=",ctrl.device_sim.is_laptop_charging(true))
 	ctrl.restart_current_round()

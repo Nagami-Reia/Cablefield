@@ -200,8 +200,11 @@ func step(dt: float) -> void:
 	if state != State.PLAYING:
 		return
 
+	dt = clampf(dt, 0.0, bell_remaining)
 	round_elapsed += dt
-	bell_remaining = maxf(0.0, bell_remaining - dt)
+	bell_remaining -= dt
+	if bell_remaining < 1e-9:
+		bell_remaining = 0.0
 
 	var p_res: Dictionary
 	if phase2_bridge_live:
