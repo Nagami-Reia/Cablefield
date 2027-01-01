@@ -29,6 +29,24 @@ func refresh():
 	game.macos_desktop.visible = !enabled
 	game.phone_game.visible = !enabled
 
+func _exit_tree():
+	# Closing a Windows socket with an unread reply resets the host connection.
+	var deadline := Time.get_ticks_msec() + 500
+	while pending and Time.get_ticks_msec() < deadline:
+		tcp.poll()
+		if tcp.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+			break
+		var count := tcp.get_available_bytes()
+		if count == 0:
+			OS.delay_msec(2)
+			continue
+		var reply := tcp.get_data(count)
+		if reply[0] != OK:
+			break
+		if reply[1].has(10):
+			pending = false
+	tcp.disconnect_from_host()
+
 func _process(dt):
 	tcp.poll()
 	if tcp.get_status()!=StreamPeerTCP.STATUS_CONNECTED:
