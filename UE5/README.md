@@ -9,9 +9,9 @@ git lfs pull
 ./UE5/Run.ps1 -Build
 ~~~
 
-本机已编译，直接运行 **./UE5/Run.ps1**。可用 -Engine 指向其他 UE 5.8 Engine 子目录。一次启动一个实例。原工程资源复制到 Saved/Playable，不要在缓存内编辑。删除或改名源文件时清理缓存后再启动。
+本机已编译，直接运行 **./UE5/Run.ps1**。可用 -Engine 指向其他 UE 5.8 Engine 子目录。一次启动一个实例。原工程资源复制到 Saved/Playable，不要在缓存内编辑。启动时自动将受管目录内多余的旧文件移至 Saved/RetiredRounds。保留 .godot 导入缓存和 tests。UE5 连接、首帧和回放各阶段耗时记录在 Saved/Playable/ue.log，搜索 RoundsBridge 查看。
 
-Enter 开始，1 回课桌，F 聚焦，2 看手机，Tab 俯视，I 显示操作面板，H 隐藏。T 在电脑位置切换平板画面，O 切换原设备界面。点击应用打开。Blockfall 使用方向键、Z 旋转、空格落底、C 暂存。编辑笔记时 I/O/T 输入文字，退出笔记后再切换。鼠标右键拖动转头。
+Enter 开始，1 回课桌，F 聚焦，2 看手机，Tab 俯视，I 显示操作面板，H 隐藏。T 在电脑位置切换平板画面，O 切换原设备界面。点击应用打开。Blockfall 使用方向键、Z 旋转、空格落底、C 暂存。编辑笔记时 I/O/T 输入文字，Esc 退焦后再切换，H 随时隐藏。鼠标右键拖动转头。
 
 ## 两条运行路径
 

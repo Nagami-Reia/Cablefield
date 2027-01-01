@@ -267,7 +267,7 @@ func _setup_godot_wry_webview() -> void:
 func _start_webview_frame_grabber() -> void:
 	if DisplayServer.get_name() == "headless" or not capture_dir.is_empty():
 		return
-	var script_abs: String = ProjectSettings.globalize_path("res://tools/webview_frame_grabber.py")
+	var script_abs: String = ProjectSettings.globalize_path("res://Tools/webview_frame_grabber.py")
 	if not FileAccess.file_exists(script_abs):
 		return
 	live_frame_path = ProjectSettings.globalize_path("user://sp_live_frame.png")
@@ -547,7 +547,7 @@ func _setup_phase2_bridge() -> void:
 	if not phase2_autostart_attempted:
 		phase2_autostart_attempted = true
 		phase2_pid_file = ProjectSettings.globalize_path("user://phase2_bridge.pid")
-		var script_abs: String = ProjectSettings.globalize_path("res://tools/start_phase2_bridge.ps1")
+		var script_abs: String = ProjectSettings.globalize_path("res://Tools/start_phase2_bridge.ps1")
 		if FileAccess.file_exists(script_abs):
 			OS.create_process(
 				"powershell.exe",

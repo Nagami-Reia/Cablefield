@@ -28,6 +28,10 @@ class ARoundsHUD : public AHUD
     int32 Shot = 0;
     double LastFrame = 0;
     double Started = 0;
+    double Progress = 0;
+    double NextShot = 0;
+    bool bFailed = false;
+    void FailBridge(const TCHAR* Reason);
     FVector2D Last = FVector2D(-1,-1);
 public:
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;

@@ -24,9 +24,20 @@ ARoundsMode::ARoundsMode()
     HUDClass = ARoundsHUD::StaticClass();
 }
 
+void ARoundsHUD::FailBridge(const TCHAR* Reason)
+{
+    bFailed=true;
+    UE_LOG(LogTemp, Error, TEXT("RoundsBridge failure=%s elapsed=%.3fs bytes=%d shot=%d"),
+        Reason, FPlatformTime::Seconds()-Started, Received, Shot);
+    FPlatformMisc::RequestExit(false);
+}
+
 void ARoundsHUD::DrawHUD()
 {
     Super::DrawHUD();
+    if(bFailed) return;
+    const bool bCapture=FParse::Param(FCommandLine::Get(),TEXT("CFCapture"));
+    const double Now=FPlatformTime::Seconds();
     constexpr int W=1280, H=800;
     if(!Peer)
     {
@@ -36,6 +47,7 @@ void ARoundsHUD::DrawHUD()
             DrawText(TEXT("Launch with UE5/Run.ps1"),FLinearColor::White,40,40);
             return;
         }
+        Started=Now;
         auto* Net=ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM);
         auto Address=Net->CreateInternetAddr();
         Address->SetIp(0x7f000001);
@@ -43,21 +55,22 @@ void ARoundsHUD::DrawHUD()
         Peer=Net->CreateSocket(NAME_Stream,TEXT("PlayableRounds"),Address->GetProtocolType());
         if(!Peer || !Peer->Connect(*Address))
         {
-            FPlatformMisc::RequestExit(false);
+            FailBridge(TEXT("connect"));
             return;
         }
         Peer->SetNonBlocking(true);
         Peer->SetNoDelay(true);
-        Started=FPlatformTime::Seconds();
+        Progress=Now;
+        UE_LOG(LogTemp, Display, TEXT("RoundsBridge connected port=%d"), Port);
     }
-    if(FPlatformTime::Seconds()-Started>30 && (!Frame || FParse::Param(FCommandLine::Get(),TEXT("CFCapture"))))
+    if(Now-Progress > (Frame ? 15.0 : 45.0))
     {
-        FPlatformMisc::RequestExit(false);
+        FailBridge(Frame ? TEXT("stream-stalled") : TEXT("first-frame-timeout"));
         return;
     }
-    if(Frame && FPlatformTime::Seconds()-LastFrame>10)
+    if(bCapture && Frame && Now-LastFrame>10.0)
     {
-        DrawText(TEXT("PlayableRounds disconnected. Restart Run.ps1."),FLinearColor::White,40,40);
+        FailBridge(TEXT("capture-frame-timeout"));
         return;
     }
     if(Bytes.IsEmpty()) Bytes.SetNumUninitialized(W*H*4);
@@ -65,7 +78,11 @@ void ARoundsHUD::DrawHUD()
     if(Peer->HasPendingData(Available))
     {
         int32 N=0;
-        if(Peer->Recv(Bytes.GetData()+Received,Bytes.Num()-Received,N)) Received+=N;
+        if(Peer->Recv(Bytes.GetData()+Received,Bytes.Num()-Received,N) && N>0)
+        {
+            Received+=N;
+            Progress=Now;
+        }
         if(Received==Bytes.Num())
         {
             LastFrame=FPlatformTime::Seconds();
@@ -76,7 +93,8 @@ void ARoundsHUD::DrawHUD()
                 Frame = UTexture2D::CreateTransient(W,H,PF_R8G8B8A8);
                 Frame->SRGB=true;
                 Frame->UpdateResource();
-                Started=FPlatformTime::Seconds();
+                NextShot=Now+1.5;
+                UE_LOG(LogTemp, Display, TEXT("RoundsBridge first-frame seconds=%.3f"), Now-Started);
                 PlayerOwner->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false));
                 PlayerOwner->bShowMouseCursor=true;
             }
@@ -94,7 +112,6 @@ void ARoundsHUD::DrawHUD()
     const float Scale=FMath::Min(Canvas->SizeX/float(W),Canvas->SizeY/float(H));
     const float X=(Canvas->SizeX-W*Scale)/2,Y=(Canvas->SizeY-H*Scale)/2;
     DrawTexture(Frame,X,Y,W*Scale,H*Scale,0,0,1,1,FLinearColor::White,BLEND_Opaque);
-    const bool bCapture=FParse::Param(FCommandLine::Get(),TEXT("CFCapture"));
     float MX,MY;
     if (!bCapture && Scale>0 && PlayerOwner->GetMousePosition(MX,MY))
     {
@@ -125,9 +142,16 @@ void ARoundsHUD::DrawHUD()
     }
     if(bCapture)
     {
-        static const TCHAR* Steps[]={TEXT("Enter"),TEXT("F"),nullptr,nullptr,TEXT("2"),TEXT("Tab")};
-        if(FPlatformTime::Seconds()-Started>1.5*(Shot+1))
+        if(Now-Started>120.0)
         {
+            FailBridge(TEXT("capture-timeout"));
+            return;
+        }
+        static const TCHAR* Steps[]={TEXT("Enter"),TEXT("F"),nullptr,nullptr,TEXT("2"),TEXT("Tab")};
+        if(LastFrame>=NextShot && !FScreenshotRequest::IsScreenshotRequested())
+        {
+            NextShot=LastFrame+1.5;
+            UE_LOG(LogTemp, Display, TEXT("RoundsBridge capture step=%d elapsed=%.3f"), Shot, Now-Started);
             if(Shot<7) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Round%d.png"),Shot),false,false);
             if(Shot==2) Pending+=TEXT("move 882 315\nleftclick 1\nleftclick 0\n");
             else if(Shot==3) Pending+=TEXT("Z 1\nZ 0\nSpace 1\nSpace 0\n");
