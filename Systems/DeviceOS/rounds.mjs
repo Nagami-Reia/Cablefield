@@ -5,10 +5,11 @@ import {Host} from './host.mjs';
 import {classroomSnapshot, configureLaptop, ClassroomWifi} from '../Device/classroom.mjs';
 
 const [, , exe, portFile] = process.argv;
+const laptop = process.argv.includes('--mbp14') ? 'mbp14' : 'air';
 let host, epoch, hidden, wifi;
 async function boot(round, upgrades) {
   host?.close();
-  host = new Host(exe);
+  host = new Host(exe,42,undefined,[laptop,'mini','pocket']);
   wifi = new ClassroomWifi();
   configureLaptop(host.f, upgrades);
   epoch = round;

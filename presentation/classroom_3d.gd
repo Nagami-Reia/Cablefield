@@ -43,7 +43,7 @@ var hero_macbook_3d: Node3D = null
 var laptop_screen_mesh: MeshInstance3D = null
 var laptop_screen_mat: StandardMaterial3D = null
 const LAPTOP_SCREEN_W: float = 0.336
-const LAPTOP_SCREEN_H: float = 0.210
+const LAPTOP_SCREEN_H: float = LAPTOP_SCREEN_W * 0.65
 
 var drawer_phone_3d: Node3D = null
 var phone_screen_mesh: MeshInstance3D = null
@@ -621,13 +621,13 @@ func _build_hero_macbook_3d() -> void:
 	lid_pivot.add_child(laptop_screen_mesh)
 
 	# Centered 3D Camera Notch + green active LED
-	_add_box_child(lid_pivot, "CameraNotch", Vector3(0.0, 0.2185, 0.0028), Vector3(0.042, 0.010, 0.0016), key_well)
+	_add_box_child(lid_pivot, "CameraNotch", Vector3(0.0, 0.221, 0.0028), Vector3(0.042, 0.010, 0.0016), key_well)
 	var led_mat := StandardMaterial3D.new()
 	led_mat.albedo_color = Color("45D882")
 	led_mat.emission_enabled = true
 	led_mat.emission = Color("45D882")
 	led_mat.emission_energy_multiplier = 1.6
-	_add_box_child(lid_pivot, "CamLED", Vector3(0.011, 0.2185, 0.0038), Vector3(0.0026, 0.0026, 0.0008), led_mat)
+	_add_box_child(lid_pivot, "CamLED", Vector3(0.011, 0.221, 0.0038), Vector3(0.0026, 0.0026, 0.0008), led_mat)
 
 
 func _build_drawer_phone_3d() -> void:
@@ -687,6 +687,15 @@ func _build_drawer_phone_3d() -> void:
 		drawer_phone_3d.add_child(bezel_quad)
 	else:
 		_add_box_child(drawer_phone_3d, "DynamicIsland", Vector3(0.0, 0.095, 0.0014), Vector3(0.030, 0.008, 0.0012), glass_dark)
+
+
+func fit_macbook(profile: Dictionary) -> void:
+	var scale_factor := float(profile.width_mm) / 352.0
+	hero_macbook_3d.scale = Vector3.ONE * scale_factor
+	var center := laptop_screen_mesh.global_position
+	var normal := laptop_screen_mesh.global_basis.z.normalized()
+	focus_target = center
+	focus_pos = center + normal * (LAPTOP_SCREEN_H * scale_factor * 0.5 / (tan(deg_to_rad(focus_fov * 0.5)) * 0.78))
 
 
 func set_laptop_viewport_tex(tex: Texture2D) -> void:

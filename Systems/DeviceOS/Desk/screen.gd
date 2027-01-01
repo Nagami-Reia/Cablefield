@@ -1,5 +1,6 @@
 extends Node2D
 var data = {}
+var mac
 var hits = []
 var font = SystemFont.new()
 var ink = Color("10172a")
@@ -40,6 +41,9 @@ func pick(p):
 	return []
 func receive(s):
 	data=s
+	if s.get("desktop",{}).get("family")=="mac":
+		if not mac: mac=load("res://presentation/mac_shell.gd").new(self)
+		mac.sync(s)
 	w=s.size[0]
 	h=s.size[1]
 	laptop=s.kind=="Laptop"
@@ -50,21 +54,25 @@ func receive(s):
 func _draw():
 	hits.clear()
 	if data.is_empty():return
-	box(Rect2(0,0,w,h),ink)
+	if not mac or not mac.bg.visible: box(Rect2(0,0,w,h),ink)
 	if !data.visibility.visible or data.condition.damage:
 		center(Rect2(0,0,w,h), "RESTRICTED" if data.condition.damage or data.condition.seized else data.power_state.to_upper(),22,muted)
 		return
 	var fore=data.foreground_apps
-	if fore.is_empty() or laptop:
-		home()
-	box(Rect2(0,0,w,38),Color("0c1222"))
-	var net=data.network
-	label(Vector2(14,25),net,15,mint if net=="AP LINK" else amber)
-	var battery=("%.1f%%" % data.battery_percent)+(" +" if data.charging else "")
-	var t=("THR " if data.thermal_state=="throttled" else "")+"%d°C" % data.temperature_c
-	label(Vector2(0,25),t+"    "+("AC" if data.external_supply_w>0 else "BAT")+"   "+battery,15,white,HORIZONTAL_ALIGNMENT_RIGHT,w-15)
-	if !phone:
-		label(Vector2(0,25),"FIELD  /  "+("DESK" if laptop else "PAD"),14,muted,HORIZONTAL_ALIGNMENT_CENTER,w)
+	if mac:
+		mac.desktop()
+		mac.top()
+	else:
+		if fore.is_empty() or laptop:
+			home()
+		box(Rect2(0,0,w,38),Color("0c1222"))
+		var net=data.network
+		label(Vector2(14,25),net,15,mint if net=="AP LINK" else amber)
+		var battery=("%.1f%%" % data.battery_percent)+(" +" if data.charging else "")
+		var t=("THR " if data.thermal_state=="throttled" else "")+"%d°C" % data.temperature_c
+		label(Vector2(0,25),t+"    "+("AC" if data.external_supply_w>0 else "BAT")+"   "+battery,15,white,HORIZONTAL_ALIGNMENT_RIGHT,w-15)
+		if !phone:
+			label(Vector2(0,25),"FIELD  /  "+("DESK" if laptop else "PAD"),14,muted,HORIZONTAL_ALIGNMENT_CENTER,w)
 	var order=data.windows.keys()
 	order.sort_custom(func(a,b):return data.windows[a].z_order<data.windows[b].z_order)
 	for id in order:
@@ -76,7 +84,8 @@ func _draw():
 		var r=Rect2(0,a[1]+a[3],w,8) if vert else Rect2(a[2],42,8,h-104)
 		box(r,muted)
 		action(r.grow(6),"divider",fore[0])
-	dock()
+	if mac: mac.dock()
+	else: dock()
 func home():
 	var accent=amber if phone else (blue if laptop else mint)
 	var style="POCKET" if phone else ("WORKSPACE" if laptop else "STUDIO")
@@ -138,21 +147,25 @@ func window(id,win):
 	var pos=r.position
 	var c=colors[id]
 	var bar=Rect2(pos,Vector2(r.size.x,38))
-	box(r,dark)
+	if mac: mac.plate(r,dark,10,14)
+	else: box(r,dark)
 	action(r,"focus",id)
-	box(bar,c if win.focused else muted)
-	action(bar,"move" if win.mode=="float" else "focus",id)
-	var controls=[["×","close"],["–","min"]]
-	if laptop:controls.append(["+" if win.mode!="full" else "↙","full" if win.mode!="full" else "float"])
 	var app
 	for one in data.applications:
 		if one.app_id==id:app=one
-	if id in ["snake","star","blocks","blockfall"]:controls.append([">" if app.paused else "II","resume" if app.paused else "pause"])
-	var right=r.end.x
-	for item in controls:
-		right-=36
-		button(Rect2(right,pos.y,36,38),item[0],item[1],id,null,Color.TRANSPARENT,ink,19)
-	label(pos+Vector2(10,25),names[id] if right-pos.x>143 else icons[id],16,ink)
+	if mac:
+		mac.titlebar(id,win,bar,app)
+	else:
+		box(bar,c if win.focused else muted)
+		action(bar,"move" if win.mode=="float" else "focus",id)
+		var controls=[["×","close"],["–","min"]]
+		if laptop:controls.append(["+" if win.mode!="full" else "↙","full" if win.mode!="full" else "float"])
+		if id in ["snake","star","blocks","blockfall"]:controls.append([">" if app.paused else "II","resume" if app.paused else "pause"])
+		var right=r.end.x
+		for item in controls:
+			right-=36
+			button(Rect2(right,pos.y,36,38),item[0],item[1],id,null,Color.TRANSPARENT,ink,19)
+		label(pos+Vector2(10,25),names[id] if right-pos.x>143 else icons[id],16,ink)
 	var inside=Rect2(pos+Vector2(0,38),r.size-Vector2(0,38))
 	var s=data.cores[id]
 	if id=="notes":
@@ -176,7 +189,7 @@ func window(id,win):
 		label(inside.position+Vector2(14,32),app.result.to_upper(),17,white)
 	else:game(id,s,inside,c,app)
 	if win.mode=="float":
-		box(Rect2(r.end-Vector2(14,14),Vector2(14,14)),c)
+		if not mac:box(Rect2(r.end-Vector2(14,14),Vector2(14,14)),c)
 		action(Rect2(r.end-Vector2(22,22),Vector2(22,22)),"resize",id)
 func game(id,s,r,c,app):
 	if id=="blockfall":

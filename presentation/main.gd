@@ -179,7 +179,7 @@ func _build_3d_device_viewports() -> void:
 	# 1. HiDPI macOS Sequoia Desktop OS SubViewport (1280x800 -> mapped to 3D MacBook Pro on desk)
 	macos_viewport = SubViewport.new()
 	macos_viewport.name = "MacOSViewport"
-	macos_viewport.size = Vector2i(1280, 800)
+	macos_viewport.size = Vector2i(1280, 832)
 	macos_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	macos_viewport.transparent_bg = false
 	macos_viewport.handle_input_locally = true
@@ -203,6 +203,7 @@ func _build_3d_device_viewports() -> void:
 		_toggle_coop_modal()
 	)
 	macos_viewport.add_child(macos_desktop)
+	macos_desktop.scale = Vector2(1.0, 832.0 / 800.0)
 	lan_ip = _detect_lan_ip()
 	macos_desktop.set_multiplayer_info("localhost:3000", "内置联机服 · LAN %s:3000" % lan_ip, false)
 	macos_desktop.push_terminal_log("[LAN] Classroom co-op URL: http://%s:3000" % lan_ip)
@@ -805,6 +806,10 @@ func _sync_webview_projection() -> void:
 func _set_camera_mode(mode: String) -> void:
 	if classroom_3d == null:
 		return
+	if mode == "laptop_focus" and classroom_3d.view_mode != mode:
+		rail_time = 0.0
+		rail.modulate.a = 0.0
+		rail.visible = false
 	if devices and classroom_3d.view_mode != mode:
 		devices.cancel_input()
 	classroom_3d.set_view_mode(mode)

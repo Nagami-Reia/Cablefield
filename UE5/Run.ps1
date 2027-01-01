@@ -1,4 +1,4 @@
-param([string]$Godot=$env:GODOT,[string]$Engine='C:\Program Files\Epic Games\UE_5.8\Engine',[switch]$Capture,[switch]$Build)
+param([string]$Godot=$env:GODOT,[string]$Engine='C:\Program Files\Epic Games\UE_5.8\Engine',[switch]$Capture,[switch]$Build,[ValidateSet('air','mbp14')][string]$Laptop='mbp14')
 $ErrorActionPreference='Stop'
 if(!$Godot){$Godot=Join-Path $PSScriptRoot '../../cfdeps/godot/Godot_v4.5.1-stable_win64_console.exe'}
 if(!(Test-Path -LiteralPath $Godot)){throw 'Supply -Godot with the path to Godot 4.5.1 console.exe'}
@@ -42,6 +42,7 @@ if($LASTEXITCODE -or (Select-String -LiteralPath "$stage/import.log" -Pattern 'S
 $devicePort="$stage/devices.txt"
 if(Test-Path $devicePort){Remove-Item -LiteralPath $devicePort}
 $trace=if($Capture){' --capture'}else{''}
+$trace+=" --$Laptop"
 $node=Start-Process node -ArgumentList ('"'+$source+'/Systems/DeviceOS/rounds.mjs" "'+$exe+'" "'+$devicePort+'"'+$trace) -RedirectStandardOutput "$stage/actions.log" -PassThru -WindowStyle Hidden -RedirectStandardError "$stage/device.log"
 $child=$null
 try {

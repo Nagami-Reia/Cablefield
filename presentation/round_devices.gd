@@ -1,6 +1,7 @@
 extends Node
 
 var game
+var fitted_model := ""
 var tcp := StreamPeerTCP.new()
 var panels = {}
 var active = "d1"
@@ -12,6 +13,9 @@ var notes_blurred := false
 var masked := false
 
 func cancel_input():
+	if panels.has("d1") and panels.d1.get("mac"):
+		panels.d1.mac.popover=""
+		panels.d1.mac.hover=Vector2(-1,-1)
 	drag.clear()
 	queue.clear()
 
@@ -101,6 +105,9 @@ func _process(_dt):
 			if sent_epoch!=local_epoch or reply==null:return
 			for s in reply:
 				var ui=panels[s.instance_id]
+				if s.instance_id=="d1" and s.has("desktop") and s.model_id!=fitted_model:
+					game.classroom_3d.fit_macbook(s.desktop)
+					fitted_model=s.model_id
 				ui.scale=Vector2(ui.get_viewport().size)/Vector2(s["size"][0],s["size"][1])
 				ui.receive(s)
 			refresh()
@@ -145,6 +152,9 @@ func handle(e):
 		return false
 	if e is InputEventKey and e.pressed:
 		if e.keycode==KEY_H:return false
+		if enabled and not tablet and panels.d1.get("mac") and panels.d1.mac.popover!="":
+			if e.keycode==KEY_ESCAPE: panels.d1.mac.popover=""
+			return true
 		if e.keycode==KEY_ESCAPE and typing():
 			notes_blurred=true
 			return true
@@ -180,15 +190,19 @@ func handle(e):
 	if e is InputEventMouseButton and !e.pressed:
 		drag=[]
 		return false
-	if e is InputEventMouseMotion and !drag.size():return false
+	if e is InputEventMouseMotion and !drag.size() and (tablet or room.view_mode=="drawer" or not panels.d1.mac):return false
 	var phone=room.view_mode=="drawer"
 	var uv=room.raycast_phone_screen(e.position) if phone else room.raycast_laptop_screen(e.position)
-	if uv.x<0:return false
+	if uv.x<0:
+		if panels.d1.mac: panels.d1.mac.hover=Vector2(-1,-1)
+		return false
 	active="d3" if phone else ("d2" if tablet else "d1")
 	var ui=panels[active]
 	if ui.data.is_empty() or !ui.data.visibility.visible:return true
 	var at=uv*Vector2(ui.w,ui.h)
 	if e is InputEventMouseMotion:
+		if ui.mac: ui.mac.hover=at
+		if drag.is_empty():return false
 		if drag[4]!=active:return true
 		var delta=at-drag[2]
 		if drag[0]=="divider":
@@ -205,6 +219,12 @@ func handle(e):
 			send("rect",drag[1],r)
 		return true
 	var hit=ui.pick(at)
+	if ui.mac:
+		if hit.size() and hit[1]=="menu":
+			ui.mac.popover="" if ui.mac.popover==hit[2] else hit[2]
+			ui.queue_redraw()
+			return true
+		ui.mac.popover=""
 	if hit.size():
 		var op=hit[1]
 		var app=hit[2]

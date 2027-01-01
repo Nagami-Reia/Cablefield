@@ -408,5 +408,60 @@
     "provenance": "gameplay_assumption",
     "confidence": "low",
     "notes": "Tuning is synthetic. Omitted specs are unknown."
+  },
+  {
+    "model_id": "mbp14",
+    "model_name": "MacBook Pro 14",
+    "device_type": "Laptop",
+    "manufacturer": "Apple",
+    "revision": 1,
+    "specs": {
+      "width_mm": 312.6,
+      "depth_mm": 221.2,
+      "thickness_mm": 15.5,
+      "mass_g": 1550,
+      "diagonal_in": 14.2,
+      "width_px": 3024,
+      "height_px": 1964,
+      "capacity_wh": 72.4
+    },
+    "sources": [
+      {
+        "url": "https://support.apple.com/zh-cn/121552",
+        "variant": "MacBook Pro 14 M4 2024",
+        "accessed": "2027-01-01",
+        "fields": [
+          "width_mm",
+          "depth_mm",
+          "thickness_mm",
+          "mass_g",
+          "diagonal_in",
+          "width_px",
+          "height_px",
+          "capacity_wh"
+        ],
+        "provenance": "manufacturer",
+        "confidence": "high"
+      }
+    ],
+    "tuning": {
+      "idle_w": 3,
+      "screen_w": 4,
+      "cpu_peak_w": 21,
+      "gpu_peak_w": 13,
+      "max_charge_w": 30,
+      "ram_gb": 16,
+      "performance_index": 147,
+      "split": true,
+      "thermal_mass_j_per_k": 155,
+      "cooling_w_per_k": 0.68,
+      "network_profile_id": "school",
+      "supported_connection_types": [
+        "wifi"
+      ]
+    },
+    "provenance": "gameplay_assumption",
+    "confidence": "low",
+    "notes": "Tuning is synthetic. Omitted specs are unknown."
   }
 ]

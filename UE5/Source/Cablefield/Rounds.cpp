@@ -153,7 +153,7 @@ void ARoundsHUD::DrawHUD()
             NextShot=LastFrame+1.5;
             UE_LOG(LogTemp, Display, TEXT("RoundsBridge capture step=%d elapsed=%.3f"), Shot, Now-Started);
             if(Shot<7) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Round%d.png"),Shot),false,false);
-            if(Shot==2) Pending+=TEXT("move 882 315\nleftclick 1\nleftclick 0\n");
+            if(Shot==2) Pending+=TEXT("move 1050 162\nleftclick 1\nleftclick 0\n");
             else if(Shot==3) Pending+=TEXT("Z 1\nZ 0\nSpace 1\nSpace 0\n");
             else if(Shot<6) Pending+=FString(Steps[Shot])+TEXT(" 1\n")+Steps[Shot]+TEXT(" 0\n");
             if(++Shot==8) FPlatformMisc::RequestExit(false);

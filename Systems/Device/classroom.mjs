@@ -1,3 +1,8 @@
+const desktops = {
+  air: {family:'mac', title:'MacBook Air', chip:'Apple M2', cpu:8, gpu:8},
+  mbp14: {family:'mac', title:'MacBook Pro', chip:'Apple M4', cpu:10, gpu:10},
+};
+
 // Both transports publish the same units. Only Fleet owns device physics.
 export function classroomSnapshot(device, snapshot = device.snapshot()) {
   const powered = ['awake', 'booting'].includes(snapshot.power_state);
@@ -6,6 +11,10 @@ export function classroomSnapshot(device, snapshot = device.snapshot()) {
   const sample = connected ? snapshot.network_summary : {};
   return {
     ...snapshot,
+    desktop: desktops[device.model.model_id] && {
+      ...desktops[device.model.model_id], diagonal:device.p.diagonal_in,
+      ram:device.p.ram_gb, width_mm:device.p.width_mm, depth_mm:device.p.depth_mm,
+    },
     capacity_wh: device.p.capacity_wh,
     model_name: device.model.model_name,
     powered,
