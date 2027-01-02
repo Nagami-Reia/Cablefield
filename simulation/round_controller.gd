@@ -8,6 +8,7 @@ const TEACHER_ATTACK_ENERGY_COST: float = 40.0
 
 enum State {
 	TITLE,
+	HOME,
 	PLAYING,
 	ROUND_CLEAR,
 	PREP_SHOP,
@@ -20,7 +21,11 @@ var current_round_index: int = 0
 var current_round_cfg: Dictionary = {}
 var bell_remaining: float = 55.0
 var score: int = 0
-var cash: int = 60
+var cash: int = 0
+var store: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/home_store.json"))
+var products := {}
+var inventory := {}
+var laptop_id := ""
 var skill_energy: float = 50.0
 var upgrades: Dictionary = {}
 
@@ -33,11 +38,22 @@ var power_sim: PowerGridSim = PowerGridSim.new()
 var wifi_sim: WifiSim = WifiSim.new()
 var device_sim: DeviceSim = DeviceSim.new()
 var teacher_sim: TeacherAISim = TeacherAISim.new()
-var phase2_bridge_live: bool = false
+var line_seed_offset := 0
+var round_epoch := 0
+var round_elapsed := 0.0
+var last_sample_us := -1
+var phase2_bridge_live: bool:
+	get:
+		return device_sim.phase2_live
 var phase2_engine_label: String = "LOCAL"
 
 
 func _init() -> void:
+	var rows = JSON.parse_string(FileAccess.get_file_as_string("res://Data/Devices/models.json"))
+	for entry in store.products:
+		for m in rows:
+			if m.model_id == entry.model_id and m.device_type=="Laptop" and device_bindings.slots.d1.models.has(m.model_id) and entry.price>0:
+				products[m.model_id] = entry.merged({"specs":m.specs,"ram":m.tuning.ram_gb,"alias":m.model_name})
 	reset_upgrades()
 	current_round_cfg = RoundDefs.get_round(0)
 	_configure_sims_for_current_round()
@@ -55,25 +71,85 @@ func reset_upgrades() -> void:
 
 
 func _configure_sims_for_current_round() -> void:
+	round_epoch += 1
+	round_elapsed = 0.0
+	phase2_engine_label = "LOCAL"
+	last_sample_us = -1
 	current_round_cfg = RoundDefs.get_round(current_round_index)
 	bell_remaining = float(current_round_cfg.get("duration", 55.0))
-	power_sim.configure(current_round_cfg, upgrades)
+	var grid_config=current_round_cfg.duplicate()
+	grid_config.line_seed+=line_seed_offset
+	power_sim.configure(grid_config, upgrades)
 	wifi_sim.configure(current_round_cfg, upgrades)
-	device_sim.configure(upgrades)
+	device_sim.configure(upgrades, products.get(laptop_id,{}))
 	teacher_sim.configure(current_round_cfg, upgrades)
 
 
 func start_campaign() -> void:
 	score = 0
-	cash = 60
+	cash = int(store.cash)
+	inventory = {"mini":true,"pro16":true}
+	laptop_id = ""
 	skill_energy = 50.0
 	last_win_mode = ""
 	last_fail_reason = ""
 	reset_upgrades()
+	current_round_index = 0
+	_configure_sims_for_current_round()
+	state = State.HOME
+
+func buy_device(id: String) -> bool:
+	if state!=State.HOME or not products.has(id) or inventory.has(id):
+		return false
+	var price := int(products[id].price)
+	if price>cash:
+		return false
+	cash -= price
+	inventory[id] = true
+	laptop_id = id
+	return true
+
+func pack_device(id: String) -> bool:
+	if state!=State.HOME or not inventory.has(id) or not products.has(id):
+		return false
+	laptop_id = id
+	return true
+
+func return_device(id: String) -> bool:
+	if state!=State.HOME or not inventory.has(id) or not products.has(id):
+		return false
+	inventory.erase(id)
+	cash += int(products[id].price)
+	if laptop_id==id:
+		laptop_id = ""
+	return true
+
+const EXTRAS := ["surge_strip","wifi_booster"]
+
+func toggle_extra(id: String) -> bool:
+	if state!=State.HOME or id not in EXTRAS:
+		return false
+	var price := int(EquipmentDefs.get_item(id).cost)
+	if upgrades[id]==1:
+		upgrades[id]=0
+		cash+=price
+		return true
+	if laptop_id.is_empty() or cash<price:
+		return false
+	upgrades[id]=1
+	cash-=price
+	return true
+
+func depart() -> bool:
+	if state!=State.HOME or not inventory.has(laptop_id) or not products.has(laptop_id):
+		return false
 	start_round(0)
+	return true
 
 
 func start_round(index: int) -> void:
+	if state==State.HOME and (not inventory.has(laptop_id) or not products.has(laptop_id)):
+		return
 	var rounds: Array[Dictionary] = RoundDefs.get_rounds()
 	current_round_index = clampi(index, 0, rounds.size() - 1)
 	_configure_sims_for_current_round()
@@ -88,19 +164,27 @@ func restart_current_round() -> void:
 
 
 func open_shop() -> void:
-	if state == State.ROUND_CLEAR or state == State.TITLE or state == State.PLAYING:
+	if state == State.ROUND_CLEAR or state == State.PLAYING:
 		state = State.PREP_SHOP
 
 
+func can_advance() -> bool:
+	return state in [State.ROUND_CLEAR, State.PREP_SHOP] and not last_win_mode.is_empty()
+
+
+func resume_from_shop() -> void:
+	if state == State.PREP_SHOP and last_win_mode.is_empty():
+		state = State.PLAYING
+
+
 func next_round() -> void:
-	var total: int = RoundDefs.get_rounds().size()
-	if current_round_index + 1 >= total:
-		state = State.CAMPAIGN_VICTORY
-	else:
+	if can_advance() and current_round_index + 1 < RoundDefs.get_rounds().size():
 		start_round(current_round_index + 1)
 
 
 func buy_upgrade(item_id: String) -> bool:
+	if state==State.HOME:
+		return false
 	var item: Dictionary = EquipmentDefs.get_item(item_id)
 	if item.is_empty():
 		return false
@@ -135,6 +219,8 @@ func reset_breaker() -> bool:
 	var ok: bool = power_sim.try_reset_breaker()
 	if ok:
 		_set_event("断路器已成功复位！", 1.8)
+	elif power_sim.relay_open:
+		_set_event("进线电压异常，暂时无法复位",1.4)
 	elif power_sim.tripped:
 		_set_event("电闸冷却中 (%.1fs)" % power_sim.reset_cooldown, 1.2)
 	return ok
@@ -185,23 +271,30 @@ func step(dt: float) -> void:
 	if state != State.PLAYING:
 		return
 
-	bell_remaining = maxf(0.0, bell_remaining - dt)
+	dt = clampf(dt, 0.0, bell_remaining)
+	round_elapsed += dt
+	bell_remaining -= dt
+	if bell_remaining < 1e-9:
+		bell_remaining = 0.0
 
-	var lap_charging: bool = device_sim.is_laptop_charging(power_sim.power_supplied)
-	var phone_charging: bool = device_sim.is_phone_charging(power_sim.power_supplied)
-	var laptop_active: bool = (device_sim.active_device == "laptop") and (not device_sim.is_hidden) and device_sim.laptop_powered
-
-	var p_res: Dictionary = power_sim.step(
-		dt,
-		laptop_active,
-		lap_charging,
-		phone_charging,
-		device_sim.get_thermal_ratio()
-	)
+	var p_res: Dictionary
+	if phase2_bridge_live:
+		p_res = power_sim.step_metered(dt, device_sim.snapshots)
+		wifi_sim.apply_sample(network_for(device_sim.focused_device()))
+	else:
+		p_res = power_sim.step(
+			dt,
+			device_sim.active_device == "laptop" and not device_sim.is_hidden and device_sim.laptop_powered,
+			device_sim.is_laptop_charging(power_sim.power_supplied),
+			device_sim.is_phone_charging(power_sim.power_supplied),
+			device_sim.get_thermal_ratio()
+		)
+		device_sim.step(dt, power_sim.power_supplied)
 	if bool(p_res.get("just_tripped", false)):
-		_set_event("跳闸警告！总电流超过断路器上限，请按 [R] 复位", 2.8)
+		_set_event("%s跳闸　[B] 查看电箱　[R] 复位" % power_sim.trip_reason, 2.8)
 
-	device_sim.step(dt, power_sim.power_supplied)
+	if p_res.get("relay_cut",false):
+		_set_event("电压保护断开，等待电压恢复",2.5)
 	wifi_sim.step(dt)
 
 	var t_res: Dictionary = teacher_sim.step(
@@ -251,22 +344,34 @@ func _finish_round_win(mode: String) -> void:
 		_set_event("本节完成！奖励 ¥%d" % reward, 3.0)
 
 
+func network_for(key: String) -> Dictionary:
+	return device_sim.snapshots.get(key, {}).get("network_summary", {})
+
+
+func release_telemetry() -> void:
+	device_sim.release_telemetry()
+	wifi_sim.release_telemetry()
+	phase2_engine_label = "LOCAL"
+	last_sample_us = -1
+
+
+var device_bindings = preload("res://systems/DeviceOS/Desk/bindings.gd").new()
+
 func apply_phase2_telemetry(payload: Dictionary) -> void:
-	if not bool(payload.get("ok", false)):
+	if not payload.get("ok", false) or payload.get("epoch", round_epoch) != round_epoch:
 		return
-	phase2_bridge_live = true
-	phase2_engine_label = String(payload.get("engine", "phase1+phase2-cpp20"))
+	if not device_bindings.valid_roles(payload,device_sim.snapshots):
+		return
+	if state==State.HOME or (not laptop_id.is_empty() and payload.laptop.model_id!=laptop_id):
+		return
+	var engine := String(payload.get("engine", "phase1+phase2-cpp20"))
+	var stamp := int(payload.laptop.get("sim_time_us", 0))
+	if phase2_bridge_live and (engine != phase2_engine_label or stamp < last_sample_us):
+		return
+	last_sample_us = stamp
+	phase2_engine_label = engine
 	device_sim.apply_phase2_snapshot(payload, power_sim.power_supplied)
-	var net_v: Variant = payload.get("network", null)
-	if net_v is Dictionary:
-		var nd: Dictionary = net_v as Dictionary
-		if nd.get("rtt_ms") != null:
-			var real_rtt: float = float(nd.get("rtt_ms", wifi_sim.ping_ms))
-			if real_rtt > 1.0:
-				wifi_sim.ping_ms = lerpf(wifi_sim.ping_ms, real_rtt, 0.35)
-		if nd.get("loss_rate") != null:
-			var real_loss: float = clampf(float(nd.get("loss_rate", wifi_sim.packet_loss)), 0.0, 0.85)
-			wifi_sim.packet_loss = lerpf(wifi_sim.packet_loss, real_loss, 0.35)
+	wifi_sim.apply_sample(network_for(device_sim.focused_device()))
 
 
 func _set_event(text: String, duration: float) -> void:

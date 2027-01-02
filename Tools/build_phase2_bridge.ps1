@@ -17,7 +17,8 @@ if ($actualHash -ne $expectedHash) {
 
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
 if (!(Test-Path $vswhere)) { throw "Visual Studio 2022 not found." }
-$vsPath = & $vswhere -latest -property installationPath
+$vsPath = & $vswhere -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -latest -property installationPath
+if (!$vsPath) { throw "Install Visual Studio 2022 or Build Tools with the x64 C++ toolchain." }
 $vcvars = Join-Path $vsPath "VC\Auxiliary\Build\vcvars64.bat"
 if (!(Test-Path $vcvars)) { throw "vcvars64.bat not found under $vsPath" }
 

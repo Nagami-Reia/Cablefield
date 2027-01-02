@@ -43,7 +43,7 @@ var hero_macbook_3d: Node3D = null
 var laptop_screen_mesh: MeshInstance3D = null
 var laptop_screen_mat: StandardMaterial3D = null
 const LAPTOP_SCREEN_W: float = 0.336
-const LAPTOP_SCREEN_H: float = 0.210
+const LAPTOP_SCREEN_H: float = LAPTOP_SCREEN_W * 0.65
 
 var drawer_phone_3d: Node3D = null
 var phone_screen_mesh: MeshInstance3D = null
@@ -269,11 +269,15 @@ func _setup_lighting_and_env() -> void:
 	# Gentle neutral-cool sky bounce fill so shaded walls/desks stay rich and readable (never bleached!)
 	var fill := OmniLight3D.new()
 	fill.name = "CeilingFillLight"
-	fill.position = Vector3(0.4, 2.65, 0.4)
+	fill.position = Vector3(0.4, 2.65, -1.6)
 	fill.light_color = Color(0.86, 0.91, 1.0)
-	fill.light_energy = 0.34
+	fill.light_energy = 0.17
 	fill.omni_range = 13.0
 	add_child(fill)
+	var rear := fill.duplicate() as OmniLight3D
+	rear.name="RearFillLight"
+	rear.position.z=2.4
+	add_child(rear)
 
 	var board_fill := OmniLight3D.new()
 	board_fill.name = "FrontBoardLight"
@@ -621,13 +625,13 @@ func _build_hero_macbook_3d() -> void:
 	lid_pivot.add_child(laptop_screen_mesh)
 
 	# Centered 3D Camera Notch + green active LED
-	_add_box_child(lid_pivot, "CameraNotch", Vector3(0.0, 0.2185, 0.0028), Vector3(0.042, 0.010, 0.0016), key_well)
+	_add_box_child(lid_pivot, "CameraNotch", Vector3(0.0, 0.221, 0.0028), Vector3(0.042, 0.010, 0.0016), key_well)
 	var led_mat := StandardMaterial3D.new()
 	led_mat.albedo_color = Color("45D882")
 	led_mat.emission_enabled = true
 	led_mat.emission = Color("45D882")
 	led_mat.emission_energy_multiplier = 1.6
-	_add_box_child(lid_pivot, "CamLED", Vector3(0.011, 0.2185, 0.0038), Vector3(0.0026, 0.0026, 0.0008), led_mat)
+	_add_box_child(lid_pivot, "CamLED", Vector3(0.011, 0.221, 0.0038), Vector3(0.0026, 0.0026, 0.0008), led_mat)
 
 
 func _build_drawer_phone_3d() -> void:
@@ -687,6 +691,15 @@ func _build_drawer_phone_3d() -> void:
 		drawer_phone_3d.add_child(bezel_quad)
 	else:
 		_add_box_child(drawer_phone_3d, "DynamicIsland", Vector3(0.0, 0.095, 0.0014), Vector3(0.030, 0.008, 0.0012), glass_dark)
+
+
+func fit_macbook(profile: Dictionary) -> void:
+	var scale_factor := float(profile.width_mm) / 352.0
+	hero_macbook_3d.scale = Vector3.ONE * scale_factor
+	var center := laptop_screen_mesh.global_position
+	var normal := laptop_screen_mesh.global_basis.z.normalized()
+	focus_target = center
+	focus_pos = center + normal * (LAPTOP_SCREEN_H * scale_factor * 0.5 / (tan(deg_to_rad(focus_fov * 0.5)) * 0.78))
 
 
 func set_laptop_viewport_tex(tex: Texture2D) -> void:
@@ -1134,6 +1147,9 @@ func _build_dynamic_cable_strip() -> void:
 
 func sync_from_controller(ctrl: RoundController, dt: float) -> void:
 	room_pulse_time += dt
+	$CeilingFillLight.visible=ctrl.power_sim.output(1)
+	$RearFillLight.visible=ctrl.power_sim.output(2)
+	$FrontBoardLight.visible=ctrl.power_sim.output(3)
 
 	if look_input_enabled:
 		var w: bool = Input.is_key_pressed(KEY_W)
@@ -1295,10 +1311,10 @@ func sync_from_controller(ctrl: RoundController, dt: float) -> void:
 		var pulse: float = 0.72 + 0.28 * sin(room_pulse_time * 5.0)
 		var c: Color = Color("2A323C")
 		var e: float = 0.08
-		if p.tripped:
+		if p.trip_index in [0,5] or p.relay_open:
 			c = Color("E2001A")
 			e = 1.6 * pulse
-		elif not p.strip_connected:
+		elif not p.power_supplied:
 			c = Color("363E4A")
 			e = 0.06
 		elif p.warning:

@@ -8,6 +8,11 @@ export async function desktop(path, port = 4176) {
   const sim = new Phase1(path),
     f = new Fleet(sim);
   const html = readFileSync(new URL('desktop.html', import.meta.url));
+  const icons = new Map(['switch_device','close','power','split','hide','cable','wifi','speedtest'].map(name=>{
+    const size = ['cable','wifi'].includes(name) ? 32 : 18;
+    return ['/icons/'+name+'.png',readFileSync(new URL('../../assets/icons/silhouette/'+size+'/icon_'+name+'.png',import.meta.url))];
+  }));
+  const cables = (await sim.report()).state.cables;
   let serial = 0,
     queue = Promise.resolve();
   function cmd(type, payload) {
@@ -25,7 +30,7 @@ export async function desktop(path, port = 4176) {
     const id = f.focus,
       d = f.devices.get(id);
     if (action === 'Cable') {
-      const attached = d.supplyReason !== 'disconnected';
+      const attached = cables['c' + (+id[1] + 1)].endpoints[1] != null;
       external.push(
         cmd(attached ? 'DisconnectPort' : 'ConnectPort', {
           cable_id: 'c' + (+id[1] + 1),
@@ -39,6 +44,8 @@ export async function desktop(path, port = 4176) {
       f.now + Math.min(200, Math.max(0, frames | 0)) * 50000,
       external,
     );
+    for (const e of events)
+      if (['CableConnected', 'CableDisconnected'].includes(e.type)) cables[e.entity_id] = e.payload;
     const failed = events.find((e) => e.type === 'CommandFinished' && !e.payload.accepted);
     if (failed) result = failed.payload;
     const devices = f.snapshot().map((s) => ({
@@ -60,6 +67,12 @@ export async function desktop(path, port = 4176) {
   }
   const server = http.createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
+    if (req.method === 'GET' && icons.has(req.url)) {
+      res.setHeader('Content-Type','image/png');
+      res.setHeader('Cache-Control','private, max-age=3600');
+      res.end(icons.get(req.url));
+      return;
+    }
     if (req.method === 'GET' && req.url.split('?')[0] === '/') {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.end(html);

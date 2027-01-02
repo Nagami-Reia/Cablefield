@@ -1,0 +1,10 @@
+[2026.12.28-10.52.37:608][  0]LogTemp: Display: CF_READY Classroom Mr. Chen
+[2026.12.28-10.52.49:967][808]LogAutomationController: Display: Test Completed. Result={Success} Name={ClockAndData} Path={Cablefield.ClockAndData}
+[2026.12.28-10.52.49:973][810]LogAutomationController: Display: Test Completed. Result={Success} Name={Combat} Path={Cablefield.Combat}
+[2026.12.28-10.52.49:978][812]LogAutomationController: Display: Test Completed. Result={Success} Name={Contracts} Path={Cablefield.Contracts}
+[2026.12.28-10.52.49:986][814]LogAutomationController: Display: Test Completed. Result={Success} Name={Inspection} Path={Cablefield.Inspection}
+[2026.12.28-10.52.49:991][816]LogAutomationController: Display: Test Completed. Result={Success} Name={Power} Path={Cablefield.Power}
+[2026.12.28-10.52.49:999][818]LogAutomationController: Display: Test Completed. Result={Success} Name={Replay} Path={Cablefield.Replay}
+[2026.12.28-10.52.51:511][119]LogAutomationController: Display: Test Completed. Result={Success} Name={World} Path={Cablefield.World}
+[2026.12.28-10.52.51:511][119]LogAutomationController: Player X=0.000 Y=0.480, axis X=0.000 Y=-1.000
+[2026.12.28-10.52.51:516][120]LogAutomationCommandLine: Display: **** TEST COMPLETE. EXIT CODE: 0 ****

@@ -256,11 +256,13 @@ struct Net::Impl {
     n.log("TransmissionStarted", l.a, l.b, f->h.id, "sending");
     n.after(dur, [this, &l, f, x = nodes[l.a].epoch, y = nodes[l.b].epoch] {
       n.log("TransmissionCompleted", l.a, l.b, f->h.id, "serialized");
+      const bool wireless = l.rssi != 0;
+      const double loss = wireless ? std::min(1.0, l.loss + n.wifiExtraLoss) : l.loss;
       if (!n.up(l.a) || !n.up(l.b) || nodes[l.a].epoch != x ||
           nodes[l.b].epoch != y)
         drop(f, l.a, "outage");
       else if (f->collision ||
-               (l.loss > 0 && n.wifi() / 4294967296. < l.loss)) {
+               (loss > 0 && n.wifi() / 4294967296. < loss)) {
         if (l.rssi != 0 && f->tries++ < limit) {
           ++n.retries;
           n.log("Retransmission", l.a, l.b, f->h.id, "retry",
@@ -273,7 +275,7 @@ struct Net::Impl {
         drop(f, l.a, "link_error");
       } else {
         l.total += f->h.bytes;
-        n.after(l.prop, [this, f, &l, y] {
+        n.after(l.prop + (wireless ? n.wifiDelayUs : 0), [this, f, &l, y] {
           if (nodes[l.b].epoch != y)
             drop(f, l.b, "outage");
           else

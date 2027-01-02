@@ -1,0 +1,7 @@
+{
+  "cash": 300,
+  "products": [
+    {"model_id":"air","title":"MacBook Air","chip":"M2","price":180},
+    {"model_id":"mbp14","title":"MacBook Pro","chip":"M4","price":240}
+  ]
+}

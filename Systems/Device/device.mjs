@@ -70,7 +70,7 @@ export class Device {
   }
   cancel(a) {
     a.request = null;
-    if (a.profile.requires_network) this.result(a, 'unavailable');
+    if (a.online) this.result(a, 'unavailable');
   }
   transition(state, reason) {
     this.power = state;
@@ -141,6 +141,28 @@ export class Device {
       case 'SetWireless':
         this.radio = flag();
         break;
+      case 'ShowHome':
+        check(this.active, 'inactive');
+        this.fore = [];
+        break;
+      case 'SetWindows': {
+        const ids = p.app_ids;
+        check(
+          this.active &&
+            Array.isArray(ids) &&
+            ids.length > 0 &&
+            ids.length <= 2 &&
+            new Set(ids).size === ids.length &&
+            ids.every((k) => this.running.has(k)),
+          'layout',
+        );
+        check(
+          ids.length === 1 || (this.canSplit && ids.every((k) => apps.get(k).split_view_supported)),
+          'split',
+        );
+        this.fore = [...ids];
+        break;
+      }
       default: {
         check(this.active, 'inactive');
         check(profile && profile.supported_device_types.includes(this.model.device_type), 'app');
@@ -152,6 +174,7 @@ export class Device {
             check(this.performance >= profile.min_performance, 'performance');
             this.running.set(id, {
               profile,
+              online: profile.requires_network,
               device_id: this.id,
               instance_id: this.id + '/' + ++this.serial,
               paused: false,
@@ -174,6 +197,22 @@ export class Device {
             this.fore = [id, p.other];
             break;
           }
+          case 'SetActivity':
+            check(a && profile.category === 'game', 'activity');
+            a.playing = flag();
+            break;
+          case 'MinimizeApp':
+            check(a, 'closed');
+            this.fore = this.fore.filter((k) => k !== id);
+            break;
+          case 'SetOnline':
+            check(a && profile.network_profile, 'network');
+            a.online = flag();
+            if (!a.online) {
+              a.request = null;
+              this.result(a, 'local');
+            } else a.next = this.now;
+            break;
           case 'FocusApp':
             check(a, 'closed');
             this.fore = [id];
@@ -208,22 +247,26 @@ export class Device {
     for (const [id, a] of this.running) {
       const front = this.fore.includes(id);
       a.window_state = front ? (this.fore.length === 2 ? 'split' : 'focused') : 'background';
-      a.suspended_reason = a.paused
-        ? 'paused'
-        : this.seized
-          ? 'seized'
-          : this.damage
-            ? 'damage'
-            : !this.awake
-              ? this.power
-              : null;
+      a.suspended_reason =
+        !front && a.profile.background_policy === 'pause'
+          ? 'background'
+          : a.paused
+            ? 'paused'
+            : this.seized
+              ? 'seized'
+              : this.damage
+                ? 'damage'
+                : !this.awake
+                  ? this.power
+                  : null;
       a.lifecycle = a.suspended_reason ? 'paused' : 'running';
       a.current_workload = zero();
       if (!a.suspended_reason)
         for (const k of fields) {
-          const val = front
-            ? a.profile.peak_workload[k] * (this.fore.length === 2 ? p.split_factor : 1)
-            : a.profile.baseline_workload[k] * p.background;
+          const val =
+            front && a.playing !== false
+              ? a.profile.peak_workload[k] * (this.fore.length === 2 ? p.split_factor : 1)
+              : a.profile.baseline_workload[k] * p.background;
           w[k] += val;
           a.current_workload[k] = val;
         }
@@ -267,6 +310,7 @@ export class Device {
     }
     if (e.type === 'ConnectionChanged') {
       this.connected = p.connected;
+      if (!this.connected) this.summary = {};
       if (!this.connected) for (const a of this.running.values()) this.cancel(a);
     }
     if (e.type === 'NetworkSample') this.summary = { ...p, at_us: e.at_us };
@@ -274,6 +318,7 @@ export class Device {
       for (const a of this.running.values())
         if (a.request === e.cause_id) {
           a.request = null;
+          a.lastRequest = e.cause_id;
           a.response_us = e.at_us - a.sent;
           this.result(
             a,
@@ -292,7 +337,7 @@ export class Device {
       this.refresh();
     }
     for (const a of this.running.values())
-      if (a.profile.requires_network && !a.suspended_reason) {
+      if (a.online && !a.suspended_reason) {
         if (!this.enabled || !this.connected) {
           this.cancel(a);
           continue;

@@ -7,7 +7,7 @@ function close(a, b) {
   ok(Math.abs(a - b) < 1e-8, a + ' vs ' + b);
 }
 const rows = [...models.values()];
-equal(rows.length, 8);
+deepEqual([...models.keys()].sort(), ['air','desk','folio','forge','mbp14','mini','plus','pocket','pro16','studio']);
 throws(() => catalog([rows[0], rows[0]]));
 for (const bad of [{ width_cm: 10 }, { mass_g: -1 }, { width_mm: '100mm' }])
   throws(() => catalog([{ ...rows[0], specs: bad }]));

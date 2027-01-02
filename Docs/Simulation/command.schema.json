@@ -33,6 +33,7 @@
         "DisconnectPort",
         "RemoveCable",
         "ActorTraversedZone",
+        "SetWifiProfile",
         "SetClientEnabled",
         "RequestTraffic",
         "Fault",
@@ -262,6 +263,20 @@
               "type": "string",
               "minLength": 1
             }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "SetWifiProfile"
+        },
+        "payload": {
+          "required": ["delay_us", "loss_ppm"],
+          "properties": {
+            "delay_us": {"type": "integer", "minimum": 0, "maximum": 1000000},
+            "loss_ppm": {"type": "integer", "minimum": 0, "maximum": 1000000}
           }
         }
       }

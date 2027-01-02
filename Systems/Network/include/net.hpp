@@ -16,6 +16,8 @@ struct Packet {
 };
 struct Net {
   J cfg;
+  T wifiDelayUs = 0;
+  double wifiExtraLoss = 0;
   T now = 0, events = 0, sent = 0, received = 0, drops = 0, retries = 0,
     bytes = 0;
   std::mt19937 fault, wifi, traffic;

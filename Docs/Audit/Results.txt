@@ -1,0 +1,52 @@
+[b1a1a80]
+SHOP_P_SKIP state=CAMPAIGN_VICTORY score=0 win_reason=
+NO_WEBVIEW cash_delta=2 score=12
+SLEEP powered=true inferred_charging=true
+RESET ctrl_live=true sim_live=false
+CLOCK after 200ms bell delta=0.05
+Isolated: === SUMMARY: 63 passed, 1 failed ===
+With presence files: === SUMMARY: 64 passed, 0 failed ===
+[d1192b6]
+SHOP_P_SKIP state=CAMPAIGN_VICTORY score=0 win_reason=
+NO_WEBVIEW cash_delta=2 score=12
+SLEEP powered=true inferred_charging=true
+RESET ctrl_live=true sim_live=false
+CLOCK after 200ms bell delta=0.05
+Isolated: === SUMMARY: 63 passed, 1 failed ===
+With presence files: === SUMMARY: 64 passed, 0 failed ===
+[870c5db]
+SHOP_P_SKIP state=CAMPAIGN_VICTORY score=0 win_reason=
+NO_WEBVIEW cash_delta=2 score=12
+SLEEP powered=false inferred_charging=true
+RESET ctrl_live=true sim_live=false
+CLOCK after 200ms bell delta=0.05
+Isolated: === SUMMARY: 63 passed, 1 failed ===
+With presence files: === SUMMARY: 64 passed, 0 failed ===
+AUDIT notes H/F/O/T hidden=false mode=laptop_focus commands=[["d1", "input", "notes", { "instance": "note", "key": "h" }], ["d1", "input", "notes", { "instance": "note", "key": "f" }], ["d1", "input", "notes", { "instance": "note", "key": "o" }], ["d1", "input", "notes", { "instance": "note", "key": "t" }]]
+AUDIT tactical Space last=["d1", "input", "blockfall", { "instance": "game", "key": "Fire" }]
+AUDIT legacy without WebView=true cash_delta=2 score_delta=12
+AUDIT powered=false inferred_charging=true
+AUDIT restart ctrl_live=true sim_live=false
+AUDIT after 200ms bell delta=0.05
+open  0
+input Z 0
+input Fire 1
+[2027.01.01-13.18.49:330][612]LogAutomationController: Display: Test Completed. Result={Success} Name={ClockAndData} Path={Cablefield.ClockAndData}
+[2027.01.01-13.18.49:340][614]LogAutomationController: Display: Test Completed. Result={Success} Name={Combat} Path={Cablefield.Combat}
+[2027.01.01-13.18.49:355][616]LogAutomationController: Display: Test Completed. Result={Success} Name={Contracts} Path={Cablefield.Contracts}
+[2027.01.01-13.18.49:370][618]LogAutomationController: Display: Test Completed. Result={Success} Name={Inspection} Path={Cablefield.Inspection}
+[2027.01.01-13.18.49:383][620]LogAutomationController: Display: Test Completed. Result={Success} Name={MagSafe3} Path={Cablefield.MagSafe3}
+[2027.01.01-13.18.49:393][622]LogAutomationController: Display: Test Completed. Result={Success} Name={Power} Path={Cablefield.Power}
+[2027.01.01-13.18.49:409][624]LogAutomationController: Display: Test Completed. Result={Success} Name={Replay} Path={Cablefield.Replay}
+[2027.01.01-13.18.49:419][626]LogAutomationController: Display: Test Completed. Result={Success} Name={WhiteCable} Path={Cablefield.WhiteCable}
+[2027.01.01-13.18.50:949][741]LogAutomationController: Display: Test Completed. Result={Success} Name={World} Path={Cablefield.World}
+[2027.01.01-13.18.50:956][742]LogAutomationCommandLine: Display: **** TEST COMPLETE. EXIT CODE: 0 ****
+[870c5db verbose]
+=== SUMMARY: 64 passed, 0 failed ===
+WARNING: 1 RID of type "CanvasItem" was leaked.
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+ERROR: Cannot get path of node as it is not in a scene tree.
+Leaked instance: Control:32010929532 - Node path:
+Leaked instance: Object:32027706749
+[870c5db alternative]
+=== SUMMARY: 64 passed, 0 failed ===

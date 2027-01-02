@@ -1,7 +1,6 @@
 class_name HudTheme
 extends RefCounted
 
-## Cold Precision German Instrument Theme (Leica M11-P / NX2000) + iOS 27 Liquid Glass helpers.
 
 const C_BLACK: Color = Color("000000")
 const C_TILE_BG: Color = Color("050608")
@@ -28,11 +27,9 @@ const CRIMSON: Color = C_RED
 const TEXT_LIGHT: Color = C_WHITE
 const TEXT_MUTED: Color = C_DIM
 
-const LIQUID_GLASS_SHADER_PATH: String = "res://presentation/shaders/liquid_glass.gdshader"
 const COLD_DESAT_SHADER_PATH: String = "res://presentation/shaders/cold_desat.gdshader"
 
 static var _tex_cache: Dictionary = {}
-static var _glass_shader: Shader = null
 static var _desat_shader: Shader = null
 
 
@@ -72,14 +69,6 @@ static func load_icon_tex(filename: String) -> Texture2D:
 	return null
 
 
-static func get_liquid_glass_shader() -> Shader:
-	if _glass_shader == null and ResourceLoader.exists(LIQUID_GLASS_SHADER_PATH):
-		var res: Resource = load(LIQUID_GLASS_SHADER_PATH)
-		if res is Shader:
-			_glass_shader = res as Shader
-	return _glass_shader
-
-
 static func get_cold_desat_shader() -> Shader:
 	if _desat_shader == null and ResourceLoader.exists(COLD_DESAT_SHADER_PATH):
 		var res: Resource = load(COLD_DESAT_SHADER_PATH)
@@ -88,7 +77,7 @@ static func get_cold_desat_shader() -> Shader:
 	return _desat_shader
 
 
-static func make_glass_panel(
+static func make_panel(
 	rect_pos: Vector2,
 	rect_size: Vector2,
 	corner_radius: float = 16.0,
@@ -101,16 +90,7 @@ static func make_glass_panel(
 	cr.size = rect_size
 	cr.color = tint
 	cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sh: Shader = get_liquid_glass_shader()
-	if sh != null:
-		var mat := ShaderMaterial.new()
-		mat.shader = sh
-		mat.set_shader_parameter("panel_size", rect_size)
-		mat.set_shader_parameter("corner_radius", corner_radius)
-		mat.set_shader_parameter("blur_radius", blur_radius)
-		mat.set_shader_parameter("refract_strength", refract)
-		mat.set_shader_parameter("tint_color", tint)
-		cr.material = mat
+	cr.color.a = 0.94
 	return cr
 
 
@@ -136,7 +116,7 @@ static func make_panel_style(
 	sb.bg_color = bg_color
 	sb.border_color = border_color
 	sb.set_border_width_all(border_w)
-	sb.set_corner_radius_all(radius)
+	sb.set_corner_radius_all(0)
 	sb.content_margin_left = 10
 	sb.content_margin_right = 10
 	sb.content_margin_top = 6
@@ -149,7 +129,7 @@ static func make_button_style(bg_color: Color, border_color: Color, radius: int 
 	sb.bg_color = bg_color
 	sb.border_color = border_color
 	sb.set_border_width_all(border_w)
-	sb.set_corner_radius_all(radius)
+	sb.set_corner_radius_all(0)
 	sb.content_margin_left = 10
 	sb.content_margin_right = 10
 	sb.content_margin_top = 4
@@ -160,7 +140,7 @@ static func make_button_style(bg_color: Color, border_color: Color, radius: int 
 static func make_progress_fill(color: Color, radius: int = 2) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = color
-	sb.set_corner_radius_all(radius)
+	sb.set_corner_radius_all(0)
 	return sb
 
 

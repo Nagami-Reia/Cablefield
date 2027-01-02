@@ -421,7 +421,7 @@ func _draw_menu_bar() -> void:
 
 	# Right status icons (Wi-Fi ping, Battery capsule, Control Center sliders, Live Clock)
 	var wifi_c: Color = Color("FFB41E") if wifi_ping_ms >= 160.0 else Color("45D882")
-	_draw_txt(Vector2(870, 22), "Wi-Fi %dms" % int(round(wifi_ping_ms)), 14, wifi_c)
+	_draw_txt(Vector2(870, 22), "Wi-Fi —" if wifi_ping_ms < 0 else "Wi-Fi %dms" % int(round(wifi_ping_ms)), 14, wifi_c)
 
 	# Realistic macOS battery pill
 	var bx: float = 986.0
@@ -608,7 +608,7 @@ func _draw_monitor_window() -> void:
 	var kpis: Array[Dictionary] = [
 		{"t": "CPU 温度", "v": "%d°C" % int(round(thermal_c)), "c": Color("FFB41E") if thermal_c > 75.0 else Color("45D882")},
 		{"t": "电池电量", "v": "%d%%" % int(round(battery_pct)), "c": Color("45D882") if battery_pct > 25.0 else Color("E2001A")},
-		{"t": "校园 Wi-Fi", "v": "%dms / %d%%" % [int(round(wifi_ping_ms)), int(round(wifi_loss_pct))], "c": Color("FFB41E") if wifi_ping_ms > 160.0 else Color("38BDF8")},
+		{"t": "校园 Wi-Fi", "v": "—" if wifi_ping_ms < 0 or wifi_loss_pct < 0 else "%dms / %d%%" % [int(round(wifi_ping_ms)), int(round(wifi_loss_pct))], "c": Color("FFB41E") if wifi_ping_ms > 160.0 else Color("38BDF8")},
 		{"t": "断路器负载", "v": "%.1f / %.1fA" % [grid_amps, grid_cap], "c": Color("E2001A") if grid_amps / grid_cap >= 0.85 else Color("45D882")},
 	]
 	for i in range(kpis.size()):

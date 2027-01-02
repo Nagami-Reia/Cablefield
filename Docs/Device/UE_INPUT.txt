@@ -1,0 +1,3 @@
+open  0
+input Z 0
+input Fire 1
