@@ -35,12 +35,13 @@ var power_bank_level: int = 0
 var cooling_pad_level: int = 0
 
 
-func configure(upgrades: Dictionary) -> void:
+func configure(upgrades: Dictionary, product := {}) -> void:
 	power_bank_level = int(upgrades.get("power_bank", 0))
 	cooling_pad_level = int(upgrades.get("cooling_pad", 0))
 	active_device = "laptop"
 	is_hidden = false
-	laptop_capacity_wh = 52.6 + float(power_bank_level) * 18.0
+	phase2_model_name = product.get("alias","Aero 13")
+	laptop_capacity_wh = float(product.get("specs",{}).get("capacity_wh",52.6)) + float(power_bank_level) * 18.0
 	laptop_battery = 88.0
 	laptop_wh = laptop_capacity_wh * 0.88
 	laptop_watts = 18.0

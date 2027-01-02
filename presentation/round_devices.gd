@@ -104,7 +104,7 @@ func _process(_dt):
 			incoming.clear()
 			pending=false
 			if sent_epoch!=local_epoch:return
-			if not bindings.valid(reply,true,ctrl.device_sim.snapshots) or reply[0].sim_time_us < ctrl.last_sample_us:
+			if not bindings.valid(reply,true,ctrl.device_sim.snapshots) or reply[0].sim_time_us < ctrl.last_sample_us or (not ctrl.laptop_id.is_empty() and reply.any(func(row): return row.instance_id=="d1" and row.model_id!=ctrl.laptop_id)):
 				push_error("Rejected mismatched classroom devices")
 				cancel_input()
 				tcp.disconnect_from_host()
@@ -119,6 +119,7 @@ func _process(_dt):
 			refresh()
 			var lap=panels.d1.data
 			game.controller.apply_phase2_telemetry({"ok":true,"epoch":sent_epoch,"engine":"DeviceOS","laptop":lap,"phone":panels.d3.data,"tablet":panels.d2.data})
+	if ctrl.state==RoundController.State.HOME or ctrl.laptop_id.is_empty():return
 	var due := floori(ctrl.round_elapsed * 20.0 + 0.000001) - sent_steps
 	if !pending and (due>0 or queue.size() or panels.d1.data.is_empty()):
 		var steps := mini(due, 5)
@@ -127,7 +128,7 @@ func _process(_dt):
 		deadline_ms=Time.get_ticks_msec()+3000
 		var focus_ids = {"laptop":"d1", "tablet":"d2", "phone":"d3"}
 		var packet={
-			"profile":ctrl.wifi_sim.link_profile(), "round":sent_epoch, "upgrades":ctrl.upgrades,
+			"model":ctrl.laptop_id,"profile":ctrl.wifi_sim.link_profile(), "round":sent_epoch, "upgrades":ctrl.upgrades,
 			"focus":focus_ids[ctrl.device_sim.focused_device()], "steps":steps, "actions":queue,
 			"hide":ctrl.device_sim.is_hidden, "supply":ctrl.power_sim.power_supplied
 		}

@@ -3,6 +3,8 @@ extends SceneTree
 func _initialize():
 	var c := RoundController.new()
 	c.start_campaign()
+	c.buy_device("air")
+	c.depart()
 	var d := c.device_sim
 	var w := c.wifi_sim
 	var frame := {
@@ -15,6 +17,11 @@ func _initialize():
 		"tablet":{"external_supply_w":30,"network_summary":{"connected":true}}
 	}
 	preload("res://tests/device_fixture.gd").frame(frame)
+	var other = frame.duplicate(true)
+	other.laptop.model_id="mbp14"
+	other.laptop.pixels=[3024,1964]
+	c.apply_phase2_telemetry(other)
+	assert(d.snapshots.is_empty())
 	for field in ["instance_id","model_id","pixels","os","mount","role","kind"]:
 		var bad = frame.duplicate(true)
 		bad.phone[field] = bad.tablet[field]

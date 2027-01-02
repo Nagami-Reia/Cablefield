@@ -5,6 +5,7 @@ $Saved=(Resolve-Path -LiteralPath $Saved).Path
 $stage=Join-Path $Saved 'Playable'
 $archive=Join-Path $Saved ("RetiredRounds/"+[guid]::NewGuid().ToString('N'))
 $folders=@{
+    'Data/Devices'='Data/Devices'
     'presentation'='presentation'
     'simulation'='simulation'
     'assets'='assets'
@@ -23,6 +24,7 @@ function Confirm-StageDirectory([string]$Path) {
     }
 }
 Confirm-StageDirectory $stage
+Confirm-StageDirectory "$stage/Data"
 Confirm-StageDirectory "$stage/systems"
 Confirm-StageDirectory "$stage/systems/DeviceOS"
 Copy-Item -LiteralPath "$Source/project.godot" -Destination $stage -Force
@@ -32,6 +34,7 @@ foreach($folder in $folders.Keys){
     Confirm-StageDirectory $to
     $expected=@{}
     foreach($file in Get-ChildItem -LiteralPath $from -File -Recurse){
+        if($folder -eq 'Data/Devices' -and $file.Name -ne 'models.json'){continue}
         if($file.Name -like '*.blend*' -or $file.Extension -eq '.py'){continue}
         if($folder -eq 'systems/DeviceOS/Desk' -and $file.Name -notin 'screen.gd','bindings.gd','bindings.json'){continue}
         $rel=[IO.Path]::GetRelativePath($from,$file.FullName)

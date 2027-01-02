@@ -30,6 +30,8 @@ func _run() -> void:
 	ctrl.next_round()
 	check(ctrl.state == RoundController.State.TITLE, "no advance from title")
 	scene._on_start_campaign()
+	scene.home_store.key(KEY_ENTER)
+	scene.home_store.key(KEY_ENTER)
 	ctrl.bell_remaining = 23.5
 	ctrl.teacher_sim.hp = 41.0
 	for i in 4:
@@ -60,18 +62,20 @@ func _run() -> void:
 	scene._handle_stronghold_state_update({"route":"lobby"})
 	scene._handle_stronghold_state_update(status)
 	scene._handle_stronghold_state_update(status)
-	check(wallet(ctrl) == [45, 70, 64.0], "one match entry reward despite repeated updates")
+	check(wallet(ctrl) == [45, initial[1]+10, 64.0], "one match entry reward despite repeated updates")
 	status.roundTag = "R2"
 	scene._handle_stronghold_state_update(status)
 	scene._handle_stronghold_state_update(status)
-	check(wallet(ctrl) == [80, 78, 76.0], "one wave reward despite repeated updates")
+	check(wallet(ctrl) == [80, initial[1]+18, 76.0], "one wave reward despite repeated updates")
 	scene.last_web_visible = false
 	status.roundTag = "R3"
 	scene._handle_stronghold_state_update(status)
-	check(wallet(ctrl) == [80, 78, 76.0], "hidden desktop grants nothing")
+	check(wallet(ctrl) == [80, initial[1]+18, 76.0], "hidden desktop grants nothing")
 	scene.webview.free()
 	scene.webview = null
 	scene._on_start_campaign()
+	scene.home_store.key(KEY_ENTER)
+	scene.home_store.key(KEY_ENTER)
 	for i in 4:
 		ctrl.next_round()
 		check(ctrl.current_round_index == i and ctrl.state == RoundController.State.PLAYING, "no advance before settlement")

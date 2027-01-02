@@ -23,9 +23,9 @@ try {
   socket.setTimeout(5000,()=>socket.destroy());
   await once(socket,'connect');
   const lines=createInterface({input:socket})[Symbol.asyncIterator]();
-  let round=1, delayUs=1000;
+  let round=1, delayUs=1000, model='air';
   async function step(actions=[],supply=true,hide=false){
-    socket.write(JSON.stringify({steps:5,actions,supply,hide,round,profile:{delay_us:delayUs,loss_ppm:0},upgrades:{power_bank:round===2?1:0}})+'\n');
+    socket.write(JSON.stringify({model,steps:5,actions,supply,hide,round,profile:{delay_us:delayUs,loss_ppm:0},upgrades:{power_bank:round===2?1:0}})+'\n');
     return JSON.parse((await lines.next()).value);
   }
   let devices=await step([['d1','open','blockfall'],['d2','open','notes'],['d3','open','snake']]);
@@ -73,6 +73,12 @@ try {
   const high = await measure(20000);
   console.log('Wi-Fi RTT (ms)', low, high);
   assert(high > low);
+  ++round;
+  model='mbp14';
+  const [pro]=await step();
+  assert.equal(pro.model_id,model);
+  assert.equal(pro.capacity_wh,72.4);
+  assert.equal(pro.desktop.chip,'Apple M4');
   console.log('PASS three screens, Blockfall, shared power, hide/reveal, sleep/wake, network units');
 } finally {
   socket?.destroy();

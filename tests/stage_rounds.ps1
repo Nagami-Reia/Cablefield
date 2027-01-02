@@ -3,9 +3,10 @@ $root=Split-Path $PSScriptRoot
 $work=Join-Path $root "UE5/Saved/StageTest-$([guid]::NewGuid().ToString('N'))"
 $source=Join-Path $work 'source'
 $stage=Join-Path $work 'Playable'
-foreach($folder in 'presentation','simulation','assets','content','systems/macos','systems/minigame_sdk','Systems/DeviceOS/Desk'){
+foreach($folder in 'Data/Devices','presentation','simulation','assets','content','systems/macos','systems/minigame_sdk','Systems/DeviceOS/Desk'){
     New-Item -ItemType Directory -Force "$source/$folder" | Out-Null
 }
+Set-Content "$source/Data/Devices/models.json" '[]'
 Set-Content "$source/project.godot" 'fixture'
 Set-Content "$source/presentation/old.gd" 'fixture'
 Set-Content "$source/assets/class.glb" 'fixture'
@@ -26,7 +27,7 @@ Set-Content "$stage/tests/keep.gd" 'test'
 foreach($file in 'assets/skip.blend','presentation/old.gd','presentation/old.gd.uid'){
     if(Test-Path "$stage/$file"){throw "Unexpected staged file $file"}
 }
-foreach($file in 'assets/class_desk.png','assets/class_desk.png.import','assets/keep.png.import','presentation/new.gd','tests/keep.gd','systems/DeviceOS/Desk/screen.gd','systems/DeviceOS/Desk/bindings.json','systems/DeviceOS/Desk/bindings.gd'){
+foreach($file in 'Data/Devices/models.json','assets/class_desk.png','assets/class_desk.png.import','assets/keep.png.import','presentation/new.gd','tests/keep.gd','systems/DeviceOS/Desk/screen.gd','systems/DeviceOS/Desk/bindings.json','systems/DeviceOS/Desk/bindings.gd'){
     if(!(Test-Path "$stage/$file")){throw "Missing staged file $file"}
 }
 if((Get-ChildItem "$work/RetiredRounds" -File -Recurse).Count -ne 2){throw 'Archive mismatch'}

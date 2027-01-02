@@ -119,6 +119,8 @@ var lbl_footer_cal: Label = null
 # Modals
 var hud_layer: Control = null
 var title_modal: Control = null
+var home_store
+var preferred_laptop := "air"
 var shop_modal: Control = null
 var shop_rows_box: VBoxContainer = null
 var lbl_shop_cash: Label = null
@@ -149,6 +151,7 @@ func _ready() -> void:
 	cjk_font = built["font"]
 
 	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--laptop="):preferred_laptop=arg.trim_prefix("--laptop=")
 		if arg.begins_with("--capture-shots="):
 			capture_dir = arg.trim_prefix("--capture-shots=").strip_edges().trim_prefix("\"").trim_suffix("\"")
 			break
@@ -576,6 +579,7 @@ func _step_phase2_bridge(_dt: float) -> void:
 	var req_dt_ms := mini(due_ms, 1200)
 	phase2_sent_ms += req_dt_ms
 	var payload := {
+		"model": controller.laptop_id,
 		"dt_ms": req_dt_ms,
 		"active_device": controller.device_sim.active_device,
 		"hidden": controller.device_sim.is_hidden,
@@ -846,6 +850,10 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if controller.state==RoundController.State.HOME:
+		if event is InputEventKey and event.pressed and not event.echo:
+			home_store.key(event.keycode)
+		return
 	if coop_modal_open and event is InputEventMouse:
 		return
 	var legacy_input: bool = (devices == null or not devices.enabled) and not controller.device_sim.is_hidden and classroom_3d != null and classroom_3d.view_mode != "tactical"
@@ -1001,6 +1009,10 @@ func _build_ui() -> void:
 	_build_shop_modal(ui_root)
 	_build_result_modal(ui_root)
 	_build_coop_modal(ui_root)
+	home_store=preload("res://presentation/home_store.gd").new()
+	home_store.visible=false
+	ui_root.add_child(home_store)
+	home_store.leaving.connect(_leave_home)
 
 
 func _build_top_strip(parent: Control) -> void:
@@ -1253,7 +1265,7 @@ func _build_title_modal(parent: Control) -> void:
 	vb.add_child(eq_row)
 
 	var start_btn := Button.new()
-	start_btn.text = "开始第 1 节"
+	start_btn.text = "在家准备"
 	start_btn.custom_minimum_size = Vector2(240, 44)
 	start_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	start_btn.add_theme_font_size_override("font_size", 15)
@@ -1744,6 +1756,12 @@ func _connect_coop_target(raw_input: String) -> void:
 func _on_start_campaign() -> void:
 	phase2_need_reset = true
 	controller.start_campaign()
+	home_store.enter(controller,cjk_font,preferred_laptop)
+	_sync_all_ui(0)
+
+func _leave_home():
+	classroom_3d.fit_macbook(controller.products[controller.laptop_id].specs)
+	phase2_need_reset=true
 	if macos_desktop != null:
 		macos_desktop.set_boss_key(false)
 		macos_desktop.set_active_app("safari")
@@ -1770,6 +1788,7 @@ func _sync_all_ui(dt: float) -> void:
 	var st: RoundController.State = controller.state
 	var is_play: bool = (st == RoundController.State.PLAYING)
 
+	home_store.visible = st==RoundController.State.HOME
 	title_modal.visible = (st == RoundController.State.TITLE)
 	shop_modal.visible = (st == RoundController.State.PREP_SHOP)
 	result_modal.visible = (
@@ -1904,6 +1923,8 @@ func _make_icon_rect(filename: String, sz: int) -> TextureRect:
 	tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if filename in ["icon_cable.png","icon_wifi.png","equip_surge_strip.png","equip_wifi_booster.png"] and sz<=64:
+		filename="silhouette/%d/%s"%[32 if sz<=32 else 64,filename]
 	tr.texture = HudTheme.load_icon_tex(filename)
 	return tr
 
@@ -1911,7 +1932,7 @@ func _make_icon_rect(filename: String, sz: int) -> TextureRect:
 func _make_dock_btn(icon_file: String, txt: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = txt
-	b.icon = HudTheme.load_icon_tex(icon_file)
+	b.icon = HudTheme.load_icon_tex("silhouette/64/"+icon_file if icon_file in ["icon_cable.png","icon_wifi.png"] else icon_file)
 	b.expand_icon = true
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.add_theme_font_size_override("font_size", 11)
@@ -1927,6 +1948,8 @@ func _run_screenshot_capture() -> void:
 
 	# 1. Seated at desk looking at 3D MacBook Pro ON desk running full macOS Desktop + Safari localhost:3000
 	_on_start_campaign()
+	home_store.key(KEY_ENTER)
+	home_store.key(KEY_ENTER)
 	_set_camera_mode("desk")
 	if classroom_3d != null:
 		classroom_3d.reset_look()

@@ -8,6 +8,7 @@ const TEACHER_ATTACK_ENERGY_COST: float = 40.0
 
 enum State {
 	TITLE,
+	HOME,
 	PLAYING,
 	ROUND_CLEAR,
 	PREP_SHOP,
@@ -20,7 +21,11 @@ var current_round_index: int = 0
 var current_round_cfg: Dictionary = {}
 var bell_remaining: float = 55.0
 var score: int = 0
-var cash: int = 60
+var cash: int = 0
+var store: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/home_store.json"))
+var products := {}
+var inventory := {}
+var laptop_id := ""
 var skill_energy: float = 50.0
 var upgrades: Dictionary = {}
 
@@ -43,6 +48,11 @@ var phase2_engine_label: String = "LOCAL"
 
 
 func _init() -> void:
+	var rows = JSON.parse_string(FileAccess.get_file_as_string("res://Data/Devices/models.json"))
+	for entry in store.products:
+		for m in rows:
+			if m.model_id == entry.model_id and m.device_type=="Laptop" and device_bindings.slots.d1.models.has(m.model_id) and entry.price>0:
+				products[m.model_id] = entry.merged({"specs":m.specs,"ram":m.tuning.ram_gb,"alias":m.model_name})
 	reset_upgrades()
 	current_round_cfg = RoundDefs.get_round(0)
 	_configure_sims_for_current_round()
@@ -68,21 +78,75 @@ func _configure_sims_for_current_round() -> void:
 	bell_remaining = float(current_round_cfg.get("duration", 55.0))
 	power_sim.configure(current_round_cfg, upgrades)
 	wifi_sim.configure(current_round_cfg, upgrades)
-	device_sim.configure(upgrades)
+	device_sim.configure(upgrades, products.get(laptop_id,{}))
 	teacher_sim.configure(current_round_cfg, upgrades)
 
 
 func start_campaign() -> void:
 	score = 0
-	cash = 60
+	cash = int(store.cash)
+	inventory = {"mini":true,"pro16":true}
+	laptop_id = ""
 	skill_energy = 50.0
 	last_win_mode = ""
 	last_fail_reason = ""
 	reset_upgrades()
+	current_round_index = 0
+	_configure_sims_for_current_round()
+	state = State.HOME
+
+func buy_device(id: String) -> bool:
+	if state!=State.HOME or not products.has(id) or inventory.has(id):
+		return false
+	var price := int(products[id].price)
+	if price>cash:
+		return false
+	cash -= price
+	inventory[id] = true
+	laptop_id = id
+	return true
+
+func pack_device(id: String) -> bool:
+	if state!=State.HOME or not inventory.has(id) or not products.has(id):
+		return false
+	laptop_id = id
+	return true
+
+func return_device(id: String) -> bool:
+	if state!=State.HOME or not inventory.has(id) or not products.has(id):
+		return false
+	inventory.erase(id)
+	cash += int(products[id].price)
+	if laptop_id==id:
+		laptop_id = ""
+	return true
+
+const EXTRAS := ["surge_strip","wifi_booster"]
+
+func toggle_extra(id: String) -> bool:
+	if state!=State.HOME or id not in EXTRAS:
+		return false
+	var price := int(EquipmentDefs.get_item(id).cost)
+	if upgrades[id]==1:
+		upgrades[id]=0
+		cash+=price
+		return true
+	if laptop_id.is_empty() or cash<price:
+		return false
+	upgrades[id]=1
+	cash-=price
+	return true
+
+func depart() -> bool:
+	if state!=State.HOME or not inventory.has(laptop_id) or not products.has(laptop_id):
+		return false
 	start_round(0)
+	return true
 
 
 func start_round(index: int) -> void:
+	if state==State.HOME and (not inventory.has(laptop_id) or not products.has(laptop_id)):
+		return
 	var rounds: Array[Dictionary] = RoundDefs.get_rounds()
 	current_round_index = clampi(index, 0, rounds.size() - 1)
 	_configure_sims_for_current_round()
@@ -116,6 +180,8 @@ func next_round() -> void:
 
 
 func buy_upgrade(item_id: String) -> bool:
+	if state==State.HOME:
+		return false
 	var item: Dictionary = EquipmentDefs.get_item(item_id)
 	if item.is_empty():
 		return false
@@ -288,6 +354,8 @@ func apply_phase2_telemetry(payload: Dictionary) -> void:
 	if not payload.get("ok", false) or payload.get("epoch", round_epoch) != round_epoch:
 		return
 	if not device_bindings.valid_roles(payload,device_sim.snapshots):
+		return
+	if state==State.HOME or (not laptop_id.is_empty() and payload.laptop.model_id!=laptop_id):
 		return
 	var engine := String(payload.get("engine", "phase1+phase2-cpp20"))
 	var stamp := int(payload.laptop.get("sim_time_us", 0))

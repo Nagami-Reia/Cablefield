@@ -8,9 +8,9 @@ import {classroomSnapshot, configureLaptop, ClassroomWifi} from '../Device/class
 const [, , exe, portFile] = process.argv;
 const laptop = process.argv.includes('--mbp14') ? 'mbp14' : 'air';
 let host, epoch, hidden, wifi;
-async function boot(round, upgrades) {
+async function boot(round, upgrades, model) {
   host?.close();
-  host = new Host(exe,42,undefined,classroomModels(laptop));
+  host = new Host(exe,42,undefined,classroomModels(model));
   wifi = new ClassroomWifi();
   configureLaptop(host.f, upgrades);
   epoch = round;
@@ -18,8 +18,9 @@ async function boot(round, upgrades) {
   for (const id of host.f.devices.keys()) host.act(id, 'PowerOn');
   for (let i=0; i<13; ++i) await host.step();
 }
-async function sync({steps,actions,hide,supply,round=0,upgrades,profile,focus}) {
-  if (epoch !== round) await boot(round, upgrades);
+async function sync({steps,actions,hide,supply,round=0,model=laptop,upgrades,profile,focus}) {
+  if (epoch !== round) await boot(round, upgrades, model);
+  if(host.f.devices.get('d1').model.model_id!==model) throw Error('cannot swap during class');
   await wifi.update(host.f, profile, async cmds => {
     await host.step(0, cmds);
     return host.events;

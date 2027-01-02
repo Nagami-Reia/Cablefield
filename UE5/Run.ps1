@@ -47,7 +47,7 @@ $node=Start-Process node -ArgumentList ('"'+$source+'/Systems/DeviceOS/rounds.mj
 $child=$null
 try {
     $deviceNumber=Wait-RoundsPort $devicePort $node 'DeviceOS'
-    $child=Start-Process ($Godot.Replace('_console.exe','.exe')) -ArgumentList ('--path "'+$stage+'" --position -4000,-4000 --resolution 1280x800 --max-fps 60 --audio-driver Dummy -- --ue --devices='+$deviceNumber) -PassThru -WindowStyle Hidden -RedirectStandardError "$stage/error.log" -RedirectStandardOutput "$stage/game.log"
+    $child=Start-Process ($Godot.Replace('_console.exe','.exe')) -ArgumentList ('--path "'+$stage+'" --position -4000,-4000 --resolution 1280x800 --max-fps 60 --audio-driver Dummy -- --ue --laptop='+$Laptop+' --devices='+$deviceNumber) -PassThru -WindowStyle Hidden -RedirectStandardError "$stage/error.log" -RedirectStandardOutput "$stage/game.log"
     $number=Wait-RoundsPort $port $child 'Classroom'
     $flags=@()
     $started=Get-Date
@@ -57,14 +57,14 @@ try {
     $failure=Select-String -LiteralPath "$stage/ue.log" -SimpleMatch 'RoundsBridge failure=' | Select-Object -Last 1
     if($failure){throw $failure.Line}
     if($ueCode){throw "UE runtime failed ($ueCode). Check $stage/ue.log"}
-    if($Capture -and !(Select-String -LiteralPath "$stage/ue.log" -SimpleMatch 'RoundsBridge capture step=7 ' -Quiet)){
+    if($Capture -and !(Select-String -LiteralPath "$stage/ue.log" -SimpleMatch 'RoundsBridge capture step=8 ' -Quiet)){
         throw "Capture stopped early. Check $stage/ue.log for RoundsBridge stages."
     }
     if($Capture){
         $events=Get-Content "$stage/actions.log" -Raw
         if(!$events -or $events -notmatch '(?s)open.*input Z.*input Fire [1-9]'){throw 'Missing Blockfall input or drop'}
         if((Get-Item "$stage/error.log").Length -or (Get-Item "$stage/device.log").Length){throw "Check runtime errors in $stage"}
-        foreach($index in 0..6){
+        foreach($index in 0..7){
             $shot=Get-Item "$PSScriptRoot/Saved/Round$index.png"
             if($shot.LastWriteTime -lt $started -or !$shot.Length){throw "Missing fresh screenshot $index"}
         }

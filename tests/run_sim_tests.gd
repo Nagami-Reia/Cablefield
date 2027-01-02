@@ -139,6 +139,8 @@ func _test_4_teacher_ai_sim() -> void:
 func _test_5_round_controller_campaign() -> void:
 	var ctrl := RoundController.new()
 	ctrl.start_campaign()
+	ctrl.buy_device("air")
+	ctrl.depart()
 	_assert_true(ctrl.state == RoundController.State.PLAYING, "Campaign starts Round 1 in PLAYING")
 
 	# Survival victory
@@ -349,6 +351,8 @@ func _test_10_macos_desktop_and_3d_devices() -> void:
 	# RoundController applies Phase 1+2 C++20 Wh & thermal snapshot cleanly
 	var rc := RoundController.new()
 	rc.start_campaign()
+	rc.buy_device("air")
+	rc.depart()
 	rc.apply_phase2_telemetry(preload("res://tests/device_fixture.gd").frame({
 		"ok": true,
 		"engine": "phase1+phase2-cpp20",

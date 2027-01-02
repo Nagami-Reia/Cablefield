@@ -49,12 +49,12 @@ function nextCmd(type, payload) {
   };
 }
 
-async function initSession(upgrades) {
+async function initSession(upgrades, model='air') {
   if (sim) {
     try { sim.close(); } catch {}
   }
   sim = new Phase1(bridgeExe);
-  fleet = new Fleet(sim, classroomModels());
+  fleet = new Fleet(sim, classroomModels(model));
   wifi = new ClassroomWifi();
   configureLaptop(fleet, upgrades);
   serial = 0;
@@ -74,9 +74,10 @@ async function initSession(upgrades) {
 
 async function handleSync(body) {
   if (body.reset_round) {
-    await initSession(body.upgrades);
+    await initSession(body.upgrades,body.model);
   }
 
+  if(body.model && fleet.devices.get('d1').model.model_id!==body.model) throw Error('model mismatch');
   await wifi.update(fleet, body.profile, cmds => fleet.advance(fleet.now, cmds));
   const external = [];
   const wantFocus = body.active_device === 'phone' ? 'd3' : 'd1';

@@ -26,6 +26,8 @@ func run():
 	var c = scene.controller
 	for fps in [15,30,60,144]:
 		scene._on_start_campaign()
+		scene.home_store.key(KEY_ENTER)
+		scene.home_store.key(KEY_ENTER)
 		var start = c.bell_remaining
 		for i in fps:
 			scene._advance_class(1.0 / fps)
@@ -45,6 +47,8 @@ func run():
 	scene._advance_class(.2)
 	check(c.bell_remaining==0.0 and is_equal_approx(c.round_elapsed,.05) and c.can_advance(), "no time beyond bell")
 	scene._on_start_campaign()
+	scene.home_store.key(KEY_ENTER)
+	scene.home_store.key(KEY_ENTER)
 	var a = load("res://presentation/round_devices.gd").new()
 	root.add_child(a)
 	a.set_process(true)
