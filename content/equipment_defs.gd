@@ -16,7 +16,7 @@ static func get_items() -> Array[Dictionary]:
 		{
 			"id": "surge_strip",
 			"name": "防浪涌排插",
-			"short_desc": "断路器上限 +2.0A",
+			"short_desc": "异常电压切断，升级缩短恢复等待",
 			"cost": 110,
 			"max_level": 3,
 			"accent": Color(0.96, 0.62, 0.04),

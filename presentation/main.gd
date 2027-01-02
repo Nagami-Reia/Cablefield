@@ -119,6 +119,7 @@ var lbl_footer_cal: Label = null
 # Modals
 var hud_layer: Control = null
 var title_modal: Control = null
+var panel_view
 var home_store
 var preferred_laptop := "air"
 var shop_modal: Control = null
@@ -162,6 +163,9 @@ func _ready() -> void:
 
 	_build_3d_device_viewports()
 	_build_ui()
+	panel_view=preload("res://presentation/panel.gd").new()
+	ui_root.add_child(panel_view)
+	panel_view.setup(self)
 	if OS.get_cmdline_user_args().has("--ue"):
 		add_child(load("res://presentation/ue_bridge.gd").new())
 		for arg in OS.get_cmdline_user_args():
@@ -654,9 +658,10 @@ func _process(delta: float) -> void:
 		_toggle_coop_modal(false)
 
 	if classroom_3d != null:
-		classroom_3d.set_look_enabled(controller.state == RoundController.State.PLAYING and capture_dir.is_empty() and not coop_modal_open and (devices == null or not devices.typing()))
+		classroom_3d.set_look_enabled((not panel_view or not panel_view.visible) and controller.state == RoundController.State.PLAYING and capture_dir.is_empty() and not coop_modal_open and (devices == null or not devices.typing()))
 		classroom_3d.sync_from_controller(controller, dt)
 
+	if panel_view:panel_view.sync(dt,controller)
 	_sync_3d_devices(dt)
 	_step_phase2_bridge(dt)
 	_poll_live_safari_frame(dt)
@@ -760,6 +765,7 @@ func _sync_webview_projection() -> void:
 	var should_show: bool = (
 		controller.state == RoundController.State.PLAYING
 		and not coop_modal_open
+		and (not panel_view or not panel_view.visible)
 		and not right_dragging
 		and (devices == null or not devices.enabled)
 		and classroom_3d.view_mode != "tactical"
@@ -838,6 +844,10 @@ func _toggle_emergency_hide() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if panel_view and panel_view.visible and not (event is InputEventKey and event.keycode==KEY_H):
+		panel_view.handle(event)
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.keycode == KEY_H and controller.state == RoundController.State.PLAYING and not coop_modal_open:
 		if event.pressed and not event.echo:
 			_toggle_emergency_hide()
@@ -934,6 +944,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 
 	match ke.keycode:
+		KEY_B:
+			_open_panel()
+		KEY_L:
+			controller.power_sim.toggle_lights()
 		KEY_1:
 			_set_camera_mode("desk")
 		KEY_F:
@@ -975,6 +989,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			controller.open_shop()
 			_rebuild_shop_ui()
 
+
+func _open_panel():
+	if controller.state!=RoundController.State.PLAYING:return
+	right_dragging=false
+	if devices:devices.cancel_input()
+	panel_view.epoch=controller.round_epoch
+	panel_view.focus(true)
 
 func _build_ui() -> void:
 	ui_canvas = CanvasLayer.new()
@@ -1067,7 +1088,7 @@ func _build_top_strip(parent: Control) -> void:
 	var pwr_vb := VBoxContainer.new()
 	pwr_vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	pwr_vb.add_theme_constant_override("separation", 3)
-	lbl_top_power = _make_mono_label("8.4/15.0A", 11, HudTheme.C_WHITE)
+	lbl_top_power = _make_mono_label("220V  0.00A", 11, HudTheme.C_WHITE)
 	bar_top_power = ProgressBar.new()
 	bar_top_power.custom_minimum_size = Vector2(88, 4)
 	bar_top_power.show_percentage = false
@@ -1153,8 +1174,9 @@ func _build_right_rail(parent: Control) -> void:
 		if classroom_3d != null:
 			_set_camera_mode("desk" if classroom_3d.tactical_view else "tactical")
 	)
-	for btn: Button in [btn_hide, btn_strip, btn_reset, btn_wifi_boost, btn_attack, btn_cam]:
-		btn.custom_minimum_size = Vector2(164, 63)
+	var inspect_btn=_make_dock_btn("icon_inspect.png","[B] 配电箱",_open_panel)
+	for btn: Button in [btn_hide, btn_strip, btn_reset, btn_wifi_boost, btn_attack, btn_cam,inspect_btn]:
+		btn.custom_minimum_size = Vector2(164, 53)
 		act_vb.add_child(btn)
 
 
@@ -1758,6 +1780,7 @@ func _connect_coop_target(raw_input: String) -> void:
 
 func _on_start_campaign() -> void:
 	phase2_need_reset = true
+	controller.line_seed_offset=randi() if not OS.get_cmdline_user_args().has("--fixed-line") and DisplayServer.get_name()!="headless" else 0
 	controller.start_campaign()
 	home_store.enter(controller,cjk_font,preferred_laptop)
 	_sync_all_ui(0)
@@ -1799,7 +1822,7 @@ func _sync_all_ui(dt: float) -> void:
 		or st == RoundController.State.GAME_OVER
 		or st == RoundController.State.CAMPAIGN_VICTORY
 	)
-	hud_layer.visible = is_play
+	hud_layer.visible = is_play and (not panel_view or not panel_view.visible)
 	if not is_play and was_playing:
 		right_dragging = false
 		if devices: devices.cancel_input()
@@ -1848,8 +1871,8 @@ func _sync_all_ui(dt: float) -> void:
 	bar_top_susp.value = t.suspicion
 
 	var p: PowerGridSim = controller.power_sim
-	var p_col: Color = HudTheme.C_RED if p.tripped else (HudTheme.C_DIM if not p.strip_connected else (HudTheme.C_AMBER if p.warning else HudTheme.C_GREEN))
-	lbl_top_power.text = "%.1f/%.1fA" % [p.current_amps, p.breaker_cap_amps]
+	var p_col: Color = HudTheme.C_RED if (p.tripped or p.relay_open) else (HudTheme.C_DIM if not p.power_supplied else (HudTheme.C_AMBER if p.warning else HudTheme.C_GREEN))
+	lbl_top_power.text = "%.0fV  %.2fA" % [p.bus_v,p.current_amps]
 	lbl_top_power.add_theme_color_override("font_color", p_col)
 	bar_top_power.max_value = maxf(1.0, p.breaker_cap_amps)
 	bar_top_power.value = p.current_amps
@@ -1879,7 +1902,7 @@ func _sync_all_ui(dt: float) -> void:
 	btn_hide.text = "[H] 恢复" if d.is_hidden else "[H] 隐藏"
 	btn_strip.text = "[C] 拔掉排插" if p.strip_connected else "[C] 插上排插"
 	btn_reset.text = "[R] %.1fs" % p.reset_cooldown if (p.tripped and p.reset_cooldown > 0.0) else "[R] 复位电闸"
-	btn_reset.disabled = not is_play or not p.tripped or p.reset_cooldown > 0.0
+	btn_reset.disabled = not is_play or not p.tripped or p.reset_cooldown > 0.0 or p.relay_open
 	btn_wifi_boost.text = "[3] %.0fs" % w.boost_remaining if w.boost_remaining > 0.0 else ("[3] CD%.0f" % w.boost_cooldown if w.boost_cooldown > 0.0 else "[3] Wi-Fi稳频")
 	btn_wifi_boost.disabled = not is_play or w.boost_cooldown > 0.0
 	btn_attack.text = "[4] 过载冲击"
@@ -1887,11 +1910,13 @@ func _sync_all_ui(dt: float) -> void:
 	btn_cam.text = "[TAB] 回课桌" if vm == "tactical" else "[TAB] 战术俯视"
 
 	lbl_footer_status.text = controller.last_event_text
-	if p.tripped:
+	if p.relay_open:
+		lbl_footer_cal.text="保护 %.1fs"%p.recovery
+	elif p.tripped:
 		lbl_footer_cal.text = "CAL: TRIPPED"
 		lbl_footer_cal.add_theme_color_override("font_color", HudTheme.C_RED)
 	elif p.warning:
-		lbl_footer_cal.text = "CAL: OVERLOAD"
+		lbl_footer_cal.text = p.voltage_fault if p.voltage_fault!="" else "CAL: HIGH LOAD"
 		lbl_footer_cal.add_theme_color_override("font_color", HudTheme.C_AMBER)
 	elif controller.phase2_bridge_live:
 		var focused: Dictionary = d.snapshots[d.focused_device()]

@@ -38,6 +38,7 @@ var power_sim: PowerGridSim = PowerGridSim.new()
 var wifi_sim: WifiSim = WifiSim.new()
 var device_sim: DeviceSim = DeviceSim.new()
 var teacher_sim: TeacherAISim = TeacherAISim.new()
+var line_seed_offset := 0
 var round_epoch := 0
 var round_elapsed := 0.0
 var last_sample_us := -1
@@ -76,7 +77,9 @@ func _configure_sims_for_current_round() -> void:
 	last_sample_us = -1
 	current_round_cfg = RoundDefs.get_round(current_round_index)
 	bell_remaining = float(current_round_cfg.get("duration", 55.0))
-	power_sim.configure(current_round_cfg, upgrades)
+	var grid_config=current_round_cfg.duplicate()
+	grid_config.line_seed+=line_seed_offset
+	power_sim.configure(grid_config, upgrades)
 	wifi_sim.configure(current_round_cfg, upgrades)
 	device_sim.configure(upgrades, products.get(laptop_id,{}))
 	teacher_sim.configure(current_round_cfg, upgrades)
@@ -216,6 +219,8 @@ func reset_breaker() -> bool:
 	var ok: bool = power_sim.try_reset_breaker()
 	if ok:
 		_set_event("断路器已成功复位！", 1.8)
+	elif power_sim.relay_open:
+		_set_event("进线电压异常，暂时无法复位",1.4)
 	elif power_sim.tripped:
 		_set_event("电闸冷却中 (%.1fs)" % power_sim.reset_cooldown, 1.2)
 	return ok
@@ -286,8 +291,10 @@ func step(dt: float) -> void:
 		)
 		device_sim.step(dt, power_sim.power_supplied)
 	if bool(p_res.get("just_tripped", false)):
-		_set_event("跳闸警告！总电流超过断路器上限，请按 [R] 复位", 2.8)
+		_set_event("%s跳闸　[B] 查看电箱　[R] 复位" % power_sim.trip_reason, 2.8)
 
+	if p_res.get("relay_cut",false):
+		_set_event("电压保护断开，等待电压恢复",2.5)
 	wifi_sim.step(dt)
 
 	var t_res: Dictionary = teacher_sim.step(

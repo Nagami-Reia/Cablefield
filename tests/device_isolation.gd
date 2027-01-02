@@ -30,7 +30,7 @@ func _initialize():
 	c.apply_phase2_telemetry(frame)
 	for i in 10:
 		c.step(.05)
-	assert(is_equal_approx(c.power_sim.current_amps,9.2))
+	assert(is_equal_approx(c.power_sim.current_amps,(408.0+60.0/.9)/(220*.95)))
 	assert(d.laptop_thermal==107 and d.laptop_battery==40 and not d.laptop_powered)
 	assert(not d.is_laptop_charging(true) and d.is_phone_charging(true))
 	assert(is_equal_approx(d.laptop_perf,.01) and w.disconnected and not w.has_rtt)
@@ -47,7 +47,7 @@ func _initialize():
 	assert(not w.has_rtt and not w.has_loss and not w.disconnected)
 	c.power_sim.toggle_strip()
 	c.step(.05)
-	assert(is_equal_approx(c.power_sim.current_amps,3.2))
+	assert(is_equal_approx(c.power_sim.current_amps,408.0/(220*.95)))
 	var late := frame.duplicate(true)
 	for role in ["laptop","tablet","phone"]:
 		late[role].sim_time_us = 99

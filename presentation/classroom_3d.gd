@@ -269,11 +269,15 @@ func _setup_lighting_and_env() -> void:
 	# Gentle neutral-cool sky bounce fill so shaded walls/desks stay rich and readable (never bleached!)
 	var fill := OmniLight3D.new()
 	fill.name = "CeilingFillLight"
-	fill.position = Vector3(0.4, 2.65, 0.4)
+	fill.position = Vector3(0.4, 2.65, -1.6)
 	fill.light_color = Color(0.86, 0.91, 1.0)
-	fill.light_energy = 0.34
+	fill.light_energy = 0.17
 	fill.omni_range = 13.0
 	add_child(fill)
+	var rear := fill.duplicate() as OmniLight3D
+	rear.name="RearFillLight"
+	rear.position.z=2.4
+	add_child(rear)
 
 	var board_fill := OmniLight3D.new()
 	board_fill.name = "FrontBoardLight"
@@ -1143,6 +1147,9 @@ func _build_dynamic_cable_strip() -> void:
 
 func sync_from_controller(ctrl: RoundController, dt: float) -> void:
 	room_pulse_time += dt
+	$CeilingFillLight.visible=ctrl.power_sim.output(1)
+	$RearFillLight.visible=ctrl.power_sim.output(2)
+	$FrontBoardLight.visible=ctrl.power_sim.output(3)
 
 	if look_input_enabled:
 		var w: bool = Input.is_key_pressed(KEY_W)
@@ -1304,10 +1311,10 @@ func sync_from_controller(ctrl: RoundController, dt: float) -> void:
 		var pulse: float = 0.72 + 0.28 * sin(room_pulse_time * 5.0)
 		var c: Color = Color("2A323C")
 		var e: float = 0.08
-		if p.tripped:
+		if p.trip_index in [0,5] or p.relay_open:
 			c = Color("E2001A")
 			e = 1.6 * pulse
-		elif not p.strip_connected:
+		elif not p.power_supplied:
 			c = Color("363E4A")
 			e = 0.06
 		elif p.warning:

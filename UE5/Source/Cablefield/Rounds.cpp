@@ -152,12 +152,15 @@ void ARoundsHUD::DrawHUD()
         {
             NextShot=LastFrame+1.5;
             UE_LOG(LogTemp, Display, TEXT("RoundsBridge capture step=%d elapsed=%.3f"), Shot, Now-Started);
-            if(Shot<8) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Round%d.png"),Shot),false,false);
+            if(Shot<11) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Round%d.png"),Shot),false,false);
             if(Shot==1) Pending+=TEXT("move 994 592\nleftclick 1\nleftclick 0\nmove 1096 715\nleftclick 1\nleftclick 0\n");
             else if(Shot==3) Pending+=TEXT("move 1050 162\nleftclick 1\nleftclick 0\n");
             else if(Shot==4) Pending+=TEXT("Z 1\nZ 0\nSpace 1\nSpace 0\n");
             else if(Shot<7) Pending+=FString(Steps[Shot])+TEXT(" 1\n")+Steps[Shot]+TEXT(" 0\n");
-            if(++Shot==9) FPlatformMisc::RequestExit(false);
+            else if(Shot==7) Pending+=TEXT("H 1\nH 0\nB 1\nB 0\n");
+            else if(Shot==8) Pending+=TEXT("move 511 400\nleftclick 1\nleftclick 0\n");
+            else if(Shot==9) Pending+=TEXT("move 547 390\nleftclick 1\nmove 547 425\nleftclick 0\n");
+            if(++Shot==12) FPlatformMisc::RequestExit(false);
         }
     }
     if(!Pending.IsEmpty())

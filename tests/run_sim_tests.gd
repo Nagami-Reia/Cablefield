@@ -4,7 +4,10 @@ var passed: int = 0
 var failed: int = 0
 
 
-func _init() -> void:
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
 	print("=== CABLEFIELD HEADLESS SIMULATION TESTS ===")
 	_test_1_defs()
 	_test_2_power_grid_sim()
@@ -51,28 +54,26 @@ func _test_2_power_grid_sim() -> void:
 	var sim := PowerGridSim.new()
 	var r1: Dictionary = RoundDefs.get_round(0)
 	sim.configure(r1, {"surge_strip": 0})
-	_assert_true(is_equal_approx(sim.breaker_cap_amps, 15.0), "PowerGrid base cap = 15.0A")
+	_assert_true(is_equal_approx(sim.breaker_cap_amps, 32.0), "PowerGrid main rating 32 A")
 
 	# Normal load
 	sim.step(0.1, true, false, false, 0.2)
 	_assert_true(sim.power_supplied and not sim.tripped, "Normal load stays powered")
 
-	# Warning >= 85%
-	sim.step(0.1, true, true, false, 0.5)
-	_assert_true(sim.load_ratio >= 0.85 and sim.warning, "Heavy load triggers warning >= 85%")
-
-	# Overload trip > 100%
-	sim.breaker_cap_amps = 12.0
-	for _i in range(6):
-		sim.step(0.1, true, true, true, 0.9)
+	sim.extra_w[5]=2900
+	sim.step_metered(.1,{})
+	_assert_true(sim.amps[5]/16>=.85 and sim.warning,"Branch warns at high demand")
+	sim.extra_w[5]=8600
+	for i in 130:sim.step_metered(.1,{})
 	_assert_true(sim.tripped and not sim.power_supplied, "Overload trips breaker")
 	_assert_true(not sim.try_reset_breaker(), "Cannot reset during 4.5s cooldown")
+	sim.extra_w[5]=0
 	sim.step(4.6, false, false, false, 0.0)
 	_assert_true(sim.try_reset_breaker() and not sim.tripped, "Breaker resets after cooldown")
 
-	# Surge strip increases cap
+	# Strip protection cannot change the wall rating.
 	sim.configure(r1, {"surge_strip": 2})
-	_assert_true(is_equal_approx(sim.breaker_cap_amps, 19.0), "Surge strip Lv.2 raises cap to 19.0A")
+	_assert_true(is_equal_approx(sim.breaker_cap_amps, 32.0) and sim.strip_level==2, "Strip protection independent of breaker")
 
 	# Teacher unplug
 	sim.unplug_by_teacher()
@@ -224,7 +225,7 @@ func _test_8_main_scene_load() -> void:
 	_assert_true(inst != null, "main.tscn instantiates cleanly")
 	root.add_child(inst)
 	inst._process(0.016)
-	_assert_true(true, "main.tscn executes _process(0.016) without error")
+	_assert_true(inst.panel_view.handles.size()==8, "main.tscn loaded all eight breaker handles")
 	root.remove_child(inst)
 	inst.free()
 
