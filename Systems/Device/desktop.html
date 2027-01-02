@@ -59,6 +59,25 @@
       font: inherit;
       border-radius: 0;
     }
+    #split { --art:url('/icons/split.png') }
+    #hide { --art:url('/icons/hide.png') }
+    #power { --art:url('/icons/power.png') }
+    #wifi { --art:url('/icons/wifi.png') }
+    #cable { --art:url('/icons/cable.png') }
+    #relay { --art:url('/icons/speedtest.png') }
+    nav button { --art:url('/icons/switch_device.png') }
+    article button { --art:url('/icons/close.png'); font-size:0 }
+    :is(#split,#hide,#power,#wifi,#cable,#relay,nav button,article button)::before {
+      content:'';
+      display:inline-block;
+      width:18px;
+      height:18px;
+      vertical-align:middle;
+      margin-right:7px;
+      background:currentColor;
+      mask:var(--art) center / contain no-repeat;
+    }
+    article button::before { margin-right:0 }
     button:hover,
     button:focus-visible {
       border-color: #d6ff40;

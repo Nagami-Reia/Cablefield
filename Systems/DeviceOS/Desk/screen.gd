@@ -30,9 +30,25 @@ func center(r,text,sz,c):
 	label(Vector2(r.position.x,r.get_center().y+sz*.34),text,sz,c,HORIZONTAL_ALIGNMENT_CENTER,r.size.x)
 func action(r,op,app="",arg=null):
 	hits.append([r,op,app,arg])
+const ACTION_ART={"close":"close","min":"minimize","full":"fullscreen","float":"restore","split":"split","rotate":"rotate"}
+var art_cache={}
+func glyph(key,rect,tint):
+	var px=18 if rect.size.x<=18 else (32 if rect.size.x<=32 else 64)
+	var file="assets/icons/silhouette/%d/icon_%s.png"%[px,key]
+	if not art_cache.has(file):
+		var path=ProjectSettings.globalize_path("res://"+file)
+		if not FileAccess.file_exists(path):
+			path=ProjectSettings.globalize_path("res://../../../"+file).simplify_path()
+		if not FileAccess.file_exists(path):return false
+		art_cache[file]=ImageTexture.create_from_image(Image.load_from_file(path))
+	draw_texture_rect(art_cache[file],rect,false,tint)
+	return true
+
 func button(r,text,op,app="",arg=null,bg=Color("2d3953"),fg=Color("eef2ff"),sz=15):
 	box(r,bg)
-	center(r,text,sz,fg)
+	var key=ACTION_ART.get(op,"")
+	if key=="" or text=="BACK" or not glyph(key,Rect2(r.get_center()-Vector2(12,12),Vector2(24,24)),fg):
+		center(r,text,sz,fg)
 	action(r,op,app,arg)
 func pick(p):
 	for j in range(hits.size()-1,-1,-1):
@@ -61,6 +77,8 @@ func _draw():
 	if data.is_empty():return
 	if not mac or not mac.bg.visible: box(Rect2(0,0,w,h),ink)
 	if !data.visibility.visible or data.condition.damage:
+		if data.condition.seized or data.power_state in ["off","sleep"]:
+			glyph("confiscated" if data.condition.seized else "power",Rect2(w/2-22,h/2-70,44,44),muted)
 		center(Rect2(0,0,w,h), "RESTRICTED" if data.condition.damage or data.condition.seized else data.power_state.to_upper(),22,muted)
 		return
 	var fore=data.foreground_apps
@@ -190,6 +208,7 @@ func window(id,win):
 			if ch!="\n":line+=ch
 	elif id=="relay":
 		var rtt=data.network_summary.get("rtt_us")
+		glyph("speedtest",Rect2(inside.get_center()-Vector2(16,54),Vector2(32,32)),c)
 		center(inside,("%.1f ms" % (rtt/1000)) if rtt!=null else "—",34,c)
 		label(inside.position+Vector2(14,32),app.result.to_upper(),17,white)
 	else:game(id,s,inside,c,app)

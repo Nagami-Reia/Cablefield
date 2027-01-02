@@ -126,6 +126,8 @@ func titlebar(id,win,bar,app):
 	for i in 3:
 		var p = bar.position + Vector2(20+i*23,19)
 		canvas.draw_circle(p,7.5,[Color("ff5f57"),Color("febc2e"),Color("28c840")][i],true,-1,true)
+		if Rect2(bar.position,Vector2(82,38)).has_point(hover):
+			canvas.glyph(canvas.ACTION_ART[ops[i]],Rect2(p-Vector2(6,6),Vector2(12,12)),Color("27232a"))
 		canvas.action(Rect2(p-Vector2(11,14),Vector2(22,28)),ops[i],id)
 	canvas.center(bar,canvas.names[id],16,slate)
 	if id in ["snake","star","blocks","blockfall"]:
@@ -230,7 +232,9 @@ func popup():
 		var r := Rect2(x+7,85+i*36,316,35)
 		var hot = r.has_point(hover) and row.size()>2
 		if hot: plate(r,Color("146bf3"),6)
-		canvas.label(r.position+Vector2(12,23),row[0],16,fg if hot else slate)
+		var art={"Tile Windows":"split","Power":"power","Latency":"speedtest"}.get(row[0],"")
+		if art!="":canvas.glyph(art,Rect2(r.position+Vector2(10,8),Vector2(18,18)),fg if hot else slate)
+		canvas.label(r.position+Vector2(36 if art!="" else 12,23),row[0],16,fg if hot else slate)
 		canvas.label(r.position+Vector2(10,23),row[1],16,fg if hot else Color("505161"),2,294)
 		if row.size()>2:
 			canvas.action(r,row[2],row[3],row[4] if row.size()>4 else null)

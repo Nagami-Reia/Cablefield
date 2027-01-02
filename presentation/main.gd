@@ -1131,6 +1131,8 @@ func _build_right_rail(parent: Control) -> void:
 	btn_mode_drawer.add_theme_font_size_override("font_size", 11)
 	btn_mode_drawer.pressed.connect(func(): _set_camera_mode("drawer"))
 	sw_vb.add_child(btn_mode_drawer)
+	for mode_button in [btn_mode_desk,btn_mode_drawer]:
+		mode_button.icon=HudTheme.load_icon_tex("silhouette/18/icon_switch_device.png")
 
 	# Action rail (x=1084..1266, y=288..738)
 	var act_glass := HudTheme.make_panel(Vector2(1084, 288), Vector2(182, 450), 16.0, 5.5, Color(0.035, 0.045, 0.062, 0.80), 0.008)
@@ -1407,6 +1409,7 @@ func _build_shop_modal(parent: Control) -> void:
 	footer.add_child(lbl_shop_hint)
 
 	btn_shop_next = Button.new()
+	btn_shop_next.icon = HudTheme.load_icon_tex("silhouette/18/icon_start_class.png")
 	btn_shop_next.text = "进入下一节 →"
 	btn_shop_next.custom_minimum_size = Vector2(200, 40)
 	btn_shop_next.add_theme_font_size_override("font_size", 14)
@@ -1814,6 +1817,7 @@ func _sync_all_ui(dt: float) -> void:
 	if img_result_portrait != null and p_tex != null:
 		img_result_portrait.texture = p_tex
 
+	btn_result_primary.icon=HudTheme.load_icon_tex("silhouette/18/icon_start_class.png") if st==RoundController.State.ROUND_CLEAR else null
 	if st == RoundController.State.ROUND_CLEAR:
 		lbl_result_title.text = "下课胜利"
 		lbl_result_title.add_theme_color_override("font_color", HudTheme.C_GREEN)
@@ -1923,8 +1927,9 @@ func _make_icon_rect(filename: String, sz: int) -> TextureRect:
 	tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	if filename in ["icon_cable.png","icon_wifi.png","equip_surge_strip.png","equip_wifi_booster.png"] and sz<=64:
-		filename="silhouette/%d/%s"%[32 if sz<=32 else 64,filename]
+	if filename.begins_with("icon_") or filename in ["equip_surge_strip.png","equip_wifi_booster.png"]:
+		var pixels=18 if sz<=18 and filename.begins_with("icon_") and filename not in ["icon_wifi.png","icon_cable.png"] else (32 if sz<=32 else 64)
+		filename="silhouette/%d/%s"%[pixels,filename]
 	tr.texture = HudTheme.load_icon_tex(filename)
 	return tr
 
@@ -1932,7 +1937,7 @@ func _make_icon_rect(filename: String, sz: int) -> TextureRect:
 func _make_dock_btn(icon_file: String, txt: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = txt
-	b.icon = HudTheme.load_icon_tex("silhouette/64/"+icon_file if icon_file in ["icon_cable.png","icon_wifi.png"] else icon_file)
+	b.icon = HudTheme.load_icon_tex("silhouette/64/"+icon_file)
 	b.expand_icon = true
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.add_theme_font_size_override("font_size", 11)

@@ -192,7 +192,10 @@ func _draw():
 		draw_rect(BACK,WHITE if hover==4 else Color("57616b"),false,1)
 		mid(BACK,"退回电脑",WHITE)
 	draw_rect(GO,Color("262c30") if packed=="" else WHITE if hover==3 else LIME)
-	mid(GO,"出发上学    →",DIM if packed=="" else INK)
+	var go_color=DIM if packed=="" else INK
+	var start=HudTheme.load_icon_tex("silhouette/32/icon_start_class.png")
+	draw_texture_rect(start,Rect2(GO.position+Vector2(59,18),Vector2(28,28)),false,go_color)
+	mid(Rect2(GO.position+Vector2(32,0),GO.size-Vector2(32,0)),"出发上学",go_color)
 	if intro>0:draw_rect(Rect2(0,0,1280,800),Color(0.06,0.07,0.09,intro*intro))
 
 func laptop(pro):
