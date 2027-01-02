@@ -1,0 +1,13 @@
+﻿编号,分组,物品,文件名
+1,设备,笔记本电脑,icon_laptop
+2,设备,手机,icon_phone
+3,设备,平板电脑,icon_tablet
+4,设备,四口充电器,icon_charger
+5,随身物品,双头 USB-C 线,icon_cord
+6,随身物品,五触点磁吸线,icon_magnetic
+7,随身物品,书本,icon_book
+8,随身物品,苹果,icon_apple
+9,升级装备,大容量充电宝,equip_power_bank
+10,升级装备,静音散热底座,equip_cooling_pad
+11,升级装备,防窥钢化膜,equip_privacy_screen
+12,升级装备,超频攻击模块,equip_overclock_mod
