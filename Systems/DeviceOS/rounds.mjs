@@ -1,3 +1,4 @@
+import {classroomModels} from '../Device/bindings.mjs';
 import {createServer} from 'node:net';
 import {writeFileSync} from 'node:fs';
 import {Host} from './host.mjs';
@@ -9,7 +10,7 @@ const laptop = process.argv.includes('--mbp14') ? 'mbp14' : 'air';
 let host, epoch, hidden, wifi;
 async function boot(round, upgrades) {
   host?.close();
-  host = new Host(exe,42,undefined,[laptop,'mini','pocket']);
+  host = new Host(exe,42,undefined,classroomModels(laptop));
   wifi = new ClassroomWifi();
   configureLaptop(host.f, upgrades);
   epoch = round;
@@ -36,12 +37,12 @@ async function sync({steps,actions,hide,supply,round=0,upgrades,profile,focus}) 
     if (!ids.includes(id)) continue;
     const r=host.act(id,op,app,arg);
     if(process.argv.includes('--capture') && r.accepted && id==='d1' && app==='blockfall')
-      console.log(op,arg?.key||'',host.view(id).cores.blockfall?.board.steps);
+      console.log(op,arg?.key||'',host.screenView(id).cores.blockfall?.board.steps);
     if(!r.accepted) console.warn(id,op,r.reason_code);
   }
   for(let i=0;i<Math.min(steps,5);++i) await host.step();
   host.drain();
-  return ids.map(id => classroomSnapshot(host.f.devices.get(id), host.view(id)));
+  return ids.map(id => classroomSnapshot(host.f.devices.get(id), host.screenView(id)));
 }
 const timeout=setTimeout(()=>{server.close();host?.close()},60000);
 const server=createServer(socket=>{

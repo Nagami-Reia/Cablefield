@@ -40,6 +40,11 @@ func pick(p):
 			return hits[j]
 	return []
 func receive(s):
+	names.clear()
+	hits.clear()
+	if mac and s.get("desktop",{}).get("family")!="mac":
+		mac.bg.queue_free()
+		mac=null
 	data=s
 	if s.get("desktop",{}).get("family")=="mac":
 		if not mac: mac=load("res://presentation/mac_shell.gd").new(self)

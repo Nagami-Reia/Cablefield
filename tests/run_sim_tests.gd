@@ -349,11 +349,11 @@ func _test_10_macos_desktop_and_3d_devices() -> void:
 	# RoundController applies Phase 1+2 C++20 Wh & thermal snapshot cleanly
 	var rc := RoundController.new()
 	rc.start_campaign()
-	rc.apply_phase2_telemetry({
+	rc.apply_phase2_telemetry(preload("res://tests/device_fixture.gd").frame({
 		"ok": true,
 		"engine": "phase1+phase2-cpp20",
 		"laptop": {"model_name": "Aero 13", "capacity_wh": 52.6, "battery_wh": 34.2, "battery_percent": 65.0, "consumption_w": 28.6, "external_supply_w": 58.6, "temperature_c": 66.5, "throttled": true, "performance": 78.0, "powered": true},
 		"phone": {"capacity_wh": 14.0, "battery_wh": 9.1, "battery_percent": 65.0, "consumption_w": 8.0, "temperature_c": 30.0, "powered": true},
 		"network": {"rtt_ms": 48.0, "loss_rate": 0.02}
-	})
+	}))
 	_assert_true(rc.phase2_bridge_live and absf(rc.device_sim.laptop_wh - 34.2) < 0.01 and rc.device_sim.laptop_throttled, "RoundController syncs real Phase 1+2 Wh, W, and thermal throttle telemetry")

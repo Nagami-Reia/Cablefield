@@ -24,10 +24,13 @@ for (const ui of db.interfaces) {
 }
 for (const m of models) {
   const d = devices.get(m.model_id);
-  assert(d,m.model_id);
+  assert(d && !d.game && d.scope==='已建档',m.model_id);
+  for (const [field,value] of Object.entries(m.specs))
+    assert.deepEqual(d.specs[field],value,m.model_id+'.'+field);
   const p = {...defaults,...m.specs,...m.tuning};
   d.game = {model_name:m.model_name,wh:p.capacity_wh,idle_w:p.idle_w,max_charge_w:p.max_charge_w};
 }
+for (const d of devices.values()) assert.equal(Boolean(d.game),d.scope==='已建档',d.id);
 const template = read('view.html');
 assert.equal(template.split('__CATALOG__').length,2);
 const html = template.replace('__CATALOG__',()=>JSON.stringify(db).replaceAll('<','\\u003c'));

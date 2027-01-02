@@ -2,6 +2,7 @@ extends Node3D
 const Screen=preload("res://screen.gd")
 var tcp=StreamPeerTCP.new()
 var cam=Camera3D.new()
+var bindings = preload("res://bindings.gd").new()
 var screens={}
 var ids=["d1","d2","d3"]
 var active="d1"
@@ -303,7 +304,10 @@ func _process(dt):
 			var reply=JSON.parse_string(incoming)
 			incoming=""
 			pending=false
-			if reply==null:return
+			if reply==null or not bindings.valid(reply.devices):
+				push_error("Rejected invalid device bindings")
+				get_tree().quit(1)
+				return
 			for s in reply.devices:sync(s)
 			message=reply.error
 			if !ready_data:start_usec=Time.get_ticks_usec()

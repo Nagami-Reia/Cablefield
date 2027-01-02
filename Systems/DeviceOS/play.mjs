@@ -1,3 +1,4 @@
+import {binding,classroomModels} from '../Device/bindings.mjs';
 import { createServer } from 'node:net';
 import { spawn, execFileSync } from 'node:child_process';
 import { resolve, dirname, join } from 'node:path';
@@ -40,7 +41,7 @@ if (!existsSync(exe) || process.argv.includes('--build')) {
   );
 }
 }
-const h = new Host(exe);
+const h = new Host(exe,42,undefined,classroomModels());
 for (const id of h.f.devices.keys()) h.act(id, 'PowerOn');
 for (let i = 0; i < 13; i++) await h.step();
 const server = createServer((socket) => {
@@ -67,7 +68,10 @@ const server = createServer((socket) => {
           for (let i = 0; i < Math.min(steps, 10); i++) await h.step();
           h.drain();
           socket.write(
-            JSON.stringify({ error, devices: [...h.f.devices.keys()].map((id) => h.view(id)) }) +
+            JSON.stringify({ error, devices: [...h.f.devices.keys()].map(id => {
+              const view = h.screenView(id);
+              return {...view,...binding(h.f.devices.get(id),view)};
+            }) }) +
               '\n',
           );
         })

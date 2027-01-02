@@ -19,8 +19,9 @@ var laptop_perf: float = 1.0
 var laptop_powered: bool = true
 
 var phone_battery: float = 92.0
-var phone_wh: float = 12.88
-var phone_capacity_wh: float = 14.0
+const PHONE_WH := 13.942
+var phone_wh: float = PHONE_WH * 0.92
+var phone_capacity_wh: float = PHONE_WH
 var phone_watts: float = 4.2
 var phone_thermal: float = 31.0
 var phone_powered: bool = true
@@ -48,7 +49,7 @@ func configure(upgrades: Dictionary) -> void:
 	laptop_throttled = false
 	laptop_perf = 1.0
 	laptop_powered = true
-	phone_capacity_wh = 14.0
+	phone_capacity_wh = PHONE_WH
 	phone_battery = 92.0
 	phone_wh = phone_capacity_wh * 0.92
 	phone_watts = 4.2
@@ -114,7 +115,7 @@ func apply_phase2_snapshot(payload: Dictionary, _power_supplied: bool) -> void:
 	var ph: Variant = payload.get("phone", null)
 	if ph is Dictionary:
 		var pd: Dictionary = ph as Dictionary
-		phone_capacity_wh = maxf(1.0, float(pd.get("capacity_wh", 14.0)))
+		phone_capacity_wh = maxf(1.0, float(pd.get("capacity_wh", PHONE_WH)))
 		phone_wh = clampf(float(pd.get("battery_wh", phone_wh)), 0.0, phone_capacity_wh)
 		phone_battery = clampf(float(pd.get("battery_percent", (phone_wh / phone_capacity_wh) * 100.0)), 0.0, 100.0)
 		phone_watts = maxf(0.0, float(pd.get("consumption_w", phone_watts)))

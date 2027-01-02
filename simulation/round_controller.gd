@@ -282,10 +282,12 @@ func release_telemetry() -> void:
 	last_sample_us = -1
 
 
+var device_bindings = preload("res://systems/DeviceOS/Desk/bindings.gd").new()
+
 func apply_phase2_telemetry(payload: Dictionary) -> void:
 	if not payload.get("ok", false) or payload.get("epoch", round_epoch) != round_epoch:
 		return
-	if not payload.get("laptop") is Dictionary or not payload.get("phone") is Dictionary:
+	if not device_bindings.valid_roles(payload,device_sim.snapshots):
 		return
 	var engine := String(payload.get("engine", "phase1+phase2-cpp20"))
 	var stamp := int(payload.laptop.get("sim_time_us", 0))

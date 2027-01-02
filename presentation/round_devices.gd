@@ -1,5 +1,6 @@
 extends Node
 
+var bindings = preload("res://systems/DeviceOS/Desk/bindings.gd").new()
 var game
 var fitted_model := ""
 var tcp := StreamPeerTCP.new()
@@ -102,7 +103,12 @@ func _process(_dt):
 			var reply=JSON.parse_string(incoming.get_string_from_utf8())
 			incoming.clear()
 			pending=false
-			if sent_epoch!=local_epoch or reply==null:return
+			if sent_epoch!=local_epoch:return
+			if not bindings.valid(reply,true,ctrl.device_sim.snapshots) or reply[0].sim_time_us < ctrl.last_sample_us:
+				push_error("Rejected mismatched classroom devices")
+				cancel_input()
+				tcp.disconnect_from_host()
+				return
 			for s in reply:
 				var ui=panels[s.instance_id]
 				if s.instance_id=="d1" and s.has("desktop") and s.model_id!=fitted_model:

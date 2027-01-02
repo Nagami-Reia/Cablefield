@@ -30,6 +30,11 @@ try {
   }
   let devices=await step([['d1','open','blockfall'],['d2','open','notes'],['d3','open','snake']]);
   assert.deepEqual(devices.map(s=>s.active_app),['blockfall','notes','snake']);
+  assert.deepEqual(devices.map(s=>[s.instance_id,s.model_id,s.os,s.role]),[
+    ['d1','air','macOS','laptop'],['d2','mini','iPadOS','tablet'],['d3','pro16','iOS','phone']
+  ]);
+  assert.deepEqual(devices[2].pixels,[1206,2622]);
+  assert.equal(devices[2].capacity_wh,13.942);
   const instance=devices[0].windows.blockfall.viewport_id;
   const before=devices[0].cores.blockfall.board.steps;
   devices=await step(['Z','Fire'].map(key=>['d1','input','blockfall',{instance,key}]));

@@ -164,6 +164,7 @@
         "supported_connection_types"
       ],
       "properties": {
+        "capacity_wh": { "type": "number", "minimum": 0 },
         "idle_w": {
           "type": "number",
           "minimum": 0

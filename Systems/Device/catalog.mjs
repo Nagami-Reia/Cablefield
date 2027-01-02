@@ -59,6 +59,7 @@ export function catalog(rows) {
   for (const m of rows) {
     validate(schema, m, 'model');
     requireThat(!map.has(m.model_id), 'duplicate');
+    requireThat(!Object.keys(m.tuning).some(k => Object.hasOwn(m.specs,k)), 'tuning overrides specs');
     const fields = m.sources.flatMap((s) => s.fields);
     requireThat(
       fields.every((k) => Object.hasOwn(m.specs, k)) &&

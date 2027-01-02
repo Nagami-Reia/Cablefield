@@ -14,6 +14,12 @@ func _initialize():
 			"network_summary":{"connected":true,"rtt_ms":0.5,"loss_rate":1.0}},
 		"tablet":{"external_supply_w":30,"network_summary":{"connected":true}}
 	}
+	preload("res://tests/device_fixture.gd").frame(frame)
+	for field in ["instance_id","model_id","pixels","os","mount","role","kind"]:
+		var bad = frame.duplicate(true)
+		bad.phone[field] = bad.tablet[field]
+		c.apply_phase2_telemetry(bad)
+		assert(d.snapshots.is_empty())
 	c.apply_phase2_telemetry(frame)
 	for i in 10:
 		c.step(.05)
@@ -36,7 +42,8 @@ func _initialize():
 	c.step(.05)
 	assert(is_equal_approx(c.power_sim.current_amps,3.2))
 	var late := frame.duplicate(true)
-	late.laptop.sim_time_us = 99
+	for role in ["laptop","tablet","phone"]:
+		late[role].sim_time_us = 99
 	late.laptop.temperature_c = 0
 	c.apply_phase2_telemetry(late)
 	assert(d.laptop_thermal==107)

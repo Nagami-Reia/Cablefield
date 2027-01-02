@@ -1,3 +1,4 @@
+import {classroomModels} from '../Systems/Device/bindings.mjs';
 import http from 'node:http';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
@@ -53,8 +54,7 @@ async function initSession(upgrades) {
     try { sim.close(); } catch {}
   }
   sim = new Phase1(bridgeExe);
-  // d1 = Aero 13 (Laptop, 52.6Wh), d2 = Pocket (Phone), d3 = Folio (standby classroom device)
-  fleet = new Fleet(sim, ['air', 'pocket', 'folio']);
+  fleet = new Fleet(sim, classroomModels());
   wifi = new ClassroomWifi();
   configureLaptop(fleet, upgrades);
   serial = 0;
@@ -62,7 +62,7 @@ async function initSession(upgrades) {
   lastHidden = false;
   lastFocus = 'd1';
 
-  for (const device_id of ['d1', 'd2']) {
+  for (const device_id of ['d1', 'd3']) {
     fleet.submit(nextCmd('PowerOn', { device_id }));
   }
   await fleet.advance(650000);
@@ -79,7 +79,7 @@ async function handleSync(body) {
 
   await wifi.update(fleet, body.profile, cmds => fleet.advance(fleet.now, cmds));
   const external = [];
-  const wantFocus = body.active_device === 'phone' ? 'd2' : 'd1';
+  const wantFocus = body.active_device === 'phone' ? 'd3' : 'd1';
   if (wantFocus !== lastFocus) {
     fleet.submit(nextCmd('SelectDevice', { device_id: wantFocus }));
     lastFocus = wantFocus;
@@ -88,7 +88,7 @@ async function handleSync(body) {
   const wantHidden = Boolean(body.hidden);
   if (wantHidden !== lastHidden) {
     fleet.submit(nextCmd(wantHidden ? 'HideDevice' : 'RevealDevice', { device_id: 'd1' }));
-    fleet.submit(nextCmd(wantHidden ? 'HideDevice' : 'RevealDevice', { device_id: 'd2' }));
+    fleet.submit(nextCmd(wantHidden ? 'HideDevice' : 'RevealDevice', { device_id: 'd3' }));
     lastHidden = wantHidden;
   }
 
@@ -107,16 +107,16 @@ async function handleSync(body) {
   const devEvents = fleet.drain();
 
   const d1 = classroomSnapshot(fleet.devices.get('d1'));
-  const d2 = classroomSnapshot(fleet.devices.get('d2'));
+  const phone = classroomSnapshot(fleet.devices.get('d3'));
 
   return {
     ok: true,
     engine: 'phase1+phase2-cpp20',
     sim_time_s: Number((fleet.now / 1e6).toFixed(2)),
     laptop: d1,
-    phone: d2,
-    tablet: classroomSnapshot(fleet.devices.get("d3")),
-    network: (wantFocus === "d2" ? d2 : d1).network_summary,
+    phone: phone,
+    tablet: classroomSnapshot(fleet.devices.get("d2")),
+    network: (wantFocus === "d3" ? phone : d1).network_summary,
     recent_events: devEvents.slice(-4).map((e) => `${e.entity_id}:${e.type}`),
   };
 }

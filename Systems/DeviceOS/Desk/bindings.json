@@ -1,0 +1,5 @@
+{
+  "d1": {"role":"laptop","kind":"Laptop","os":"macOS","mount":"hero_macbook_3d","models":{"air":[2560,1664],"mbp14":[3024,1964]}},
+  "d2": {"role":"tablet","kind":"Tablet","os":"iPadOS","mount":"tablet_panel","models":{"mini":[1488,2266]}},
+  "d3": {"role":"phone","kind":"Smartphone","os":"iOS","mount":"drawer_phone_3d","models":{"pro16":[1206,2622]}}
+}

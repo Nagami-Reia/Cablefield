@@ -148,6 +148,8 @@ export class Host {
       const d = this.f.devices.get(id),
         s = this.shell.get(id);
       check(d, 'device');
+      check(!arg || typeof arg !== 'object' ||
+        (!Object.hasOwn(arg,'device_id') && !Object.hasOwn(arg,'app_id')), 'identity');
       const a = d.running.get(app),
         w = s.windows[app];
       const cmd = (type, extra = {}) => {
@@ -156,7 +158,7 @@ export class Host {
           actor_id: 'player',
           command_id: 'shell/' + ++this.serial,
           at_us: this.f.now,
-          payload: { device_id: id, app_id: app, ...extra },
+          payload: { ...extra, device_id: id, app_id: app },
         });
         check(r.accepted, r.reason_code);
       };
@@ -343,6 +345,12 @@ export class Host {
     check(result?.payload.accepted, result?.payload.reason_code || 'external');
     if (op === 'isp') await this.pollISP();
   }
+  screenView(id) {
+    const view=this.view(id);
+    for (const app of view.applications)
+      view.cores[app.app_id].viewport_id=app.instance_id;
+    return view;
+  }
   view(id) {
     const d = this.f.devices.get(id),
       sh = this.shell.get(id),
@@ -350,12 +358,12 @@ export class Host {
     return {
       ...s,
       kind: sh.kind,
-      size: sh.size,
-      pixels: sh.pixels,
-      windows: sh.windows,
+      size: [...sh.size],
+      pixels: [...sh.pixels],
+      windows: structuredClone(sh.windows),
       recent: sh.recent,
       apps: this.listApps(id),
-      split: sh.pair,
+      split: sh.pair?.slice() ?? null,
       attached: this.cables[this.connections[id].cable]?.endpoints?.[1] != null,
       network: !d.enabled
         ? 'RADIO OFF'
@@ -367,7 +375,7 @@ export class Host {
               ? 'TIMEOUT'
               : 'AP LINK',
       cores: Object.fromEntries(
-        s.applications.map((a) => [a.app_id, this.cores.get(a.instance_id)]),
+        s.applications.map((a) => [a.app_id, structuredClone(this.cores.get(a.instance_id))]),
       ),
     };
   }

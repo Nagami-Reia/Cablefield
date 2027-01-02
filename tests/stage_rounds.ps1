@@ -11,7 +11,9 @@ Set-Content "$source/presentation/old.gd" 'fixture'
 Set-Content "$source/assets/class.glb" 'fixture'
 Set-Content "$source/assets/keep.png" 'fixture'
 Set-Content "$source/assets/skip.blend" 'fixture'
-Set-Content "$source/Systems/DeviceOS/Desk/screen.gd" 'fixture'
+foreach($name in 'screen.gd','bindings.gd','bindings.json'){
+    Set-Content "$source/Systems/DeviceOS/Desk/$name" 'fixture'
+}
 & "$root/UE5/StageRounds.ps1" -Source $source -Saved $work
 Rename-Item -LiteralPath "$source/presentation/old.gd" -NewName new.gd
 Set-Content "$stage/assets/class_desk.png" 'generated'
@@ -24,7 +26,7 @@ Set-Content "$stage/tests/keep.gd" 'test'
 foreach($file in 'assets/skip.blend','presentation/old.gd','presentation/old.gd.uid'){
     if(Test-Path "$stage/$file"){throw "Unexpected staged file $file"}
 }
-foreach($file in 'assets/class_desk.png','assets/class_desk.png.import','assets/keep.png.import','presentation/new.gd','tests/keep.gd','systems/DeviceOS/Desk/screen.gd'){
+foreach($file in 'assets/class_desk.png','assets/class_desk.png.import','assets/keep.png.import','presentation/new.gd','tests/keep.gd','systems/DeviceOS/Desk/screen.gd','systems/DeviceOS/Desk/bindings.json','systems/DeviceOS/Desk/bindings.gd'){
     if(!(Test-Path "$stage/$file")){throw "Missing staged file $file"}
 }
 if((Get-ChildItem "$work/RetiredRounds" -File -Recurse).Count -ne 2){throw 'Archive mismatch'}

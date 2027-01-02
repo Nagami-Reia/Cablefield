@@ -463,5 +463,59 @@
     "provenance": "gameplay_assumption",
     "confidence": "low",
     "notes": "Tuning is synthetic. Omitted specs are unknown."
+  },
+  {
+    "model_id": "pro16",
+    "model_name": "Pulse Pro",
+    "device_type": "Smartphone",
+    "manufacturer": "Apple",
+    "revision": 1,
+    "specs": {
+      "width_mm": 71.5,
+      "depth_mm": 149.6,
+      "thickness_mm": 8.25,
+      "mass_g": 199,
+      "diagonal_in": 6.3,
+      "width_px": 1206,
+      "height_px": 2622
+    },
+    "sources": [
+      {
+        "url": "https://support.apple.com/en-us/121031",
+        "variant": "iPhone 16 Pro",
+        "accessed": "2027-01-02",
+        "fields": [
+          "width_mm",
+          "depth_mm",
+          "thickness_mm",
+          "mass_g",
+          "diagonal_in",
+          "width_px",
+          "height_px"
+        ],
+        "provenance": "manufacturer",
+        "confidence": "high"
+      }
+    ],
+    "tuning": {
+      "idle_w": 0.6,
+      "screen_w": 1.4,
+      "cpu_peak_w": 4,
+      "gpu_peak_w": 3,
+      "max_charge_w": 12,
+      "ram_gb": 8,
+      "performance_index": 90,
+      "split": false,
+      "thermal_mass_j_per_k": 35,
+      "cooling_w_per_k": 0.1323529411764706,
+      "network_profile_id": "school",
+      "supported_connection_types": [
+        "wifi"
+      ],
+      "capacity_wh": 13.942
+    },
+    "provenance": "gameplay_assumption",
+    "confidence": "low",
+    "notes": "Independent gameplay tuning. Battery estimate based on https://www.ifixit.com/Device/iPhone_16_Pro"
   }
 ]

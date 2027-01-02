@@ -33,7 +33,7 @@ foreach($folder in $folders.Keys){
     $expected=@{}
     foreach($file in Get-ChildItem -LiteralPath $from -File -Recurse){
         if($file.Name -like '*.blend*' -or $file.Extension -eq '.py'){continue}
-        if($folder -eq 'systems/DeviceOS/Desk' -and $file.Name -ne 'screen.gd'){continue}
+        if($folder -eq 'systems/DeviceOS/Desk' -and $file.Name -notin 'screen.gd','bindings.gd','bindings.json'){continue}
         $rel=[IO.Path]::GetRelativePath($from,$file.FullName)
         $expected[$rel]=$file.FullName
     }
